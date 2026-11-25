@@ -5,13 +5,6 @@
 {% block content %}
   <h1>Order #{{ order.pk }}</h1>
 
-  {# Shows "Thank you, your order was placed." right after checkout. #}
-  {% if messages %}
-    <div role="status">
-      {% for message in messages %}<p>{{ message }}</p>{% endfor %}
-    </div>
-  {% endif %}
-
   <p>Placed on {{ order.created_at|date:"j M Y, H:i" }}</p>
   <p>Status: {{ order.get_status_display }}</p>
 

@@ -5,14 +5,6 @@
 {% block content %}
   <h1>Your profile</h1>
 
-  {# One-off notices such as "Your profile was saved." role="status" makes #}
-  {# screen readers read them out without moving the keyboard focus.       #}
-  {% if messages %}
-    <div role="status">
-      {% for message in messages %}<p>{{ message }}</p>{% endfor %}
-    </div>
-  {% endif %}
-
   <p>Username: {{ user.username }}</p>
 
   {# enctype is needed for the avatar: without it the browser sends only #}

@@ -27,53 +27,60 @@
       {# The shop name is a link, not a heading: each page has its own <h1>. #}
       <a class="site-brand" href="{% url 'home' %}">Stagger</a>
       <ul class="site-links">
-        <li>
-          {# aria-current tells screen readers which page is open.          #}
-          {# resolver_match is empty on a 404 page, and then the template   #}
-          {# simply prints nothing here.                                    #}
-          <a href="{% url 'home' %}"
-             {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
-        </li>
-        <li>
-          <a href="{% url 'product_list' %}"
-             {% if request.resolver_match.url_name == 'product_list' %}aria-current="page"{% endif %}>Shop</a>
-        </li>
-        {# Account links depend on whether the visitor is logged in. #}
-        {% if user.is_authenticated %}
-          <li>
-            <a href="{% url 'dashboard' %}"
-               {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
-          </li>
-          <li>
-            <a href="{% url 'profile' %}"
-               {% if request.resolver_match.url_name == 'profile' %}aria-current="page"{% endif %}>Profile</a>
-          </li>
-          <li>
-            {# Logging out changes state, so it is a POST form with a CSRF  #}
-            {# token, not a link: the logout view refuses GET requests.     #}
-            <form method="post" action="{% url 'logout' %}">
-              {% csrf_token %}
-              <button type="submit" class="link-button">Log out</button>
-            </form>
-          </li>
-        {% else %}
-          <li>
-            <a href="{% url 'login' %}"
-               {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>Log in</a>
-          </li>
-          <li>
-            <a href="{% url 'register' %}"
-               {% if request.resolver_match.url_name == 'register' %}aria-current="page"{% endif %}>Register</a>
-          </li>
-        {% endif %}
-        {# ROLE LINKS GO HERE (later wave): cart, staff and admin links are #}
-        {# added as <li> items once their URL names exist.                  #}
+        {# aria-current tells screen readers which page is open.            #}
+        {# resolver_match is empty on a 404 page, and then the template     #}
+        {# simply prints nothing there.                                     #}
+        {% with here=request.resolver_match.url_name %}
+          <li><a href="{% url 'product_list' %}" {% if here == 'product_list' %}aria-current="page"{% endif %}>Shop</a></li>
+          <li><a href="{% url 'cart' %}" {% if here == 'cart' %}aria-current="page"{% endif %}>Cart</a></li>
+          {# Account links depend on whether the visitor is logged in. #}
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'dashboard' %}" {% if here == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>
+            <li><a href="{% url 'order_list' %}" {% if here == 'order_list' %}aria-current="page"{% endif %}>Orders</a></li>
+            <li><a href="{% url 'profile' %}" {% if here == 'profile' %}aria-current="page"{% endif %}>Profile</a></li>
+            {# Role links: staff and administrators manage the shop; only  #}
+            {# administrators see the statistics. The views check the role #}
+            {# again, so hiding a link is a convenience, not the security. #}
+            {% if user.is_staff_role %}
+              <li><a href="{% url 'manage_home' %}" {% if here == 'manage_home' %}aria-current="page"{% endif %}>Manage</a></li>
+            {% endif %}
+            {% if user.is_administrator %}
+              <li><a href="{% url 'analytics_dashboard' %}" {% if here == 'analytics_dashboard' %}aria-current="page"{% endif %}>Analytics</a></li>
+            {% endif %}
+            <li>
+              {# Logging out changes state, so it is a POST form with a CSRF #}
+              {# token, not a link: the logout view refuses GET requests.    #}
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="link-button">Log out</button>
+              </form>
+            </li>
+          {% else %}
+            <li><a href="{% url 'register' %}" {% if here == 'register' %}aria-current="page"{% endif %}>Register</a></li>
+            <li><a href="{% url 'login' %}" {% if here == 'login' %}aria-current="page"{% endif %}>Log in</a></li>
+          {% endif %}
+        {% endwith %}
       </ul>
     </nav>
   </header>
 
   {# tabindex="-1" lets the skip link move keyboard focus here in every browser. #}
   <main id="main" class="container" tabindex="-1">
+    {# One-off notices from the previous request ("Your cart was updated."). #}
+    {# They are shown here once for every page. role="status" makes screen   #}
+    {# readers read them out without moving the keyboard focus. The word in  #}
+    {# front (Done / Problem) means the kind is not shown by colour alone.   #}
+    {% if messages %}
+      <div class="messages" role="status">
+        {% for message in messages %}
+          <p class="message{% if message.tags %} message-{{ message.tags }}{% endif %}">
+            <strong>{% if message.tags == "error" %}Problem:{% elif message.tags == "success" %}Done:{% else %}Note:{% endif %}</strong>
+            {{ message }}
+          </p>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     {% block content %}{% endblock %}
   </main>
 
