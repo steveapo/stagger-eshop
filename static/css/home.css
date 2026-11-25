@@ -12,10 +12,11 @@
 
 /* 1. Shared pieces -------------------------------------------------------- */
 
-/* A band is one section of the page, separated by a thin line on top. */
+/* A band is one section of the page, separated by a painted line on top. */
 .band {
   padding: 5rem 0;
-  border-top: 1px solid var(--line);
+  /* A painted line along the top edge instead of a straight border. */
+  background: var(--brush-rule) top / 100% 0.75rem no-repeat;
 }
 
 .band h2 {
@@ -115,7 +116,8 @@
   gap: 1.5rem 2rem;
   margin: 0;
   padding: 2rem 0;
-  border-top: 1px solid var(--line);
+  /* A painted line along the top edge instead of a straight border. */
+  background: var(--brush-rule) top / 100% 0.75rem no-repeat;
   list-style: none;
   color: var(--muted);
   font-size: 0.9375rem;
@@ -143,10 +145,12 @@
 }
 
 .card-plain {
-  padding: 1.5rem;
+  padding: 1rem;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  /* A painted frame: the browser cuts brush-frame.svg 24 units in from */
+  /* each edge into corners and sides, and stretches the sides to fit.   */
+  border: 0.75rem solid transparent;
+  border-image: url("../img/brush-frame.svg") 24 stretch;
 }
 
 .card-plain h3,
@@ -200,8 +204,10 @@
 .filters {
   margin: 0;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  /* A painted frame: the browser cuts brush-frame.svg 24 units in from */
+  /* each edge into corners and sides, and stretches the sides to fit.   */
+  border: 0.75rem solid transparent;
+  border-image: url("../img/brush-frame.svg") 24 stretch;
 }
 
 /* Each row: the filter name on the left, its options on the right. */
@@ -212,9 +218,9 @@
   padding: 1rem 1.25rem;
 }
 
-/* A line between rows, but not above the first one. */
+/* A painted line between rows, but not above the first one. */
 .filters div + div {
-  border-top: 1px solid var(--line);
+  background: var(--brush-rule) top / 100% 0.5rem no-repeat;
 }
 
 .filters dt {
@@ -241,10 +247,10 @@
   list-style: none;
 }
 
-/* A short line above each point instead of a full card. */
+/* A short swipe of blue paint above each point instead of a full card. */
 .points li {
-  padding-top: 1.25rem;
-  border-top: 2px solid var(--ink);
+  padding-top: 1.5rem;
+  background: url("../img/brush-swipe.svg") left top / 4.5rem 0.75rem no-repeat;
 }
 
 /* 7. Closing call to action ----------------------------------------------- */
