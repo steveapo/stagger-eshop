@@ -3,34 +3,35 @@
 {% block title %}Checkout | Stagger{% endblock %}
 
 {% block content %}
-  <h1>Checkout</h1>
+  <header class="page-head">
+    <h1>Checkout</h1>
+    <p>Checkout is simulated: no payment details are asked for or stored.</p>
+  </header>
 
-  <h2>Your order</h2>
-  <ul>
-    {% for item in items %}
-      <li>{{ item.quantity }} x {{ item.product.name }}: &euro;{{ item.line_total }}</li>
-    {% endfor %}
-  </ul>
-  <p>Total: &euro;{{ total }}</p>
+  <div class="tiles">
+    <section class="panel" aria-labelledby="summary-title">
+      <h2 id="summary-title">Your order</h2>
+      <ul class="plain-list">
+        {% for item in items %}
+          <li>{{ item.quantity }} x {{ item.product.name }}: &euro;{{ item.line_total }}</li>
+        {% endfor %}
+      </ul>
+      <p class="total">Total: &euro;{{ total }}</p>
+    </section>
 
-  <h2>Shipping details</h2>
-  {# There is no payment step: placing the order only saves it as pending. #}
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {{ form.non_field_errors }}
+    <section class="panel" aria-labelledby="shipping-title">
+      <h2 id="shipping-title">Shipping details</h2>
+      {# There is no payment step: placing the order only saves it as pending. #}
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
 
-    {% for field in form %}
-      <div>
-        {{ field.label_tag }}
-        {# Django gives the input aria-describedby pointing at the error #}
-        {# list below, whose id is "<input id>_error".                   #}
-        {{ field }}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
+        {% include "_form_fields.html" %}
 
-    <button type="submit">Place order</button>
-  </form>
+        <div><button class="button button-primary" type="submit">Place order</button></div>
+      </form>
+    </section>
+  </div>
 
-  <p><a href="{% url 'cart' %}">Back to cart</a></p>
+  <p class="actions-row"><a href="{% url 'cart' %}">Back to cart</a></p>
 {% endblock %}

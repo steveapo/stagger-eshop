@@ -3,9 +3,12 @@
 {% block title %}Log in | Stagger{% endblock %}
 
 {% block content %}
-  <h1>Log in</h1>
+  <header class="page-head">
+    <h1>Log in</h1>
+    <p>Your cart, wishlist and orders are waiting on your dashboard.</p>
+  </header>
 
-  <form method="post" novalidate>
+  <form class="form panel" method="post" novalidate>
     {% csrf_token %}
     {# A wrong username or password is a whole-form error; role="alert" #}
     {# makes screen readers announce it when the page reloads.          #}
@@ -13,19 +16,12 @@
       <div role="alert">{{ form.non_field_errors }}</div>
     {% endif %}
 
-    {% for field in form %}
-      <div>
-        {{ field.label_tag }}
-        {# Django points the input at the error list below with aria-describedby. #}
-        {{ field }}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
+    {% include "_form_fields.html" %}
 
     {# Carries the page the person first asked for through the POST. #}
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Log in</button>
+    <div><button class="button button-primary" type="submit">Log in</button></div>
   </form>
 
-  <p>New here? <a href="{% url 'register' %}">Create an account</a>.</p>
+  <p class="actions-row">New here? <a href="{% url 'register' %}">Create an account</a>.</p>
 {% endblock %}
