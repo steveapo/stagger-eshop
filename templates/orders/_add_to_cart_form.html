@@ -1,0 +1,19 @@
+{# Add-to-cart form, for the product page and the product cards.          #}
+{# Include it with a `product` in the context:                            #}
+{#   {% include "orders/_add_to_cart_form.html" %}                        #}
+{# It posts to a view that needs a login; an anonymous visitor is sent    #}
+{# to the login page first. The price is not in the form on purpose: the  #}
+{# server reads it from the database.                                     #}
+{% if product.stock > 0 %}
+  <form method="post" action="{% url 'cart_add' product.slug %}">
+    {% csrf_token %}
+    {# The id contains the product id so that several of these forms on #}
+    {# one page (a grid of cards) keep each label tied to its own field. #}
+    <label for="quantity-{{ product.pk }}">Quantity</label>
+    <input type="number" name="quantity" id="quantity-{{ product.pk }}"
+           value="1" min="1" max="{{ product.stock }}" required>
+    <button type="submit">Add to cart</button>
+  </form>
+{% else %}
+  <p>Out of stock</p>
+{% endif %}
