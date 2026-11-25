@@ -116,10 +116,13 @@ Environment variables to set in the Vercel project:
 | Variable | Value |
 |---|---|
 | `SECRET_KEY` | a long random string |
-| `ALLOWED_HOSTS` | `.vercel.app` (plus a custom domain, if any) |
-| `CSRF_TRUSTED_ORIGINS` | `https://*.vercel.app` |
+| `ALLOWED_HOSTS` | the exact production host, e.g. `your-project.vercel.app` (plus a custom domain, if any) |
+| `CSRF_TRUSTED_ORIGINS` | the same host with its scheme, e.g. `https://your-project.vercel.app` |
 | `DATABASE_URL` | the Postgres connection string |
 | `BLOB_READ_WRITE_TOKEN` | added by Vercel when the Blob store is connected |
+
+Do not use a wildcard such as `.vercel.app` or `https://*.vercel.app`: every
+site hosted on Vercel, including somebody else's, would then count as trusted.
 
 `DEBUG` is left unset, so it is off.
 
