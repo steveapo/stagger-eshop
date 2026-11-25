@@ -7,7 +7,8 @@ ITC4162. The full specification is in [docs/SRS.md](docs/SRS.md).
 
 - Python 3.13, Django 5.2 (LTS)
 - Bootstrap 5 (pinned CDN build with integrity hashes)
-- SQLite in development, PostgreSQL in production (`dj-database-url`, `psycopg`)
+- SQLite in development, PostgreSQL on Supabase in production
+  (`dj-database-url`, `psycopg`)
 - WhiteNoise for static files, Gunicorn as a local production-style server
 - Vercel Blob for uploaded images (`stagger/storage.py`), Pillow for image fields
 
@@ -60,9 +61,31 @@ code.
 | `DEBUG` | `True` turns on debug mode | `False` |
 | `ALLOWED_HOSTS` | Comma-separated host names | empty |
 | `CSRF_TRUSTED_ORIGINS` | Comma-separated origins, with `https://` | empty |
-| `DATABASE_URL` | Database address | local `db.sqlite3` |
+| `DATABASE_URL` | Database address | see below |
+| `POSTGRES_URL_NON_POOLING` | Database address set by Supabase; used when `DATABASE_URL` is empty | none |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token | empty: uploads go to `media/` |
 | `SPIKE_UPLOAD_ENABLED` | `True` shows the temporary upload check at `/spike/upload/` | `False` |
+
+The database is found in this order:
+
+1. `DATABASE_URL`, if set. An address you chose yourself always wins.
+2. `POSTGRES_URL_NON_POOLING`, which the Supabase database sets on the live
+   site.
+3. The local file `db.sqlite3`, only when `DEBUG=True`.
+
+With `DEBUG` off and neither address set, the site refuses to start
+(`ImproperlyConfigured`). That is on purpose: the live disk is read-only, so
+SQLite there would fail on the first write.
+
+Supabase also sets `POSTGRES_URL`. It is not used. That address goes through a
+connection pooler in transaction mode, where each transaction may land on a
+different database session. The settings keep a connection open and reuse it
+(`conn_max_age`), and `migrate` needs one stable session, so the non-pooling
+address is the right one.
+
+Parameters in the address that are not Postgres connection options (Supabase
+adds `supa=...`) are dropped, because the database driver refuses to connect
+when it is given an option it does not know.
 
 When `DEBUG` is off, the settings also turn on the HTTPS redirect, secure
 cookies and HSTS. `X_FRAME_OPTIONS = "DENY"` and the no-sniff header are
@@ -81,8 +104,11 @@ redirects instead of pages.
 To check the production settings:
 
 ```bash
-DEBUG=False SECRET_KEY=a-long-random-value python manage.py check --deploy
+DEBUG=False SECRET_KEY=a-long-random-value DATABASE_URL=sqlite:///db.sqlite3 python manage.py check --deploy
 ```
+
+`DATABASE_URL` is given here because the settings refuse to start without a
+database address when `DEBUG` is off. The check does not open a connection.
 
 ## Uploaded images
 
@@ -105,11 +131,19 @@ The site is deployed on Vercel from this repository. Vercel runs the app as a
 function: a copy of the app is started when a request arrives and may be
 stopped when the site is idle.
 
+### Framework Preset
+
+In the Vercel project (Settings, Build and Deployment) the **Framework
+Preset** must be **Django**. A project created with `vercel project add` gets
+the preset "Other": the repository is then built as a folder of static files,
+Django never runs, and `/` answers with Vercel's own 404 page. Set the preset
+to Django and redeploy.
+
 ### What Vercel reads from the repository
 
 | File | What Vercel does with it |
 |---|---|
-| `manage.py` | Its presence tells Vercel this is a Django project. |
+| `manage.py` | With the Django preset, Vercel finds the settings module through it. |
 | `stagger/settings.py` | `WSGI_APPLICATION = "stagger.wsgi.application"` names the entry point. Because `STATIC_ROOT` is set, the build runs `collectstatic` on its own. |
 | `stagger/wsgi.py` | Holds `application`, the object Vercel calls for every request. |
 | `requirements.txt` | The packages installed during the build. |
@@ -150,8 +184,10 @@ else: `runserver`, Gunicorn, or another host.
 
 ### Services
 
-- **Database:** a Postgres database added from the Vercel Marketplace. Adding
-  it to the project sets `DATABASE_URL`.
+- **Database:** a Supabase Postgres database added from the Vercel
+  Marketplace. Connecting it to the project sets `POSTGRES_URL_NON_POOLING`
+  (used by the settings), `POSTGRES_URL` (pooled, not used) and some others.
+  It does **not** set `DATABASE_URL`.
 - **Images:** a **public** Vercel Blob store. Connecting it to the project sets
   `BLOB_READ_WRITE_TOKEN`. The store must be public because product images are
   shown to every visitor through their URL.
@@ -165,7 +201,8 @@ Set these in the Vercel project (Settings, Environment Variables):
 | `SECRET_KEY` | a long random string |
 | `ALLOWED_HOSTS` | the exact production host, e.g. `your-project.vercel.app` (plus a custom domain, if any) |
 | `CSRF_TRUSTED_ORIGINS` | the same host with its scheme, e.g. `https://your-project.vercel.app` |
-| `DATABASE_URL` | the Postgres connection string; set by Vercel when the database is added |
+| `POSTGRES_URL_NON_POOLING` | set by Vercel when the Supabase database is connected; nothing to type |
+| `DATABASE_URL` | leave it out, unless the site should use a different database |
 | `BLOB_READ_WRITE_TOKEN` | set by Vercel when the Blob store is connected |
 | `SPIKE_UPLOAD_ENABLED` | `True` only while checking uploads (see below); otherwise leave it out |
 
@@ -179,11 +216,17 @@ A changed variable applies only to new deployments: redeploy after editing one.
 ### Migrations
 
 Migrations are not run on request or during the build. Run them from your own
-machine against the production database:
+machine against the production database. Copy the value of
+`POSTGRES_URL_NON_POOLING` from the Vercel project (Settings, Environment
+Variables) and pass it as `DATABASE_URL`:
 
 ```bash
-DATABASE_URL="postgres://..." python manage.py migrate
+DATABASE_URL="<value of POSTGRES_URL_NON_POOLING>" python manage.py migrate
 ```
+
+Use the non-pooling address, not `POSTGRES_URL`: `migrate` needs one database
+session from start to end, which the pooled address does not give. The address
+contains the database password, so never commit it or paste it anywhere.
 
 ### Checking a new deployment
 
