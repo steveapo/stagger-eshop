@@ -12,4 +12,5 @@ urlpatterns = [
     path("products/", views.ProductListView.as_view(), name="product_list"),
     # The same view, limited to one category (and its sub-categories).
     path("category/<slug:slug>/", views.ProductListView.as_view(), name="category"),
+    path("products/<slug:slug>/", views.ProductDetailView.as_view(), name="product_detail"),
 ]

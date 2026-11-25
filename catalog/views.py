@@ -1,8 +1,8 @@
-"""Pages of the catalogue: the product lists."""
+"""Pages of the catalogue: the product lists and the product page."""
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.views.generic import ListView
+from django.views.generic import DetailView, ListView
 
 from .filters import apply_filters
 from .models import Brand, Category, Product
@@ -56,3 +56,23 @@ class ProductListView(ListView):
         context["layouts"] = Product.Layout.choices
         context["switch_types"] = Product.SwitchType.choices
         return context
+
+
+class ProductDetailView(DetailView):
+    """The page of one product, found by the slug in /products/<slug>/."""
+
+    template_name = "catalog/product_detail.html"
+    context_object_name = "product"
+
+    def get_queryset(self):
+        """Only visible products: an inactive one gives a 404 page.
+
+        DetailView looks the slug up in this queryset and answers "not found"
+        when nothing matches, so hiding a product here hides its page too.
+        """
+        return (
+            Product.objects.active()
+            .with_rating()
+            # category__parent: the breadcrumb shows the parent category too.
+            .select_related("brand", "category__parent")
+        )

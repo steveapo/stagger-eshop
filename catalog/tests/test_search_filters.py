@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from catalog.filters import apply_filters
-from catalog.models import Brand, Category, Product
+from catalog.models import Brand, Category, Product, ProductImage
 
 
 class CatalogueData(TestCase):
@@ -164,6 +164,40 @@ class ProductListPageTests(CatalogueData):
         self.assertNotContains(response, "Hidden Board")
         response = self.get(reverse("category", args=["keyboards"]))
         self.assertNotContains(response, "Hidden Board")
+        # Its own page answers "not found", as if it did not exist.
+        response = self.get(reverse("product_detail", args=[self.hidden.slug]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_card_links_to_the_product_page(self):
+        response = self.get(reverse("product_list"), {"q": "alto"})
+        self.assertContains(response, reverse("product_detail", args=["alto-60"]))
+
+    def test_detail_page_shows_product_and_breadcrumbs(self):
+        response = self.get(reverse("product_detail", args=[self.slate.slug]))
+        self.assertTemplateUsed(response, "catalog/product_detail.html")
+        self.assertContains(response, "<h1", count=1)
+        self.assertContains(response, "Slate 65 Kit")
+        self.assertContains(response, "139.00")
+        self.assertContains(response, "Out of stock")
+        # Breadcrumbs: parent category, then the product's own category.
+        self.assertContains(response, reverse("category", args=["keyboards"]))
+        self.assertContains(response, reverse("category", args=["diy-kits"]))
+        # No picture was uploaded, so the placeholder stands in, with alt text.
+        self.assertContains(response, "img/placeholder-iso.svg")
+        self.assertContains(response, 'alt="Slate 65 Kit')
+
+    def test_detail_page_shows_gallery_alt_text(self):
+        ProductImage.objects.create(
+            product=self.alto, image="products/gallery/alto.jpg",
+            alt_text="Alto 60 seen from the side",
+        )
+        response = self.get(reverse("product_detail", args=[self.alto.slug]))
+        self.assertContains(response, 'alt="Alto 60 seen from the side"')
+        self.assertNotContains(response, "img/placeholder-iso.svg")
+
+    def test_unknown_product_is_404(self):
+        response = self.get(reverse("product_detail", args=["no-such-product"]))
+        self.assertEqual(response.status_code, 404)
 
     def test_pagination_keeps_filters(self):
         for number in range(13):
