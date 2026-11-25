@@ -17,7 +17,6 @@ answer instead of stopping the test, so "never a 500" is checked directly.
 """
 
 import json
-import unittest
 from urllib.parse import urlencode
 
 from django.http import QueryDict
@@ -255,7 +254,6 @@ class ReviewTextTests(HostileInputTestCase):
         response = self.rate(json.dumps({"stars": 5, "review": "nice\x00board"}))
         self.assertEqual(response.status_code, 400)
 
-    @unittest.expectedFailure  # engagement/views.py catches ValueError only (backend)
     def test_deeply_nested_json_is_refused(self):
         """Attack: a body of 100,000 opening brackets.
 

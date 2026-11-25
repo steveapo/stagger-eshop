@@ -57,10 +57,12 @@ def rate_product(request, slug):
         return refusal
 
     # The body is whatever the browser sent. json.loads raises ValueError
-    # for text that is not JSON and for bytes that are not text.
+    # for text that is not JSON and for bytes that are not text. It raises
+    # RecursionError for a body nested too deep to read, such as 100,000
+    # opening brackets: each bracket is one more nested call in the reader.
     try:
         data = json.loads(request.body)
-    except ValueError:
+    except (ValueError, RecursionError):
         return error("The request body must be JSON.", 400)
     # Valid JSON can still be a list or a number; we need an object.
     if not isinstance(data, dict):
