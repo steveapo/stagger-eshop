@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Categories | Manage | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Categories</h1>
+  {% include "backoffice/_top.html" %}
+
+  <p><a href="{% url 'manage_category_create' %}">Add a category</a></p>
+
+  {% if categories %}
+    <table>
+      <caption>All categories</caption>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Parent</th>
+          <th scope="col">Products</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for category in categories %}
+          <tr>
+            <th scope="row">{{ category.name }}</th>
+            <td>{{ category.parent|default:"None" }}</td>
+            <td>{{ category.product_count }}</td>
+            <td>
+              <a href="{% url 'manage_category_update' category.pk %}"
+                 aria-label="Edit {{ category.name }}">Edit</a>
+              {% if user.is_administrator %}
+                <a href="{% url 'manage_category_delete' category.pk %}"
+                   aria-label="Delete {{ category.name }}">Delete</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% include "backoffice/_pagination.html" %}
+  {% else %}
+    <p>There are no categories yet.</p>
+  {% endif %}
+{% endblock %}
