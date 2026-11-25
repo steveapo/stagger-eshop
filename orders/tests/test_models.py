@@ -62,6 +62,16 @@ class OrderTests(TestCase):
         self.assertEqual(self.order.status, Order.Status.PENDING)
         self.assertIsNotNone(self.order.created_at)
 
+    def test_deleting_user_keeps_order(self):
+        """Sales statistics survive: the order stays, without its owner."""
+        self.assertEqual(str(self.order), f"Order #{self.order.pk} by nikos")
+        self.user.delete()
+        self.order.refresh_from_db()
+        self.assertIsNone(self.order.user)
+        self.assertEqual(self.order.total, Decimal("259.80"))
+        self.assertEqual(self.order.items.count(), 1)
+        self.assertEqual(str(self.order), f"Order #{self.order.pk} by deleted user")
+
     def test_deleting_product_keeps_order_item(self):
         """Order history survives: the line stays with its saved name and price."""
         self.product.delete()
