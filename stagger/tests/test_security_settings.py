@@ -235,13 +235,29 @@ class ResponseHeaderTests(TestCase):
         self.assertNotContains(response, "URLconf", status_code=404)
         self.assertNotContains(response, "Traceback", status_code=404)
 
-    @unittest.expectedFailure  # no Content-Security-Policy header is sent (foundation)
     def test_pages_send_a_content_security_policy(self):
         """Attack: a script that got into a page despite the escaping.
 
-        Expected to fail today: the site sends no Content-Security-Policy.
-        That header is the second line of defence against XSS; it tells the
-        browser which script sources are allowed and refuses the rest.
+        The Content-Security-Policy header is the second line of defence
+        against XSS; it tells the browser which script sources are allowed
+        and refuses the rest (see stagger/middleware.py).
         """
         response = self.client.get(reverse("home"), secure=True)
+        self.assertIn("Content-Security-Policy", response.headers)
+
+    def test_policy_refuses_inline_scripts_and_framing(self):
+        """Attack: an injected <script> block, or our page inside a frame.
+
+        Scripts may come from our own files and the CDN only, and nowhere
+        does the policy allow inline code.
+        """
+        policy = self.client.get(reverse("home"), secure=True)["Content-Security-Policy"]
+        self.assertIn("script-src 'self' https://cdn.jsdelivr.net;", policy)
+        self.assertNotIn("unsafe-inline", policy)
+        self.assertNotIn("unsafe-eval", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+
+    def test_error_and_missing_pages_carry_the_policy_too(self):
+        """The header is on every response, not only on pages that load."""
+        response = self.client.get("/no-such-page/", secure=True)
         self.assertIn("Content-Security-Policy", response.headers)
