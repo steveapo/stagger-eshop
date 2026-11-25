@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
@@ -63,6 +64,14 @@ class ProductTests(TestCase):
         visible = make_product()
         make_product(name="Old board", slug="old-board", is_active=False)
         self.assertEqual(list(Product.objects.active()), [visible])
+
+    def test_image_needs_alt_text(self):
+        """Validation rejects a gallery image that screen readers cannot describe."""
+        product = make_product()
+        with self.assertRaises(ValidationError) as caught:
+            ProductImage(product=product).full_clean()
+        self.assertIn("alt_text", caught.exception.message_dict)
+        ProductImage(product=product, alt_text="Front view").full_clean()
 
     def test_images_and_layers_come_back_in_order(self):
         """Gallery images sort by `order`, exploded-view layers by `z_order`."""

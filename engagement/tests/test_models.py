@@ -38,6 +38,12 @@ class RatingTests(TestCase):
         for stars in (1, 5):
             Rating(user=self.user, product=self.product, stars=stars).full_clean()
 
+    def test_database_refuses_stars_outside_1_to_5(self):
+        """Even a plain create(), which skips validation, cannot store 0 or 6."""
+        for stars in (0, 6):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                Rating.objects.create(user=self.user, product=self.product, stars=stars)
+
     def test_with_rating_gives_average_and_count(self):
         """with_rating() adds the average stars and the number of ratings."""
         other = User.objects.create_user(username="nikos", password="pw-for-tests")

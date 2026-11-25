@@ -3,6 +3,7 @@
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 from catalog.models import Product
 
@@ -17,7 +18,9 @@ class Rating(models.Model):
     )
     # related_name="ratings" is what Product.objects.with_rating() relies on.
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="ratings")
-    # Validators run in forms and full_clean(), not on a plain save().
+    # Two guards for the 1 to 5 range. Validators run in forms and
+    # full_clean() and give a friendly message; they do not run on a plain
+    # save(), so the check constraint in Meta makes the database refuse too.
     stars = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(5)]
     )
@@ -26,11 +29,17 @@ class Rating(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        # Enforced by the database itself: one rating per user per product.
+        # Both rules are enforced by the database itself.
         constraints = [
+            # One rating per user per product.
             models.UniqueConstraint(
                 fields=["user", "product"], name="one_rating_per_user_per_product"
-            )
+            ),
+            # Q objects describe a condition; "&" means both must hold.
+            models.CheckConstraint(
+                condition=Q(stars__gte=1) & Q(stars__lte=5),
+                name="rating_stars_between_1_and_5",
+            ),
         ]
 
     def __str__(self):
