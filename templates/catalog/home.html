@@ -1,9 +1,119 @@
 {% extends "base.html" %}
-{# The home page. Kept plain on purpose while the interface is reworked. #}
+{% load static %}
+{# The home page (landing page). Five parts, each making one point:     #}
+{# hero, facts strip, the four categories, the filters, account perks,  #}
+{# and a closing call to action.                                        #}
 
-{% block title %}Stagger | Mechanical keyboards{% endblock %}
+{% block title %}Stagger | Mechanical keyboards, keycaps and switches{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/home.css' %}">
+{% endblock %}
 
 {% block content %}
-  <h1>Stagger</h1>
-  <p>Stagger sells mechanical keyboards and the parts that make them.</p>
+  {# 1. Hero: what the shop is, and the one main action. #}
+  <section class="hero">
+    <p class="eyebrow">Mechanical keyboards, keycaps and switches</p>
+    <h1>The keyboard you will not want to stop typing on.</h1>
+    <p class="hero-lead">Stagger stocks prebuilt boards, DIY kits and every part that goes into them. Choose the size, choose how the keys feel, and build something that is yours.</p>
+    <div class="actions">
+      {# PLACEHOLDER LINKS: the shop and sign-up pages do not exist on this #}
+      {# branch yet. Replace "#" with url 'product_list' and url 'register' #}
+      {# once those URL names are available.                               #}
+      <a class="button button-primary" href="#">Browse the shop</a>
+      <a class="button button-quiet" href="#">Create an account</a>
+    </div>
+  </section>
+
+  {# 2. Facts strip: the size of the range in four numbers. #}
+  <ul class="facts" aria-label="The range in numbers">
+    <li><strong>5</strong> layouts, from 60% to full size</li>
+    <li><strong>3</strong> switch feels: linear, tactile, clicky</li>
+    <li><strong>4</strong> categories, boards to cables</li>
+    <li><strong>1 to 5</strong> star ratings on every product</li>
+  </ul>
+
+  {# 3. The four top-level categories of the catalogue. #}
+  <section class="band" aria-labelledby="range-heading">
+    <p class="eyebrow">The range</p>
+    <h2 id="range-heading">Everything between the desk and your fingers.</h2>
+    {# Plain cards for now; each becomes a link to its category page once #}
+    {# the catalogue URLs exist.                                          #}
+    <ul class="cards">
+      <li class="card-plain">
+        <h3>Keyboards</h3>
+        <p>Prebuilt boards that work out of the box, and DIY kits for people who would rather build their own.</p>
+      </li>
+      <li class="card-plain">
+        <h3>Switches</h3>
+        <p>The part under every key. Smooth linear, bumpy tactile or loud clicky: this choice decides how typing feels.</p>
+      </li>
+      <li class="card-plain">
+        <h3>Keycaps</h3>
+        <p>Hard-wearing PBT or glossy ABS sets, in colours that change the whole look of a board.</p>
+      </li>
+      <li class="card-plain">
+        <h3>Accessories</h3>
+        <p>Cables to finish the desk, and the tools you need to open a board and swap its parts.</p>
+      </li>
+    </ul>
+  </section>
+
+  {# 4. Filters: text on the left, the list of filters on the right. #}
+  <section class="band split" aria-labelledby="filter-heading">
+    <div>
+      <p class="eyebrow">Search and filters</p>
+      <h2 id="filter-heading">Find it by how it feels, not by scrolling.</h2>
+      <p class="band-lead">Narrow the catalogue with filters you can combine. The address of the page keeps your choices, so a filtered list can be bookmarked or sent to a friend.</p>
+    </div>
+    {# A description list: each filter name (dt) with its options (dd). #}
+    <dl class="filters">
+      <div>
+        <dt>Layout</dt>
+        <dd>60%, 65%, 75%, tenkeyless, full size</dd>
+      </div>
+      <div>
+        <dt>Switch type</dt>
+        <dd>Linear, tactile, clicky</dd>
+      </div>
+      <div>
+        <dt>Price</dt>
+        <dd>Any range you set</dd>
+      </div>
+      <div>
+        <dt>Also</dt>
+        <dd>Brand, colour, in stock only, minimum rating</dd>
+      </div>
+    </dl>
+  </section>
+
+  {# 5. What an account adds. #}
+  <section class="band" aria-labelledby="account-heading">
+    <p class="eyebrow">With an account</p>
+    <h2 id="account-heading">A shop that remembers what you like.</h2>
+    <ul class="points">
+      <li>
+        <h3>Honest ratings</h3>
+        <p>Rate what you bought from one to five stars and add a short review. Every product shows its average.</p>
+      </li>
+      <li>
+        <h3>Suggestions that fit</h3>
+        <p>Recommendations follow what you viewed, searched for and rated, so the next part is easier to find.</p>
+      </li>
+      <li>
+        <h3>Everything in one place</h3>
+        <p>Your cart, wishlist and past orders wait on your dashboard, exactly as you left them.</p>
+      </li>
+    </ul>
+  </section>
+
+  {# 6. Closing call to action; the same main action as the hero. #}
+  <section class="band closing" aria-labelledby="closing-heading">
+    <h2 id="closing-heading">Start with the board. The rest follows.</h2>
+    <div class="actions">
+      {# PLACEHOLDER LINK: replace "#" with url 'product_list' (see above). #}
+      <a class="button button-primary" href="#">Browse the shop</a>
+    </div>
+    <p class="note">Stagger is a university project. Checkout is simulated and no payment details are collected.</p>
+  </section>
 {% endblock %}
