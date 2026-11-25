@@ -12,6 +12,7 @@ from django.views import View
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from catalog.models import Product
+from recommender.services import recommend
 
 from .forms import QuantityForm, ShippingForm
 from .models import CartItem, Order
@@ -54,9 +55,10 @@ class CartView(LoginRequiredMixin, TemplateView):
     template_name = "orders/cart.html"
 
     def get_context_data(self, **kwargs):
-        """Add the cart lines and the total to the page."""
+        """Add the cart lines, the total and a few suggestions to the page."""
         context = super().get_context_data(**kwargs)
         context.update(cart_summary(self.request.user))
+        context["recommended"] = recommend(self.request.user)
         return context
 
 
