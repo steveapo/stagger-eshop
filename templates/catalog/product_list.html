@@ -1,38 +1,38 @@
 {% extends "base.html" %}
-{# A list of products with the search and filter form. Plain markup: the #}
-{# look of this page is still to be designed.                             #}
+{# A list of products with the search and filter form. #}
 
 {% block title %}{% if category %}{{ category.name }}{% else %}Products{% endif %} | Stagger{% endblock %}
 
 {% block content %}
-  <nav aria-label="Breadcrumb">
-    <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
-      {% if category %}
-        <li class="breadcrumb-item"><a href="{% url 'product_list' %}">Products</a></li>
+  <header class="page-head">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="{% url 'home' %}">Home</a></li>
+        {% if category %}
+        <li><a href="{% url 'product_list' %}">Products</a></li>
         {% if category.parent %}
-          <li class="breadcrumb-item"><a href="{% url 'category' category.parent.slug %}">{{ category.parent.name }}</a></li>
+          <li><a href="{% url 'category' category.parent.slug %}">{{ category.parent.name }}</a></li>
         {% endif %}
-        <li class="breadcrumb-item active" aria-current="page">{{ category.name }}</li>
-      {% else %}
-        <li class="breadcrumb-item active" aria-current="page">Products</li>
-      {% endif %}
-    </ol>
-  </nav>
-
-  <h1>{% if category %}{{ category.name }}{% else %}Products{% endif %}</h1>
+        <li aria-current="page">{{ category.name }}</li>
+        {% else %}
+        <li aria-current="page">Products</li>
+        {% endif %}
+      </ol>
+    </nav>
+    <h1>{% if category %}{{ category.name }}{% else %}Products{% endif %}</h1>
+  </header>
 
   {# method="get": the choices go into the address (?q=...&colour=...), so a #}
   {# filtered list can be bookmarked or shared. No action: the form submits  #}
   {# to the page it is on, which keeps the category.                         #}
-  <form method="get" role="search" aria-label="Search and filter products" class="row g-3 mb-4">
-    <div class="col-md-4">
-      <label class="form-label" for="id_q">Search by name or brand</label>
-      <input class="form-control" type="search" id="id_q" name="q" value="{{ request.GET.q }}" maxlength="200">
+  <form method="get" role="search" aria-label="Search and filter products" class="filter-form panel">
+    <div class="field">
+      <label for="id_q">Search by name or brand</label>
+      <input type="search" id="id_q" name="q" value="{{ request.GET.q }}" maxlength="200">
     </div>
-    <div class="col-md-2">
-      <label class="form-label" for="id_brand">Brand</label>
-      <select class="form-select" id="id_brand" name="brand">
+    <div class="field">
+      <label for="id_brand">Brand</label>
+      <select id="id_brand" name="brand">
         <option value="">Any brand</option>
         {% for brand in brands %}
           {# The id is a number and the address holds text, so compare as text. #}
@@ -40,72 +40,82 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-md-2">
-      <label class="form-label" for="id_min_price">Lowest price (&euro;)</label>
-      <input class="form-control" type="number" id="id_min_price" name="min_price" min="0" step="0.01" value="{{ request.GET.min_price }}">
+    <div class="field">
+      <label for="id_min_price">Lowest price (&euro;)</label>
+      <input type="number" id="id_min_price" name="min_price" min="0" step="0.01" value="{{ request.GET.min_price }}">
     </div>
-    <div class="col-md-2">
-      <label class="form-label" for="id_max_price">Highest price (&euro;)</label>
-      <input class="form-control" type="number" id="id_max_price" name="max_price" min="0" step="0.01" value="{{ request.GET.max_price }}">
+    <div class="field">
+      <label for="id_max_price">Highest price (&euro;)</label>
+      <input type="number" id="id_max_price" name="max_price" min="0" step="0.01" value="{{ request.GET.max_price }}">
     </div>
-    <div class="col-md-2">
-      <label class="form-label" for="id_colour">Colour</label>
-      <select class="form-select" id="id_colour" name="colour">
+    <div class="field">
+      <label for="id_colour">Colour</label>
+      <select id="id_colour" name="colour">
         <option value="">Any colour</option>
         {% for colour in colours %}
           <option value="{{ colour }}" {% if colour == request.GET.colour %}selected{% endif %}>{{ colour|capfirst }}</option>
         {% endfor %}
       </select>
     </div>
-    <div class="col-md-3">
-      <label class="form-label" for="id_layout">Layout</label>
-      <select class="form-select" id="id_layout" name="layout">
+    <div class="field">
+      <label for="id_layout">Layout</label>
+      <select id="id_layout" name="layout">
         <option value="">Any layout</option>
         {% for value, label in layouts %}
           <option value="{{ value }}" {% if value == request.GET.layout %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
-    <div class="col-md-3">
-      <label class="form-label" for="id_switch_type">Switch type</label>
-      <select class="form-select" id="id_switch_type" name="switch_type">
+    <div class="field">
+      <label for="id_switch_type">Switch type</label>
+      <select id="id_switch_type" name="switch_type">
         <option value="">Any switch type</option>
         {% for value, label in switch_types %}
           <option value="{{ value }}" {% if value == request.GET.switch_type %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
-    <div class="col-md-3">
-      <label class="form-label" for="id_sort">Sort by</label>
-      <select class="form-select" id="id_sort" name="sort">
+    <div class="field">
+      <label for="id_min_rating">Rating</label>
+      <select id="id_min_rating" name="min_rating">
+        <option value="">Any rating</option>
+        {# "54321" gives the five options without a list from the view. #}
+        {% for value in "54321" %}
+          <option value="{{ value }}" {% if value == request.GET.min_rating %}selected{% endif %}>{{ value }} out of 5{% if value != "5" %} or more{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="id_sort">Sort by</label>
+      <select id="id_sort" name="sort">
         <option value="">Name</option>
         <option value="price" {% if request.GET.sort == "price" %}selected{% endif %}>Price, low to high</option>
         <option value="-price" {% if request.GET.sort == "-price" %}selected{% endif %}>Price, high to low</option>
         <option value="newest" {% if request.GET.sort == "newest" %}selected{% endif %}>Newest first</option>
+        <option value="rating" {% if request.GET.sort == "rating" %}selected{% endif %}>Best rated</option>
+        <option value="popular" {% if request.GET.sort == "popular" %}selected{% endif %}>Most viewed</option>
       </select>
     </div>
-    <div class="col-md-3 align-self-end">
-      <div class="form-check">
-        <input class="form-check-input" type="checkbox" id="id_in_stock" name="in_stock" value="1" {% if request.GET.in_stock == "1" %}checked{% endif %}>
-        <label class="form-check-label" for="id_in_stock">In stock only</label>
-      </div>
+    <div class="field-check">
+      <input type="checkbox" id="id_in_stock" name="in_stock" value="1" {% if request.GET.in_stock == "1" %}checked{% endif %}>
+      <label for="id_in_stock">In stock only</label>
     </div>
-    <div class="col-12">
-      <button class="btn btn-primary" type="submit">Show products</button>
+    <div class="actions-row">
+      <button class="button button-primary" type="submit">Show products</button>
       {# The bare path drops every filter. #}
       <a href="{{ request.path }}">Clear filters</a>
     </div>
   </form>
 
   {# role="status": screen readers announce the count without moving focus. #}
-  <p role="status">
+  <p class="result-count" role="status">
     {{ paginator.count }} product{{ paginator.count|pluralize }} found{% if request.GET.q %} for &ldquo;{{ request.GET.q }}&rdquo;{% endif %}.
   </p>
 
   {% if products %}
-    <ul class="list-unstyled row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+    <ul class="product-grid">
       {% for product in products %}
-        <li class="col">{% include "catalog/_product_card.html" %}</li>
+        <li>{% include "catalog/_product_card.html" %}</li>
       {% endfor %}
     </ul>
   {% else %}
@@ -116,13 +126,13 @@
     {# querystring keeps everything already in the address (the filters) #}
     {# and only changes the page number.                                 #}
     <nav aria-label="Pages">
-      <ul class="pagination">
+      <ul class="pager">
         {% if page_obj.has_previous %}
-          <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Previous</a></li>
+          <li><a href="{% querystring page=page_obj.previous_page_number %}">Previous</a></li>
         {% endif %}
-        <li class="page-item active" aria-current="page"><span class="page-link">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span></li>
+        <li class="quiet" aria-current="page">Page {{ page_obj.number }} of {{ paginator.num_pages }}</li>
         {% if page_obj.has_next %}
-          <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Next</a></li>
+          <li><a href="{% querystring page=page_obj.next_page_number %}">Next</a></li>
         {% endif %}
       </ul>
     </nav>
