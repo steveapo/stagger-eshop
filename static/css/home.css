@@ -55,7 +55,7 @@
   }
 }
 
-/* The keyboard drawing and the sentence that describes it. */
+/* The keyboard drawing. */
 .hero-figure {
   width: 100%;
   max-width: 36rem;
@@ -66,12 +66,6 @@
   display: block;
   width: 100%;
   height: auto;  /* keeps the picture's own proportions */
-}
-
-.hero-figure figcaption {
-  margin-top: 1rem;
-  color: var(--muted);
-  font-size: 0.875rem;
 }
 
 .hero h1 {
