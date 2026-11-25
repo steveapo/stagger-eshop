@@ -106,7 +106,12 @@ DATABASE_URL = os.environ.get("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'db.sql
 DATABASES = {
     # dj-database-url turns the address into Django's settings dictionary.
     # conn_max_age: reuse a connection for up to 10 minutes.
-    "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600)
+    # conn_health_checks: test a reused connection before each request and
+    # reconnect if the database has closed it in the meantime (this happens
+    # on a host that pauses the app between requests).
+    "default": dj_database_url.parse(
+        DATABASE_URL, conn_max_age=600, conn_health_checks=True
+    )
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
