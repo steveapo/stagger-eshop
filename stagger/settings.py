@@ -1,122 +1,176 @@
 """
-Django settings for stagger project.
+Django settings for the Stagger shop.
 
-Created with Django 5.2.
+Everything that differs between a laptop and the live site comes from
+environment variables, so no secret is ever written in this file:
 
-For more information on this file, see
-https://docs.djangoproject.com/en/5.2/topics/settings/
+    SECRET_KEY             signing key (required unless DEBUG is on)
+    DEBUG                  "True" switches on debug mode (default: off)
+    ALLOWED_HOSTS          comma-separated host names
+    CSRF_TRUSTED_ORIGINS   comma-separated origins, e.g. https://example.com
+    DATABASE_URL           database address (default: local SQLite file)
+    BLOB_READ_WRITE_TOKEN  Vercel Blob token (default: store uploads on disk)
 
-For the full list of settings and their values, see
-https://docs.djangoproject.com/en/5.2/ref/settings/
+Locally, manage.py loads these from a .env file (see .env.example).
 """
 
+import os
 from pathlib import Path
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+
+# Project root: the folder that holds manage.py.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'dev-only-placeholder'  # replaced by an env var in the settings commit
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
+def env_list(name):
+    """Read a comma-separated env var as a list, e.g. "a.com, b.com"."""
+    return [item.strip() for item in os.environ.get(name, "").split(",") if item.strip()]
 
 
-# Application definition
+# --- Core -------------------------------------------------------------------
+
+# Debug is off unless the environment says exactly "True" (any letter case).
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
+
+SECRET_KEY = os.environ.get("SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            "Set the SECRET_KEY environment variable "
+            "(for local work: copy .env.example to .env)."
+        )
+    # Dev-only fallback. It is never used on the live site, where DEBUG is off.
+    SECRET_KEY = "dev-only-key-not-for-production"
+
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    # WhiteNoise serves the static files itself; it must sit right after
+    # SecurityMiddleware so it answers before the rest of the stack runs.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'stagger.urls'
+ROOT_URLCONF = "stagger.urls"
+WSGI_APPLICATION = "stagger.wsgi.application"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        # Project-wide templates (base.html, error pages) live in templates/.
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'stagger.wsgi.application'
+# --- Database ---------------------------------------------------------------
 
-
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
+# DATABASE_URL looks like postgres://user:password@host:5432/name.
+# Without it we fall back to a SQLite file, which is enough for development.
+# ("or" also covers an empty DATABASE_URL= line in .env.)
+DATABASE_URL = os.environ.get("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    # dj-database-url turns the address into Django's settings dictionary.
+    # conn_max_age: reuse a connection for up to 10 minutes.
+    "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600)
 }
 
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Password validation
-# https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
+# --- Passwords and login ----------------------------------------------------
 
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+# URL names (see the urls.py files), not paths.
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "home"
 
-# Internationalization
-# https://docs.djangoproject.com/en/5.2/topics/i18n/
+# --- Language and time ------------------------------------------------------
 
-LANGUAGE_CODE = 'en-us'
-
-TIME_ZONE = 'UTC'
-
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "UTC"
 USE_I18N = True
-
 USE_TZ = True
 
+# --- Static files (our CSS, JS, images) and media (uploads) -----------------
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.2/howto/static-files/
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+# collectstatic copies every static file here; WhiteNoise serves this folder.
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATIC_URL = 'static/'
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
+BLOB_READ_WRITE_TOKEN = os.environ.get("BLOB_READ_WRITE_TOKEN", "")
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+STORAGES = {
+    # "default" is where uploaded files (product images, avatars) go.
+    # The host's disk is read-only, so with a token we upload to Vercel Blob;
+    # without one (development) files are saved under media/.
+    "default": {
+        "BACKEND": (
+            "stagger.storage.BlobStorage"
+            if BLOB_READ_WRITE_TOKEN
+            else "django.core.files.storage.FileSystemStorage"
+        ),
+    },
+    # WhiteNoise also keeps a gzip copy of each static file.
+    # Simplification: file names carry no content hash, so browsers cannot
+    # cache them forever. Switch to CompressedManifestStaticFilesStorage if
+    # that matters; tests would then need collectstatic to run first.
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
+
+# --- Security ---------------------------------------------------------------
+
+# Sent on every response, in development too.
+X_FRAME_OPTIONS = "DENY"  # nobody may show our pages inside a frame
+SECURE_CONTENT_TYPE_NOSNIFF = True  # browsers must not guess file types
+
+# HTTPS-only rules. They are skipped in debug mode because the local
+# development server speaks plain http.
+if not DEBUG:
+    # The host terminates HTTPS and passes this header to tell us so.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True  # plain http:// is redirected to https://
+    SESSION_COOKIE_SECURE = True  # cookies travel over HTTPS only
+    CSRF_COOKIE_SECURE = True
+    # HSTS: browsers remember for a year to use HTTPS only.
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
