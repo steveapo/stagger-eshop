@@ -163,7 +163,6 @@ class SearchAndFilterTests(HostileInputTestCase):
                     self.assertEqual(response.status_code, 200)
                     self.assert_safe(response)
 
-    @unittest.expectedFailure  # catalog/filters.py passes a null byte on to the database (backend)
     def test_null_byte_never_reaches_the_database(self):
         """Attack: /products/?q=%00, a null byte in the search text.
 
