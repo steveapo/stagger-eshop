@@ -1,5 +1,7 @@
-"""URL routes of the accounts app. Empty until its views exist."""
+"""URL routes of the accounts app. Empty until its views exist.
 
-app_name = "accounts"
+URL names are plain (no app_name), e.g. {% url 'home' %}, so every name must
+be unique across the whole project.
+"""
 
 urlpatterns = []
