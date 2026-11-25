@@ -1,34 +1,9 @@
 {% extends "base.html" %}
-{% load static %}
-{# The home page: a short introduction, the isometric keyboard that comes #}
-{# apart on scroll, and a list that names the five layers in words.       #}
+{# The home page. Kept plain on purpose while the interface is reworked. #}
 
-{% block title %}Stagger | Mechanical keyboards, layer by layer{% endblock %}
-
-{% block styles %}
-  <link rel="stylesheet" href="{% static 'css/iso.css' %}">
-{% endblock %}
+{% block title %}Stagger | Mechanical keyboards{% endblock %}
 
 {% block content %}
-  <h1>Keyboards, layer by layer</h1>
-  <p class="lead">Stagger sells mechanical keyboards and the parts that make them. Scroll down to take one apart.</p>
-
-  {% include "catalog/_iso_hero.html" %}
-
-  <section aria-labelledby="layers-heading">
-    <h2 id="layers-heading">Five layers, one keyboard</h2>
-    {# An ordered list, because the order (bottom to top) is the point. #}
-    <ol class="layer-list">
-      <li><strong>Case.</strong> The shell that holds everything and sets the typing angle.</li>
-      <li><strong>Circuit board.</strong> Reads every key press and sends it to the computer.</li>
-      <li><strong>Plate.</strong> A metal sheet that keeps the switches straight and firm.</li>
-      <li><strong>Switches.</strong> One under each key; they decide how typing feels and sounds.</li>
-      <li><strong>Keycaps.</strong> The part your fingers touch.</li>
-    </ol>
-  </section>
-{% endblock %}
-
-{% block scripts %}
-  {# defer is not needed: the script sits at the end of the page, after the hero. #}
-  <script src="{% static 'js/iso-scroll.js' %}"></script>
+  <h1>Stagger</h1>
+  <p>Stagger sells mechanical keyboards and the parts that make them.</p>
 {% endblock %}
