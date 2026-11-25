@@ -1,17 +1,21 @@
 """Tests for the role mixins that protect staff and administrator pages.
 
-The real admin pages do not exist yet, so this module is its own small URL
-table: one throwaway view per mixin, plus the "login" and "home" routes that
-the redirect and the 403 page need.
+The mixins are tested on two throwaway views, so a change to a real page
+cannot hide a fault in the mixin itself. This module is its own URL table:
+the two throwaway routes first, then every route of the project. The project
+routes are needed because base.html (and so the login and 403 pages) links
+to other pages with {% url %}; a name missing from the table would make
+those pages fail to render.
 """
 
 from django.http import HttpResponse
 from django.test import TestCase, override_settings
-from django.urls import path
+from django.urls import path, reverse
 from django.views import View
 
 from accounts.mixins import AdministratorRequiredMixin, StaffRequiredMixin
 from accounts.models import User
+from stagger.urls import urlpatterns as project_urlpatterns
 
 
 class StaffOnlyView(StaffRequiredMixin, View):
@@ -30,18 +34,12 @@ class AdminOnlyView(AdministratorRequiredMixin, View):
         return HttpResponse("admin page")
 
 
-def placeholder(request):
-    """Stand-in for the login and home pages; only their URL names matter here."""
-    return HttpResponse("placeholder")
-
-
-# Used instead of the project's URL table while these tests run.
+# Used instead of the project's URL table while these tests run: the two
+# throwaway pages, then everything the real site has.
 urlpatterns = [
-    path("", placeholder, name="home"),  # the 403 page links to "home"
-    path("login/", placeholder, name="login"),  # LOGIN_URL points at "login"
     path("staff-only/", StaffOnlyView.as_view(), name="staff-only"),
     path("admin-only/", AdminOnlyView.as_view(), name="admin-only"),
-]
+] + project_urlpatterns
 
 
 @override_settings(ROOT_URLCONF=__name__)
@@ -58,9 +56,9 @@ class RoleMixinTests(TestCase):
     def test_anonymous_redirects_to_login_with_next(self):
         """A visitor who is not logged in is sent to log in, then back again."""
         response = self.client.get("/admin-only/")
-        self.assertRedirects(response, "/login/?next=/admin-only/")
+        self.assertRedirects(response, reverse("login") + "?next=/admin-only/")
         response = self.client.get("/staff-only/")
-        self.assertRedirects(response, "/login/?next=/staff-only/")
+        self.assertRedirects(response, reverse("login") + "?next=/staff-only/")
 
     def test_user_gets_403_on_admin_view(self):
         """A plain customer is refused on both protected pages."""
@@ -104,4 +102,4 @@ class RoleMixinTests(TestCase):
         user.save()
         # Django now treats the session as anonymous, so the mixin redirects.
         response = self.client.get("/admin-only/")
-        self.assertRedirects(response, "/login/?next=/admin-only/")
+        self.assertRedirects(response, reverse("login") + "?next=/admin-only/")
