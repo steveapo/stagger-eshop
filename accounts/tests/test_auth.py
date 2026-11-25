@@ -95,3 +95,73 @@ class RegistrationTests(TestCase):
 
         self.assertContains(response, 'id="id_email_error"')
         self.assertContains(response, 'aria-describedby="id_email_error"')
+
+
+class LoginLogoutTests(TestCase):
+    """Login follows safe redirects only; logout needs a POST and goes home."""
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create one account that every test in this class can log in with."""
+        cls.user = User.objects.create_user("nikos", password=STRONG_PASSWORD)
+
+    def login_post(self, next_url=None):
+        """POST correct credentials to the login page, optionally with ?next=."""
+        url = reverse("login")
+        if next_url is not None:
+            url += "?next=" + next_url
+        return self.client.post(url, {"username": "nikos", "password": STRONG_PASSWORD})
+
+    def test_login_redirects_to_dashboard_by_default(self):
+        """Without a next parameter the person lands on the dashboard."""
+        response = self.login_post()
+
+        self.assertRedirects(response, reverse("dashboard"))
+
+    def test_login_redirects_to_next(self):
+        """After login the person returns to the page they first asked for."""
+        response = self.login_post(next_url=reverse("register"))
+
+        self.assertRedirects(response, reverse("register"), fetch_redirect_response=False)
+
+    def test_login_ignores_external_next(self):
+        """A next that points at another site is not followed (open redirect)."""
+        response = self.login_post(next_url="https://evil.example.com/steal")
+
+        self.assertRedirects(response, reverse("dashboard"))
+
+    def test_login_wrong_password_shows_error(self):
+        """Wrong credentials re-show the form with an error and no session."""
+        response = self.client.post(
+            reverse("login"), {"username": "nikos", "password": "not-the-password"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].non_field_errors())
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_logout_redirects_home(self):
+        """A POST to logout ends the session and goes to the home page."""
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse("logout"))
+
+        self.assertRedirects(response, reverse("home"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_logout_rejects_get(self):
+        """A plain link (GET) must not log anyone out: 405 and still logged in."""
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("logout"))
+
+        self.assertEqual(response.status_code, 405)
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_dashboard_requires_login(self):
+        """An anonymous visitor is sent to the login page, with next set."""
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertRedirects(
+            response, reverse("login") + "?next=" + reverse("dashboard")
+        )

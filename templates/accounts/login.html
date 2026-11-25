@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Log in | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Log in</h1>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {# A wrong username or password is a whole-form error; role="alert" #}
+    {# makes screen readers announce it when the page reloads.          #}
+    {% if form.non_field_errors %}
+      <div role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% for field in form %}
+      <div>
+        {{ field.label_tag }}
+        {# Django points the input at the error list below with aria-describedby. #}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+
+    {# Carries the page the person first asked for through the POST. #}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Log in</button>
+  </form>
+
+  <p>New here? <a href="{% url 'register' %}">Create an account</a>.</p>
+{% endblock %}
