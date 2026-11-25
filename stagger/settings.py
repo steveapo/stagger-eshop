@@ -8,7 +8,8 @@ environment variables, so no secret is ever written in this file:
     DEBUG                  "True" switches on debug mode (default: off)
     ALLOWED_HOSTS          comma-separated host names
     CSRF_TRUSTED_ORIGINS   comma-separated origins, e.g. https://example.com
-    DATABASE_URL           database address (default: local SQLite file)
+    DATABASE_URL           database address; without it POSTGRES_URL_NON_POOLING
+                           is used, and with DEBUG on a local SQLite file
     BLOB_READ_WRITE_TOKEN  Vercel Blob token (default: store uploads on disk)
     SPIKE_UPLOAD_ENABLED   "True" shows the temporary upload check (default: off)
 
@@ -103,10 +104,33 @@ TEMPLATES = [
 
 # --- Database ---------------------------------------------------------------
 
-# DATABASE_URL looks like postgres://user:password@host:5432/name.
-# Without it we fall back to a SQLite file, which is enough for development.
-# ("or" also covers an empty DATABASE_URL= line in .env.)
-DATABASE_URL = os.environ.get("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
+# A database address looks like postgres://user:password@host:5432/name.
+# We take the first of these that is set ("or" also skips an empty
+# DATABASE_URL= line in .env):
+#
+#   1. DATABASE_URL: an address we chose ourselves always wins.
+#   2. POSTGRES_URL_NON_POOLING: set by the Supabase database on Vercel.
+#
+# Supabase also sets POSTGRES_URL, which goes through its connection pooler
+# in "transaction mode": every transaction may land on a different database
+# session. We use the non-pooling address instead, a plain session, because
+#   - we keep a connection open and reuse it (conn_max_age below), and
+#   - `migrate` needs one stable session from start to end.
+DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get(
+    "POSTGRES_URL_NON_POOLING"
+)
+
+if not DATABASE_URL:
+    if not DEBUG:
+        # Stop here rather than start the live site on SQLite: its disk is
+        # read-only, so every write would fail later with a confusing error.
+        raise ImproperlyConfigured(
+            "No database address found. Set DATABASE_URL (or "
+            "POSTGRES_URL_NON_POOLING, which the Supabase database on Vercel "
+            "provides). Only DEBUG=True falls back to a local SQLite file."
+        )
+    # Development: a SQLite file next to manage.py is enough.
+    DATABASE_URL = f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
 
 DATABASES = {
     # dj-database-url turns the address into Django's settings dictionary.
@@ -118,6 +142,14 @@ DATABASES = {
         DATABASE_URL, conn_max_age=600, conn_health_checks=True
     )
 }
+
+# Everything after "?" in the address ends up in OPTIONS, and Django passes
+# OPTIONS to the Postgres driver as connection options. Supabase adds
+# "supa=base-pooler.x", which is not a Postgres option, and the driver then
+# refuses to connect ('invalid connection option "supa"'). So we remove that
+# one parameter; real options such as sslmode stay. (pop with a default does
+# nothing when "supa" is not there.)
+DATABASES["default"].get("OPTIONS", {}).pop("supa", None)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
