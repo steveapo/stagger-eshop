@@ -21,7 +21,9 @@ def load_env_file():
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip())
+        # Drop spaces, then quotes around the value: DEBUG="True" means True.
+        value = value.strip().strip("'\"")
+        os.environ.setdefault(key.strip(), value)
 
 
 def main():
