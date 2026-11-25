@@ -10,6 +10,7 @@ environment variables, so no secret is ever written in this file:
     CSRF_TRUSTED_ORIGINS   comma-separated origins, e.g. https://example.com
     DATABASE_URL           database address (default: local SQLite file)
     BLOB_READ_WRITE_TOKEN  Vercel Blob token (default: store uploads on disk)
+    SPIKE_UPLOAD_ENABLED   "True" shows the temporary upload check (default: off)
 
 Locally, manage.py loads these from a .env file (see .env.example).
 """
@@ -46,6 +47,10 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+
+# TEMPORARY (deploy spike): "True" switches on the upload check page at
+# /spike/upload/ (stagger/spike.py). Off by default; delete with that file.
+SPIKE_UPLOAD_ENABLED = os.environ.get("SPIKE_UPLOAD_ENABLED", "False").lower() == "true"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
