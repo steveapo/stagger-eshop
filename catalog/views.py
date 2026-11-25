@@ -2,10 +2,19 @@
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.views.generic import DetailView, ListView
+from django.views.generic import DetailView, ListView, TemplateView
 
 from .filters import apply_filters
 from .models import Brand, Category, Product
+
+
+class HomeView(TemplateView):
+    """The home page at "/": the introduction and the isometric keyboard.
+
+    The page shows no products yet, so the view only names its template.
+    """
+
+    template_name = "catalog/home.html"
 
 
 class ProductListView(ListView):
