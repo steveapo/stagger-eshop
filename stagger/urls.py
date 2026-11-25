@@ -13,7 +13,7 @@ from stagger.spike import upload_check
 urlpatterns = [
     # Temporary home page so the site serves something at "/".
     # The catalog app replaces it with the real home view; delete this line then.
-    path("", TemplateView.as_view(template_name="base.html"), name="home"),
+    path("", TemplateView.as_view(template_name="catalog/home.html"), name="home"),
     # TEMPORARY upload check for the deploy spike (404 unless switched on).
     # Delete this line together with stagger/spike.py.
     path("spike/upload/", upload_check, name="spike_upload"),
