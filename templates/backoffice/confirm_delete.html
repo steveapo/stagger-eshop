@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{# Asked before every delete. Opening this page (GET) changes nothing; #}
+{# only pressing the button (POST, with the CSRF token) deletes.       #}
+
+{% block title %}Delete {{ object }}? | Manage | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Delete {{ object }}?</h1>
+  {% include "backoffice/_top.html" %}
+
+  <p>This cannot be undone.</p>
+
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit">Yes, delete</button>
+  </form>
+
+  <p><a href="{{ cancel_url }}">No, go back</a></p>
+{% endblock %}
