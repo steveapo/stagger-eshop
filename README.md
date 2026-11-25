@@ -62,6 +62,7 @@ code.
 | `CSRF_TRUSTED_ORIGINS` | Comma-separated origins, with `https://` | empty |
 | `DATABASE_URL` | Database address | local `db.sqlite3` |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token | empty: uploads go to `media/` |
+| `SPIKE_UPLOAD_ENABLED` | `True` shows the temporary upload check at `/spike/upload/` | `False` |
 
 When `DEBUG` is off, the settings also turn on the HTTPS redirect, secure
 cookies and HSTS. `X_FRAME_OPTIONS = "DENY"` and the no-sniff header are
@@ -100,35 +101,101 @@ Two limits to keep in mind:
 
 ## Deploy (Vercel)
 
-The site is deployed on Vercel from this repository.
+The site is deployed on Vercel from this repository. Vercel runs the app as a
+function: a copy of the app is started when a request arrives and may be
+stopped when the site is idle.
 
-- **Entry point:** Vercel finds the app through `WSGI_APPLICATION` in
-  `stagger/settings.py`, which points to `application` in `stagger/wsgi.py`.
-- **Python version:** `.python-version`.
-- **Build step:** `vercel.json` runs `python manage.py collectstatic --noinput`,
-  which copies all static files into `staticfiles/` for WhiteNoise to serve.
-- **Database:** a Postgres database from the Vercel Marketplace; its address is
-  given to the app as `DATABASE_URL`.
-- **Images:** a public Vercel Blob store; its token is `BLOB_READ_WRITE_TOKEN`.
+### What Vercel reads from the repository
 
-Environment variables to set in the Vercel project:
+| File | What Vercel does with it |
+|---|---|
+| `manage.py` | Its presence tells Vercel this is a Django project. |
+| `stagger/settings.py` | `WSGI_APPLICATION = "stagger.wsgi.application"` names the entry point. Because `STATIC_ROOT` is set, the build runs `collectstatic` on its own. |
+| `stagger/wsgi.py` | Holds `application`, the object Vercel calls for every request. |
+| `requirements.txt` | The packages installed during the build. |
+| `.python-version` | The Python version (3.13). Vercel supports 3.12, 3.13 and 3.14. |
+| `vercel.json` | Project configuration, see below. |
+
+### `vercel.json`
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json"
+}
+```
+
+- `$schema` is the address of the list of allowed fields. Editors use it to
+  check the file and suggest field names; Vercel itself ignores it.
+
+Nothing else is needed. There is no `buildCommand`, because Vercel already
+runs `collectstatic`, and no `builds`, `rewrites` or `functions`, because the
+entry point is found through `settings.py`.
+
+### Static files
+
+During the build `collectstatic` copies every static file into `staticfiles/`
+(`STATIC_ROOT`). On Vercel those files are then served by Vercel's own file
+servers under `/static/`, before a request reaches Django. WhiteNoise stays in
+`MIDDLEWARE` so the same files are also served when the app runs anywhere
+else: `runserver`, Gunicorn, or another host.
+
+### Limits of the host
+
+- The disk is read-only (only `/tmp` can be written, and it is not kept), so
+  uploads go to Vercel Blob and the database must be Postgres, not SQLite.
+- A request or a response body may be at most 4.5 MB. Upload forms accept
+  images up to 4 MB.
+- The installed app may be at most 500 MB; this project is far below that.
+- A request may run for at most 300 seconds.
+
+### Services
+
+- **Database:** a Postgres database added from the Vercel Marketplace. Adding
+  it to the project sets `DATABASE_URL`.
+- **Images:** a **public** Vercel Blob store. Connecting it to the project sets
+  `BLOB_READ_WRITE_TOKEN`. The store must be public because product images are
+  shown to every visitor through their URL.
+
+### Environment variables
+
+Set these in the Vercel project (Settings, Environment Variables):
 
 | Variable | Value |
 |---|---|
 | `SECRET_KEY` | a long random string |
 | `ALLOWED_HOSTS` | the exact production host, e.g. `your-project.vercel.app` (plus a custom domain, if any) |
 | `CSRF_TRUSTED_ORIGINS` | the same host with its scheme, e.g. `https://your-project.vercel.app` |
-| `DATABASE_URL` | the Postgres connection string |
-| `BLOB_READ_WRITE_TOKEN` | added by Vercel when the Blob store is connected |
+| `DATABASE_URL` | the Postgres connection string; set by Vercel when the database is added |
+| `BLOB_READ_WRITE_TOKEN` | set by Vercel when the Blob store is connected |
+| `SPIKE_UPLOAD_ENABLED` | `True` only while checking uploads (see below); otherwise leave it out |
 
 Do not use a wildcard such as `.vercel.app` or `https://*.vercel.app`: every
 site hosted on Vercel, including somebody else's, would then count as trusted.
 
 `DEBUG` is left unset, so it is off.
 
-Migrations are not run on request. Run them from your own machine against the
-production database:
+A changed variable applies only to new deployments: redeploy after editing one.
+
+### Migrations
+
+Migrations are not run on request or during the build. Run them from your own
+machine against the production database:
 
 ```bash
 DATABASE_URL="postgres://..." python manage.py migrate
 ```
+
+### Checking a new deployment
+
+1. Open `https://<host>/`: the home page loads over HTTPS and its CSS is
+   applied (static files work).
+2. Run the `migrate` command above: it ends without an error (the database is
+   reachable).
+3. Set `SPIKE_UPLOAD_ENABLED=True`, redeploy, open
+   `https://<host>/spike/upload/` and upload a small image. The page shows a
+   URL on `public.blob.vercel-storage.com` and the image itself.
+4. Remove `SPIKE_UPLOAD_ENABLED` and redeploy. The page now answers 404.
+
+The upload check (`stagger/spike.py`) is temporary. While it is on, anyone who
+knows the address can upload, so step 4 is not optional. The file is deleted
+once the deployment is proven.
