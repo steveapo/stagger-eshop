@@ -1,0 +1,47 @@
+# --- AI tooling: must never reach GitHub ---
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.mcp.json
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.aider*
+.continue/
+.codex/
+.github/copilot-instructions.md
+.copilot/
+.lean-ctx/
+.lean-ctx*
+.ponytail*
+.superpowers/
+.worktrees/
+.agents/
+.agent/
+docs/superpowers/
+docs/orchestrator-prompt.md
+
+# --- Secrets and local data ---
+.env
+.env.*
+!.env.example
+*.sqlite3
+db.sqlite3
+
+# --- Python / Django ---
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+staticfiles/
+media/
+.coverage
+htmlcov/
+
+# --- OS / editor ---
+.DS_Store
+.idea/
+.vscode/
