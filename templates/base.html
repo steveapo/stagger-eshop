@@ -34,8 +34,40 @@
           <a href="{% url 'home' %}"
              {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
         </li>
-        {# ROLE LINKS GO HERE (later wave): shop, cart, account, staff and   #}
-        {# admin links are added as <li> items once their URL names exist.  #}
+        <li>
+          <a href="{% url 'product_list' %}"
+             {% if request.resolver_match.url_name == 'product_list' %}aria-current="page"{% endif %}>Shop</a>
+        </li>
+        {# Account links depend on whether the visitor is logged in. #}
+        {% if user.is_authenticated %}
+          <li>
+            <a href="{% url 'dashboard' %}"
+               {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+          </li>
+          <li>
+            <a href="{% url 'profile' %}"
+               {% if request.resolver_match.url_name == 'profile' %}aria-current="page"{% endif %}>Profile</a>
+          </li>
+          <li>
+            {# Logging out changes state, so it is a POST form with a CSRF  #}
+            {# token, not a link: the logout view refuses GET requests.     #}
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="link-button">Log out</button>
+            </form>
+          </li>
+        {% else %}
+          <li>
+            <a href="{% url 'login' %}"
+               {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>Log in</a>
+          </li>
+          <li>
+            <a href="{% url 'register' %}"
+               {% if request.resolver_match.url_name == 'register' %}aria-current="page"{% endif %}>Register</a>
+          </li>
+        {% endif %}
+        {# ROLE LINKS GO HERE (later wave): cart, staff and admin links are #}
+        {# added as <li> items once their URL names exist.                  #}
       </ul>
     </nav>
   </header>
