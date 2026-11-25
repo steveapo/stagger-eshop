@@ -1,0 +1,96 @@
+/* Isometric hero: a keyboard drawn as five stacked pictures that come apart
+   while the page scrolls. Loaded only on pages that show the hero.
+
+   How it works:
+     - static/js/iso-scroll.js writes one number on the figure, the custom
+       property --iso-progress: 0 = assembled, 1 = fully apart.
+     - Each layer has its own --z (copied by the script from its data-z
+       attribute): how far it travels when the keyboard is fully apart.
+     - The rule on .iso-layer multiplies the two, so every layer moves by
+       its own share of the same scroll.
+
+   Only `transform` changes while scrolling. The browser can move a picture
+   that way without laying the page out again, which keeps it smooth. */
+
+.iso-hero {
+  --iso-progress: 0;  /* the start value, and the value when the script is off */
+  --iso-unit: 1px;    /* length of one data-z step; smaller on phones (below) */
+  margin: 0;
+  /* Pinned 5rem below the top of the window while its track scrolls past.
+     The 5rem leave room for the keycaps, which rise above the figure. */
+  position: sticky;
+  top: 5rem;
+}
+
+.iso-track {
+  margin-block: 1.5rem 3rem; /* space above the hero, more below it */
+}
+
+/* The script adds .iso-track-live when it starts. Only then do we add the
+   empty stretch of scrolling that drives the effect, so a visitor without
+   JavaScript, or with reduced motion, gets no pointless blank space. */
+.iso-track-live::after {
+  content: "";
+  display: block;
+  height: 70vh;
+}
+
+.iso-stack {
+  /* A grid with every picture in the same cell stacks them on one spot. */
+  display: grid;
+  /* Never wider than the page, than 42rem, or than fits a short window. */
+  width: min(100%, 42rem, 80vh);
+  margin-inline: auto;
+}
+
+.iso-layer {
+  grid-area: 1 / 1;  /* row 1, column 1: the shared cell */
+  width: 100%;
+  height: auto;      /* keeps the picture's 4:3 shape at any width */
+  /* Up on the screen is a negative Y, so a positive --z rises. */
+  transform: translateY(calc(-1 * var(--iso-progress) * var(--z, 0) * var(--iso-unit)));
+}
+
+.iso-caption {
+  max-width: 34rem;
+  margin: 1rem auto 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* Phones: the layers travel half as far, over a shorter scroll. */
+@media (max-width: 575.98px) {
+  .iso-hero {
+    --iso-unit: 0.5px;
+  }
+
+  .iso-track-live::after {
+    height: 45vh;
+  }
+}
+
+/* Reduced motion: the script does not start, so --iso-progress stays 0.
+   This rule is a second guard that holds the layers assembled even if the
+   setting is switched on while the page is open. */
+@media (prefers-reduced-motion: reduce) {
+  .iso-layer {
+    transform: none;
+  }
+}
+
+/* The list under the hero that names the layers in words. */
+.layer-list {
+  max-width: 38rem;
+  padding-left: 1.5rem;
+}
+
+.layer-list li {
+  margin-bottom: 0.5rem;
+}
+
+.layer-list li::marker {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent);
+}
