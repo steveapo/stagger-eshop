@@ -3,39 +3,44 @@
 {% block title %}Order #{{ order.pk }} | Stagger{% endblock %}
 
 {% block content %}
-  <h1>Order #{{ order.pk }}</h1>
+  <header class="page-head">
+    <h1>Order #{{ order.pk }}</h1>
+    <p>Placed on {{ order.created_at|date:"j M Y, H:i" }}</p>
+    <p>Status: <span class="tag">{{ order.get_status_display }}</span></p>
+  </header>
 
-  <p>Placed on {{ order.created_at|date:"j M Y, H:i" }}</p>
-  <p>Status: {{ order.get_status_display }}</p>
-
-  <table>
-    <caption>Products in this order</caption>
-    <thead>
-      <tr>
-        <th scope="col">Product</th>
-        <th scope="col">Price</th>
-        <th scope="col">Quantity</th>
-      </tr>
-    </thead>
-    <tbody>
-      {# The name and price are the copies saved at checkout, so the page #}
-      {# still works after the product is changed or deleted.            #}
-      {% for item in order.items.all %}
+  <div class="table-scroll" role="region" aria-label="Products in this order" tabindex="0">
+    <table class="data-table">
+      <caption>Products in this order</caption>
+      <thead>
         <tr>
-          <th scope="row">{{ item.name_snapshot }}</th>
-          <td>&euro;{{ item.price_snapshot }}</td>
-          <td>{{ item.quantity }}</td>
+          <th scope="col">Product</th>
+          <th scope="col">Price</th>
+          <th scope="col">Quantity</th>
         </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {# The name and price are the copies saved at checkout, so the page #}
+        {# still works after the product is changed or deleted.            #}
+        {% for item in order.items.all %}
+          <tr>
+            <th scope="row">{{ item.name_snapshot }}</th>
+            <td>&euro;{{ item.price_snapshot }}</td>
+            <td>{{ item.quantity }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 
-  <p>Total: &euro;{{ order.total }}</p>
+  <p class="total">Total: &euro;{{ order.total }}</p>
 
-  <h2>Shipping to</h2>
-  <p>{{ order.shipping_name }}</p>
-  {# linebreaksbr keeps the line breaks typed in the address box. #}
-  <p>{{ order.shipping_address|linebreaksbr }}</p>
+  <section class="section" aria-labelledby="shipping-title">
+    <h2 id="shipping-title">Shipping to</h2>
+    <p>{{ order.shipping_name }}</p>
+    {# linebreaksbr keeps the line breaks typed in the address box. #}
+    <p>{{ order.shipping_address|linebreaksbr }}</p>
+  </section>
 
-  <p><a href="{% url 'order_list' %}">All your orders</a></p>
+  <p class="actions-row"><a href="{% url 'order_list' %}">All your orders</a></p>
 {% endblock %}

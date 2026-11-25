@@ -3,37 +3,28 @@
 {% block title %}Your profile | Stagger{% endblock %}
 
 {% block content %}
-  <h1>Your profile</h1>
-
-  <p>Username: {{ user.username }}</p>
+  <header class="page-head">
+    <h1>Your profile</h1>
+    <p>Username: {{ user.username }}</p>
+  </header>
 
   {# enctype is needed for the avatar: without it the browser sends only #}
   {# the file's name, not the file itself.                               #}
-  <form method="post" enctype="multipart/form-data" novalidate>
+  <form class="form panel" method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
 
-    {% for field in form %}
-      <div>
-        {{ field.label_tag }}
-        {# Django gives the input aria-describedby pointing at the help text #}
-        {# and at the error list below, whose id is "<input id>_error".      #}
-        {{ field }}
-        {% if field.help_text %}
-          <div id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>
-        {% endif %}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
+    {% include "_form_fields.html" %}
 
-    <button type="submit">Save changes</button>
+    <div><button class="button button-primary" type="submit">Save changes</button></div>
   </form>
 
-  <p><a href="{% url 'password_change' %}">Change password</a></p>
-
-  {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
-  <form method="post" action="{% url 'logout' %}">
-    {% csrf_token %}
-    <button type="submit">Log out</button>
-  </form>
+  <div class="actions-row">
+    <a href="{% url 'password_change' %}">Change password</a>
+    {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button class="button button-quiet" type="submit">Log out</button>
+    </form>
+  </div>
 {% endblock %}
