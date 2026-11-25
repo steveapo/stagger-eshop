@@ -44,6 +44,20 @@ class AvatarUploadTests(TestCase):
                 self.assertFalse(form.is_valid())
                 self.assertIn("avatar", form.errors)
 
+    def test_gif_avatar_is_refused(self):
+        """Attack surface: a real picture in a format we never meant to serve.
+
+        Pillow reads GIF, so ImageField alone would accept it. Only JPEG,
+        PNG and WebP are allowed, the same list as for product pictures.
+        """
+        buffer = BytesIO()
+        Image.new("RGB", (10, 10), "blue").save(buffer, "GIF")
+        for name in ("me.gif", "me.png"):
+            with self.subTest(name=name):
+                form = self.form_with(name, buffer.getvalue(), "image/gif")
+                self.assertFalse(form.is_valid())
+                self.assertIn("avatar", form.errors)
+
     def test_non_image_and_wrong_extension_are_refused(self):
         """Attack: a web page named like a picture, and a picture named like a page."""
         for name, content in [
