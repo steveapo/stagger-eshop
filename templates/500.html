@@ -4,18 +4,50 @@
 
   This page must work even when the rest of the site is broken, so it stands
   alone on purpose: it does not extend base.html, uses no template tags, no
-  database, no static files and no CDN. It is plain HTML with the browser's
-  default look.
+  database, no menu, no static files and no CDN. Its few styles are written
+  here in the page, with the same colours as static/css/site.css.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Something went wrong | Stagger</title>
+  <style>
+    body {
+      max-width: 40rem;
+      margin: 0 auto;
+      padding: 4rem 1.5rem;
+      background: #fcfcfb;
+      color: #0f0f12;                 /* 18.6:1 on the background */
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    .brand { font-weight: 600; }
+    h1 {
+      margin: 2rem 0 1rem;
+      font-size: 2.25rem;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    a {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.625rem 1.125rem;
+      background: #1d4ed8;            /* white on this blue is 6.7:1 */
+      border-radius: 0.625rem;
+      color: #fff;
+      font-weight: 500;
+      text-decoration: none;
+    }
+    a:focus-visible {
+      outline: 2px solid #0f0f12;
+      outline-offset: 3px;
+    }
+  </style>
 </head>
 <body>
   <main>
-    <p>Stagger</p>
+    <p class="brand">Stagger</p>
     <h1>Something went wrong</h1>
     <p>The shop hit an unexpected error. Nothing you did caused it. Please try again in a moment.</p>
     <!-- A plain "/" instead of a url tag: this page uses no template tags. -->

@@ -4,7 +4,9 @@
 {% block title %}Page not found | Stagger{% endblock %}
 
 {% block content %}
-  <h1>Page not found</h1>
-  <p>That address does not match any page in the shop. It may have moved, or the link may be mistyped.</p>
-  <a href="{% url 'home' %}">Back to the home page</a>
+  <header class="page-head">
+    <h1>Page not found</h1>
+    <p>That address does not match any page in the shop. It may have moved, or the link may be mistyped.</p>
+  </header>
+  <a class="button button-primary" href="{% url 'home' %}">Back to the home page</a>
 {% endblock %}

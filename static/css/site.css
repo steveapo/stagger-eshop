@@ -16,7 +16,8 @@
     10. Tables
     11. Products
     12. Section links of the manage pages
-    13. Small screens
+    13. Statistics
+    14. Small screens
 
    Every text/background pair meets WCAG AA (ratio 4.5:1 or more); the
    measured ratio is written next to each colour. */
@@ -517,10 +518,9 @@ fieldset {
 }
 
 /* The links at the end of a row: Edit, Delete. */
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+.row-actions a {
+  margin-right: 1rem;
+  white-space: nowrap;
 }
 
 /* The grand total under a table. */
@@ -707,7 +707,41 @@ fieldset {
   color: var(--ink);
 }
 
-/* 13. Small screens --------------------------------------------------------- */
+/* 13. Statistics ------------------------------------------------------------ */
+
+/* The big totals: a small name above a large number, side by side. */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  margin: 0;
+}
+
+/* Each name sits on its number: the two are one column of the row. */
+.stats dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.stats dd {
+  margin: 0 3rem 0 0;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+/* A chart is drawn 600px wide; on a narrower screen it shrinks to fit */
+/* and keeps its proportions.                                           */
+canvas {
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 1.5rem;
+}
+
+/* 14. Small screens --------------------------------------------------------- */
 
 /* On a phone the menu can take three lines, so the header scrolls away */
 /* with the page instead of covering part of the screen.                */
