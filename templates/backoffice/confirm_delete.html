@@ -5,15 +5,17 @@
 {% block title %}Delete {{ object }}? | Manage | Stagger{% endblock %}
 
 {% block content %}
-  <h1>Delete {{ object }}?</h1>
+  <header class="page-head">
+    <h1>Delete {{ object }}?</h1>
+    <p>This cannot be undone.</p>
+  </header>
   {% include "backoffice/_top.html" %}
 
-  <p>This cannot be undone.</p>
-
-  <form method="post">
-    {% csrf_token %}
-    <button type="submit">Yes, delete</button>
-  </form>
-
-  <p><a href="{{ cancel_url }}">No, go back</a></p>
+  <div class="actions-row">
+    <form method="post">
+      {% csrf_token %}
+      <button class="button button-danger" type="submit">Yes, delete</button>
+    </form>
+    <a href="{{ cancel_url }}">No, go back</a>
+  </div>
 {% endblock %}
