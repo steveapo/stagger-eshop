@@ -36,4 +36,12 @@
 
     <button type="submit">Save changes</button>
   </form>
+
+  <p><a href="{% url 'password_change' %}">Change password</a></p>
+
+  {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit">Log out</button>
+  </form>
 {% endblock %}

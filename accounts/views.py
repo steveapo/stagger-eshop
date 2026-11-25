@@ -6,6 +6,7 @@ wired up in accounts/urls.py.
 
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
@@ -49,6 +50,20 @@ class ProfileView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         ask this view for somebody else's account.
         """
         return self.request.user
+
+
+class PasswordChange(SuccessMessageMixin, PasswordChangeView):
+    """Django's password change view, configured for this site.
+
+    The built-in view does the work: it requires a login, asks for the
+    current password, runs the strength rules on the new one and keeps the
+    person logged in afterwards. We only choose the template, where to go
+    next and the notice shown there.
+    """
+
+    template_name = "accounts/password_change.html"
+    success_url = reverse_lazy("profile")
+    success_message = "Your password was changed."
 
 
 class DashboardView(LoginRequiredMixin, TemplateView):
