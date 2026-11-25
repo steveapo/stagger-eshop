@@ -1,8 +1,13 @@
 """Tests for registration, login, logout, profile and password change."""
 
+from io import BytesIO
+from tempfile import TemporaryDirectory
+
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from PIL import Image
 
 User = get_user_model()
 
@@ -165,3 +170,139 @@ class LoginLogoutTests(TestCase):
         self.assertRedirects(
             response, reverse("login") + "?next=" + reverse("dashboard")
         )
+
+
+def png_upload(name="avatar.png", padding=0):
+    """Return a real one-pixel PNG as an uploaded file.
+
+    padding adds that many extra bytes after the image data: the file is
+    still a valid PNG, only bigger, which lets a test go over the size limit.
+    """
+    buffer = BytesIO()
+    Image.new("RGB", (1, 1), "white").save(buffer, format="PNG")
+    content = buffer.getvalue() + b"\0" * padding
+    return SimpleUploadedFile(name, content, content_type="image/png")
+
+
+class ProfileTests(TestCase):
+    """The profile page edits the logged-in user and nobody else."""
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create two accounts: the one who edits and one who must stay untouched."""
+        cls.user = User.objects.create_user(
+            "eleni", email="eleni@example.com", password=STRONG_PASSWORD
+        )
+        cls.other = User.objects.create_user(
+            "petros", email="petros@example.com", password=STRONG_PASSWORD,
+            first_name="Petros", city="Patras",
+        )
+
+    def profile_data(self, **overrides):
+        """Return valid POST data for the profile form, with optional changes."""
+        data = {
+            "first_name": "Eleni",
+            "last_name": "Georgiou",
+            "email": "eleni@example.com",
+            "phone": "2101234567",
+            "address_line": "Ermou 1",
+            "city": "Athens",
+            "postcode": "10563",
+        }
+        data.update(overrides)
+        return data
+
+    def test_profile_requires_login(self):
+        """An anonymous visitor is sent to the login page, for GET and for POST."""
+        login_url = reverse("login") + "?next=" + reverse("profile")
+
+        self.assertRedirects(self.client.get(reverse("profile")), login_url)
+        self.assertRedirects(
+            self.client.post(reverse("profile"), self.profile_data()), login_url
+        )
+
+    def test_profile_edits_only_own_data(self):
+        """Saving changes the logged-in user; ids in the POST cannot aim elsewhere."""
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("profile"),
+            # Attempts to point the edit at the other account are ignored.
+            self.profile_data(id=self.other.pk, pk=self.other.pk, username="petros"),
+        )
+
+        self.assertRedirects(response, reverse("profile"))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.city, "Athens")
+        self.assertEqual(self.user.last_name, "Georgiou")
+        self.assertEqual(self.user.username, "eleni")
+        self.other.refresh_from_db()
+        self.assertEqual(self.other.first_name, "Petros")
+        self.assertEqual(self.other.city, "Patras")
+        self.assertEqual(self.other.email, "petros@example.com")
+
+    def test_profile_cannot_set_role_via_post(self):
+        """Extra role and staff fields in the POST are ignored here too."""
+        self.client.force_login(self.user)
+
+        self.client.post(
+            reverse("profile"),
+            self.profile_data(role="admin", is_staff="on", is_superuser="on"),
+        )
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.role, User.Role.USER)
+        self.assertFalse(self.user.is_staff)
+        self.assertFalse(self.user.is_superuser)
+
+    def test_profile_rejects_email_of_another_account(self):
+        """Changing to an email someone else uses is refused, ignoring case."""
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("profile"), self.profile_data(email="PETROS@example.com")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "eleni@example.com")
+
+    def test_profile_accepts_avatar_image(self):
+        """A small real image is saved as the avatar."""
+        self.client.force_login(self.user)
+
+        # Uploaded files go to a throwaway folder, not the project's media/.
+        with TemporaryDirectory() as media_root, self.settings(MEDIA_ROOT=media_root):
+            response = self.client.post(
+                reverse("profile"), self.profile_data(avatar=png_upload())
+            )
+
+            self.assertRedirects(response, reverse("profile"))
+            self.user.refresh_from_db()
+            self.assertTrue(self.user.avatar.name.startswith("avatars/"))
+
+    def test_profile_rejects_avatar_that_is_not_an_image(self):
+        """A text file renamed to .png is refused."""
+        self.client.force_login(self.user)
+        fake = SimpleUploadedFile("avatar.png", b"not an image", content_type="image/png")
+
+        response = self.client.post(reverse("profile"), self.profile_data(avatar=fake))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("avatar", response.context["form"].errors)
+
+    def test_profile_rejects_avatar_over_4mb(self):
+        """An image bigger than 4 MB is refused with a clear message."""
+        self.client.force_login(self.user)
+        too_big = png_upload(padding=4 * 1024 * 1024)
+
+        response = self.client.post(reverse("profile"), self.profile_data(avatar=too_big))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["form"].errors["avatar"],
+            ["The image is too large. The limit is 4 MB."],
+        )
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.avatar)

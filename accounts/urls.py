@@ -21,6 +21,8 @@ urlpatterns = [
     # Django's own logout view. It accepts POST only (a GET gets 405), then
     # goes to LOGOUT_REDIRECT_URL.
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
+    # No user id in the address: the view always edits the logged-in person.
+    path("accounts/profile/", views.ProfileView.as_view(), name="profile"),
     # Placeholder so that the redirect after login has somewhere to go.
     path("dashboard/", views.DashboardView.as_view(), name="dashboard"),
 ]

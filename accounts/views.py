@@ -6,10 +6,12 @@ wired up in accounts/urls.py.
 
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import redirect
-from django.views.generic import CreateView, TemplateView
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, TemplateView, UpdateView
 
-from .forms import RegistrationForm
+from .forms import ProfileForm, RegistrationForm
 
 
 class RegisterView(CreateView):
@@ -26,6 +28,27 @@ class RegisterView(CreateView):
         # Start the session now so the person does not have to log in again.
         login(self.request, user)
         return redirect("dashboard")
+
+
+class ProfileView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    """Let the logged-in person view and edit their own details.
+
+    LoginRequiredMixin comes first so that an anonymous visitor is sent to
+    the login page before anything else runs.
+    """
+
+    form_class = ProfileForm
+    template_name = "accounts/profile.html"
+    success_url = reverse_lazy("profile")
+    success_message = "Your profile was saved."
+
+    def get_object(self, queryset=None):
+        """Always edit the person who is logged in.
+
+        There is no user id in the URL or the form, so there is no way to
+        ask this view for somebody else's account.
+        """
+        return self.request.user
 
 
 class DashboardView(LoginRequiredMixin, TemplateView):
