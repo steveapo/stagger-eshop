@@ -34,6 +34,18 @@ class BlobStorageTests(SimpleTestCase):
         # The saved name leads back to the URL the API returned.
         self.assertEqual(BlobStorage().url(name), BLOB_URL)
 
+    @override_settings(BLOB_READ_WRITE_TOKEN="test-token")
+    def test_delete_asks_the_api_to_remove_the_blob(self):
+        with mock.patch("stagger.storage.urlopen") as urlopen:
+            BlobStorage().delete(BLOB_URL)
+
+        # One POST to the delete endpoint, naming the blob URL as JSON.
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.get_method(), "POST")
+        self.assertTrue(request.full_url.endswith("/delete"))
+        self.assertEqual(json.loads(request.data), {"urls": [BLOB_URL]})
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+
     def test_exists_is_always_false(self):
         # The API adds a random suffix to every name, so nothing ever clashes.
         self.assertFalse(BlobStorage().exists("products/board.png"))

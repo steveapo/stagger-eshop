@@ -21,7 +21,18 @@ BLOB_API_VERSION = "12"
 
 
 class BlobStorage(Storage):
-    """Upload-only storage: save a file, then hand out its public URL."""
+    """Save a file, hand out its public URL, delete it again.
+
+    Reading a file back in Python (open()) is not supported: pages show
+    images through their URL, so nothing in the shop needs it.
+    """
+
+    def _headers(self):
+        """Headers every API call needs: who we are and which API version."""
+        return {
+            "Authorization": f"Bearer {settings.BLOB_READ_WRITE_TOKEN}",
+            "x-api-version": BLOB_API_VERSION,
+        }
 
     def _save(self, name, content):
         """Upload `content` and return the blob URL as the stored name.
@@ -35,8 +46,7 @@ class BlobStorage(Storage):
             data=content.read(),
             method="PUT",
             headers={
-                "Authorization": f"Bearer {settings.BLOB_READ_WRITE_TOKEN}",
-                "x-api-version": BLOB_API_VERSION,
+                **self._headers(),
                 # Shop images are public, like any image on a web page.
                 "x-vercel-blob-access": "public",
                 # The API appends random characters to the name, so two
@@ -52,6 +62,19 @@ class BlobStorage(Storage):
     def url(self, name):
         """`name` already is the blob URL returned by _save."""
         return name
+
+    def delete(self, name):
+        """Remove the blob stored under `name` (its URL) from the store.
+
+        Called by Django when code runs e.g. product_image.image.delete().
+        """
+        request = Request(
+            BLOB_API_URL + "delete",
+            data=json.dumps({"urls": [name]}).encode(),
+            method="POST",
+            headers={**self._headers(), "Content-Type": "application/json"},
+        )
+        urlopen(request, timeout=30).close()
 
     def exists(self, name):
         """Always False: the random suffix makes every stored name unique."""
