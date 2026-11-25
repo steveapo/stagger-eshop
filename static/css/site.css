@@ -710,14 +710,17 @@ fieldset {
 /* 13. Statistics ------------------------------------------------------------ */
 
 /* The big totals: a small name above a large number, side by side. */
+/* A grid with two rows that fills column by column: each name (dt)  */
+/* lands in row one and its number (dd) in row two, under it.        */
 .stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 3rem;
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 0 3rem;
   margin: 0;
 }
 
-/* Each name sits on its number: the two are one column of the row. */
 .stats dt {
   color: var(--muted);
   font-family: var(--font-mono);
@@ -726,7 +729,7 @@ fieldset {
 }
 
 .stats dd {
-  margin: 0 3rem 0 0;
+  margin: 0;
   font-size: 2rem;
   font-weight: 600;
   letter-spacing: -0.03em;
