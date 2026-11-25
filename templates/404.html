@@ -4,14 +4,7 @@
 {% block title %}Page not found | Stagger{% endblock %}
 
 {% block content %}
-  {# The big keys are decoration: aria-hidden keeps screen readers from #}
-  {# reading "4 0 4" before the heading that says the same in words.     #}
-  <div class="keycaps" aria-hidden="true">
-    <span class="keycap">4</span>
-    <span class="keycap keycap-accent">0</span>
-    <span class="keycap">4</span>
-  </div>
   <h1>Page not found</h1>
-  <p class="lead">That address does not match any page in the shop. It may have moved, or the link may be mistyped.</p>
-  <a class="btn btn-primary" href="{% url 'home' %}">Back to the home page</a>
+  <p>That address does not match any page in the shop. It may have moved, or the link may be mistyped.</p>
+  <a href="{% url 'home' %}">Back to the home page</a>
 {% endblock %}
