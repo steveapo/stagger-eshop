@@ -1,34 +1,155 @@
 {% extends "base.html" %}
 {% load static %}
-{# The home page: a short introduction, the isometric keyboard that comes #}
-{# apart on scroll, and a list that names the five layers in words.       #}
+{# The home page (landing page). Five parts, each making one point:     #}
+{# hero, facts strip, the four categories, the filters, account perks,  #}
+{# and a closing call to action.                                        #}
 
-{% block title %}Stagger | Mechanical keyboards, layer by layer{% endblock %}
+{% block title %}Stagger | Mechanical keyboards, keycaps and switches{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{% static 'css/iso.css' %}">
+  <link rel="stylesheet" href="{% static 'css/home.css' %}">
 {% endblock %}
 
 {% block content %}
-  <h1>Keyboards, layer by layer</h1>
-  <p class="lead">Stagger sells mechanical keyboards and the parts that make them. Scroll down to take one apart.</p>
+  {# 1. Hero: what the shop is, and the one main action. #}
+  <section class="hero">
+    <div class="hero-text">
+      {# The span gets a painted blue underline from home.css. #}
+      <h1>The keyboard you will not want to stop <span class="painted">typing</span> on.</h1>
+      <p class="hero-lead">Boards, switches and keycaps, chosen by how they feel.</p>
+      <div class="actions">
+        {# The main action goes to the shop; the quieter one to orders. #}
+        <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+        <a class="button button-quiet" href="{% url 'order_list' %}">Track my order</a>
+      </div>
+    </div>
 
-  {% include "catalog/_iso_hero.html" %}
-
-  <section aria-labelledby="layers-heading">
-    <h2 id="layers-heading">Five layers, one keyboard</h2>
-    {# An ordered list, because the order (bottom to top) is the point. #}
-    <ol class="layer-list">
-      <li><strong>Case.</strong> The shell that holds everything and sets the typing angle.</li>
-      <li><strong>Circuit board.</strong> Reads every key press and sends it to the computer.</li>
-      <li><strong>Plate.</strong> A metal sheet that keeps the switches straight and firm.</li>
-      <li><strong>Switches.</strong> One under each key; they decide how typing feels and sounds.</li>
-      <li><strong>Keycaps.</strong> The part your fingers touch.</li>
-    </ol>
+    {# The drawing has no visible caption, so its alt text describes it. #}
+    <figure class="hero-figure">
+      {# Brushstrokes behind the keyboard. They are decoration only, so   #}
+      {# aria-hidden keeps screen readers from announcing them.           #}
+      <svg class="hero-paint" viewBox="0 0 600 460" aria-hidden="true" focusable="false">
+        <defs>
+          {# The "oil" filter turns clean lines into paint:                #}
+          {# 1. feTurbulence makes two noise pictures: soft blobs, and     #}
+          {#    long thin streaks that look like brush bristles.           #}
+          {# 2. feDisplacementMap pushes the line's pixels around by the   #}
+          {#    blobs, so its edges become uneven.                         #}
+          {# 3. feDiffuseLighting lights the streaks like a bumpy surface; #}
+          {#    multiplying that over the colour gives ridges of paint.    #}
+          <filter id="oil" x="-10%" y="-40%" width="120%" height="180%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.01 0.05" numOctaves="3" seed="4" result="blobs"/>
+            <feTurbulence type="fractalNoise" baseFrequency="0.006 0.3" numOctaves="2" seed="9" result="bristles"/>
+            <feDisplacementMap in="SourceGraphic" in2="blobs" scale="30" xChannelSelector="R" yChannelSelector="G" result="ragged"/>
+            <feDiffuseLighting in="bristles" surfaceScale="2.5" lighting-color="#ffffff" result="light">
+              <feDistantLight azimuth="235" elevation="62"/>
+            </feDiffuseLighting>
+            <feComposite in="light" in2="ragged" operator="in" result="ridges"/>
+            <feBlend in="ragged" in2="ridges" mode="multiply"/>
+          </filter>
+        </defs>
+        {# The strokes are drawn flat and the group is turned by 30       #}
+        {# degrees, so they run along the long side of the keyboard.      #}
+        {# pathLength="1" lets the CSS animation treat every stroke as    #}
+        {# having length 1, whatever its real length.                     #}
+        <g transform="rotate(30 300 230)">
+          <g filter="url(#oil)" fill="none">
+            <path pathLength="1" d="M30,226 C180,208 400,246 575,222" stroke="#1d4ed8" stroke-width="124"/>
+            <path pathLength="1" d="M80,132 C220,122 380,146 520,130" stroke="#163a9e" stroke-width="38"/>
+            <path pathLength="1" d="M110,318 C260,330 420,308 560,322" stroke="#a9c1f5" stroke-width="46"/>
+            <path pathLength="1" d="M410,92 C435,88 465,95 495,90" stroke="#e0b252" stroke-width="15"/>
+          </g>
+        </g>
+      </svg>
+      <img class="hero-keyboard" src="{% static 'img/keyboard-60.svg' %}" alt="A 60% mechanical keyboard with a split space bar, tall keycaps and blue Escape and Enter keys." width="388" height="258">
+    </figure>
   </section>
-{% endblock %}
 
-{% block scripts %}
-  {# defer is not needed: the script sits at the end of the page, after the hero. #}
-  <script src="{% static 'js/iso-scroll.js' %}"></script>
+  {# 2. Facts strip: the size of the range in four numbers. #}
+  <ul class="facts" aria-label="The range in numbers">
+    <li><strong>5</strong> layouts, from 60% to full size</li>
+    <li><strong>3</strong> switch feels: linear, tactile, clicky</li>
+    <li><strong>4</strong> categories, boards to cables</li>
+    <li><strong>1 to 5</strong> star ratings on every product</li>
+  </ul>
+
+  {# 3. The four top-level categories of the catalogue. #}
+  <section class="band" aria-labelledby="range-heading">
+    <h2 id="range-heading">Everything between the desk and your fingers.</h2>
+    {# Each heading links to its category page. The slugs are the ones    #}
+    {# seed_demo creates from the category names.                         #}
+    <ul class="cards">
+      <li class="card-plain panel">
+        <h3><a href="{% url 'category' 'keyboards' %}">Keyboards</a></h3>
+        <p>Prebuilt boards that work out of the box, and DIY kits for people who would rather build their own.</p>
+      </li>
+      <li class="card-plain panel">
+        <h3><a href="{% url 'category' 'switches' %}">Switches</a></h3>
+        <p>The part under every key. Smooth linear, bumpy tactile or loud clicky: this choice decides how typing feels.</p>
+      </li>
+      <li class="card-plain panel">
+        <h3><a href="{% url 'category' 'keycaps' %}">Keycaps</a></h3>
+        <p>Hard-wearing PBT or glossy ABS sets, in colours that change the whole look of a board.</p>
+      </li>
+      <li class="card-plain panel">
+        <h3><a href="{% url 'category' 'accessories' %}">Accessories</a></h3>
+        <p>Cables to finish the desk, and the tools you need to open a board and swap its parts.</p>
+      </li>
+    </ul>
+  </section>
+
+  {# 4. Filters: text on the left, the list of filters on the right. #}
+  <section class="band split" aria-labelledby="filter-heading">
+    <div>
+      <h2 id="filter-heading">Find it by how it feels, not by scrolling.</h2>
+      <p class="band-lead">Narrow the catalogue with filters you can combine. The address of the page keeps your choices, so a filtered list can be bookmarked or sent to a friend.</p>
+    </div>
+    {# A description list: each filter name (dt) with its options (dd). #}
+    <dl class="filters panel">
+      <div>
+        <dt>Layout</dt>
+        <dd>60%, 65%, 75%, tenkeyless, full size</dd>
+      </div>
+      <div>
+        <dt>Switch type</dt>
+        <dd>Linear, tactile, clicky</dd>
+      </div>
+      <div>
+        <dt>Price</dt>
+        <dd>Any range you set</dd>
+      </div>
+      <div>
+        <dt>Also</dt>
+        <dd>Brand, colour, in stock only, minimum rating</dd>
+      </div>
+    </dl>
+  </section>
+
+  {# 5. What an account adds. #}
+  <section class="band" aria-labelledby="account-heading">
+    <h2 id="account-heading">A shop that remembers what you like.</h2>
+    <ul class="points">
+      <li>
+        <h3>Honest ratings</h3>
+        <p>Rate what you bought from one to five stars and add a short review. Every product shows its average.</p>
+      </li>
+      <li>
+        <h3>Suggestions that fit</h3>
+        <p>Recommendations follow what you viewed, searched for and rated, so the next part is easier to find.</p>
+      </li>
+      <li>
+        <h3>Everything in one place</h3>
+        <p>Your cart, wishlist and past orders wait on your dashboard, exactly as you left them.</p>
+      </li>
+    </ul>
+  </section>
+
+  {# 6. Closing call to action; the same main action as the hero. #}
+  <section class="band closing" aria-labelledby="closing-heading">
+    <h2 id="closing-heading">Start with the board. The rest follows.</h2>
+    <div class="actions">
+      <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+    </div>
+    <p class="note">Stagger is a university project. Checkout is simulated and no payment details are collected.</p>
+  </section>
 {% endblock %}

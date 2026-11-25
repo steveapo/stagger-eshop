@@ -1,23 +1,16 @@
-{# Shown at the top of every /manage/ page: the section links and any #}
-{# message queued by the previous request ("... was saved").         #}
-<nav aria-label="Management">
+{# Shown at the top of every /manage/ page: the links to its sections. #}
+{# Messages ("... was saved") are shown by base.html.                  #}
+<nav class="subnav" aria-label="Management">
   <ul>
-    <li><a href="{% url 'manage_home' %}">Overview</a></li>
-    <li><a href="{% url 'manage_product_list' %}">Products</a></li>
-    <li><a href="{% url 'manage_category_list' %}">Categories</a></li>
-    <li><a href="{% url 'manage_brand_list' %}">Brands</a></li>
-    {# Only administrators may open the user pages, so only they see the link. #}
-    {% if user.is_administrator %}
-      <li><a href="{% url 'manage_user_list' %}">Users</a></li>
-    {% endif %}
+    {% with here=request.resolver_match.url_name %}
+      <li><a href="{% url 'manage_home' %}" {% if here == 'manage_home' %}aria-current="page"{% endif %}>Overview</a></li>
+      <li><a href="{% url 'manage_product_list' %}" {% if here == 'manage_product_list' %}aria-current="page"{% endif %}>Products</a></li>
+      <li><a href="{% url 'manage_category_list' %}" {% if here == 'manage_category_list' %}aria-current="page"{% endif %}>Categories</a></li>
+      <li><a href="{% url 'manage_brand_list' %}" {% if here == 'manage_brand_list' %}aria-current="page"{% endif %}>Brands</a></li>
+      {# Only administrators may open the user pages, so only they see the link. #}
+      {% if user.is_administrator %}
+        <li><a href="{% url 'manage_user_list' %}" {% if here == 'manage_user_list' %}aria-current="page"{% endif %}>Users</a></li>
+      {% endif %}
+    {% endwith %}
   </ul>
 </nav>
-
-{% if messages %}
-  {# role="status" makes screen readers announce the messages. #}
-  <ul role="status">
-    {% for message in messages %}
-      <li>{{ message }}</li>
-    {% endfor %}
-  </ul>
-{% endif %}
