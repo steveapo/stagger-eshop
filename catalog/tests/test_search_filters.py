@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.http import QueryDict
 from django.test import TestCase
+from django.urls import reverse
 
 from catalog.filters import apply_filters
 from catalog.models import Brand, Category, Product
@@ -110,3 +111,103 @@ class ApplyFiltersTests(CatalogueData):
         # Well-formed values that match nothing give an empty result.
         self.assertEqual(self.filtered("min_price=200&max_price=100"), [])
         self.assertEqual(self.filtered("brand=999999"), [])
+
+
+class ProductListPageTests(CatalogueData):
+    """The list pages, asked for the way a browser would."""
+
+    def get(self, url, params=None):
+        """GET a page over HTTPS (plain HTTP is redirected when DEBUG is off)."""
+        return self.client.get(url, params, secure=True)
+
+    def test_list_shows_products_with_filter_form(self):
+        response = self.get(reverse("product_list"))
+        self.assertTemplateUsed(response, "catalog/product_list.html")
+        self.assertContains(response, "Alto 60")
+        self.assertContains(response, "<h1", count=1)
+        # Every form control has a label pointing at it.
+        for field in ["q", "brand", "min_price", "max_price", "colour",
+                      "layout", "switch_type", "in_stock", "sort"]:
+            self.assertContains(response, f'for="id_{field}"')
+            self.assertContains(response, f'id="id_{field}"')
+
+    def test_product_without_image_shows_placeholder_with_alt_text(self):
+        response = self.get(reverse("product_list"), {"q": "alto"})
+        self.assertContains(response, "img/placeholder-iso.svg")
+        self.assertContains(response, 'alt="Alto 60')
+
+    def test_category_includes_subcategories(self):
+        # A top-level category also shows what its sub-categories hold.
+        response = self.get(reverse("category", args=["keyboards"]))
+        self.assertContains(response, "Alto 60")
+        self.assertContains(response, "Slate 65 Kit")
+        self.assertNotContains(response, "Coiled Cable")
+        # A sub-category shows only its own products.
+        response = self.get(reverse("category", args=["diy-kits"]))
+        self.assertContains(response, "Slate 65 Kit")
+        self.assertNotContains(response, "Alto 60")
+        # The breadcrumb leads back up to the parent category.
+        self.assertContains(response, reverse("category", args=["keyboards"]))
+        # Filters work inside a category as well.
+        response = self.get(reverse("category", args=["keyboards"]), {"colour": "black"})
+        self.assertContains(response, "Alto 60")
+        self.assertNotContains(response, "Slate 65 Kit")
+
+    def test_unknown_category_is_404(self):
+        response = self.get(reverse("category", args=["no-such-category"]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_inactive_products_hidden(self):
+        response = self.get(reverse("product_list"))
+        self.assertNotContains(response, "Hidden Board")
+        response = self.get(reverse("product_list"), {"q": "hidden"})
+        self.assertNotContains(response, "Hidden Board")
+        response = self.get(reverse("category", args=["keyboards"]))
+        self.assertNotContains(response, "Hidden Board")
+
+    def test_pagination_keeps_filters(self):
+        for number in range(13):
+            self.make(f"Red Cable {number:02}", self.basalt, self.cables, "9.00", 1,
+                      colour="red")
+        response = self.get(reverse("product_list"), {"colour": "red"})
+        self.assertEqual(len(response.context["products"]), 12)
+        self.assertNotContains(response, "Red Cable 12")
+        # The link to page 2 carries the filter along (& is written &amp; in HTML).
+        self.assertContains(response, "?colour=red&amp;page=2")
+        response = self.get(reverse("product_list"), {"colour": "red", "page": "2"})
+        self.assertContains(response, "Red Cable 12")
+        self.assertContains(response, "?colour=red&amp;page=1")
+
+    def test_hostile_search_text_is_escaped_and_safe(self):
+        script = "<script>alert(1)</script>"
+        for text in ["'; DROP TABLE--", script, "x" * 10_000]:
+            response = self.get(reverse("product_list"), {"q": text})
+            self.assertEqual(response.status_code, 200)
+            # The text may be shown back, but never as working HTML.
+            self.assertNotContains(response, script)
+        response = self.get(reverse("product_list"), {"q": script})
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+        # The table is still there and still holds the products.
+        self.assertEqual(Product.objects.count(), 5)
+
+    def test_bad_filter_values_never_500(self):
+        bad_queries = [
+            {"min_price": "abc"},
+            {"min_price": "200", "max_price": "100"},
+            {"min_price": "-10", "max_price": "-1"},
+            {"brand": "999999"},
+            {"brand": "abc"},
+            {"brand": "9" * 40},
+            {"max_price": "NaN"},
+            {"min_price": "1e999"},
+            {"layout": "huge", "switch_type": "squishy", "sort": "password"},
+            {"in_stock": "maybe", "colour": "%_'\""},
+        ]
+        for params in bad_queries:
+            response = self.get(reverse("product_list"), params)
+            self.assertEqual(response.status_code, 200, params)
+        # A page that does not exist is "not found", not a server error.
+        response = self.get(reverse("product_list"), {"page": "abc"})
+        self.assertEqual(response.status_code, 404)
+        response = self.get(reverse("product_list"), {"page": "9999"})
+        self.assertEqual(response.status_code, 404)

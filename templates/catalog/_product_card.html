@@ -1,0 +1,25 @@
+{% load static %}
+{# One product in a list. Expects a variable named "product". #}
+<article class="card h-100">
+  {# Every picture has alt text; a product without one gets the placeholder. #}
+  {% if product.iso_image %}
+    <img class="card-img-top" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
+  {% else %}
+    <img class="card-img-top" src="{% static 'img/placeholder-iso.svg' %}"
+         alt="{{ product.name }} (no picture yet)" width="400" height="300">
+  {% endif %}
+  <div class="card-body">
+    <h2 class="h5 card-title">{{ product.name }}</h2>
+    <p class="card-text">{{ product.brand.name }}</p>
+    <p class="card-text">&euro;{{ product.price }}</p>
+    <p class="card-text">
+      {# avg_rating is None while nobody has rated the product. #}
+      {% if product.rating_count %}
+        Rated {{ product.avg_rating|floatformat:1 }} out of 5 ({{ product.rating_count }})
+      {% else %}
+        No ratings yet
+      {% endif %}
+    </p>
+    <p class="card-text">{% if product.stock > 0 %}In stock{% else %}Out of stock{% endif %}</p>
+  </div>
+</article>
