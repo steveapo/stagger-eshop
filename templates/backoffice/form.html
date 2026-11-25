@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{# One page for the small forms: category, brand and user role. The view #}
+{# passes "kind" (the word for the heading) and "cancel_url". "object"   #}
+{# is set when editing and empty when adding.                            #}
+
+{% block title %}{% if object %}Edit {{ kind }}{% else %}Add a {{ kind }}{% endif %} | Manage | Stagger{% endblock %}
+
+{% block content %}
+  <h1>{% if object %}Edit {{ kind }}: {{ object }}{% else %}Add a {{ kind }}{% endif %}</h1>
+  {% include "backoffice/_top.html" %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    {% for field in form %}
+      <div>
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+
+    <button type="submit">Save</button>
+  </form>
+
+  <p><a href="{{ cancel_url }}">Back to the list</a></p>
+{% endblock %}
