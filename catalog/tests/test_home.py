@@ -23,11 +23,9 @@ class HomePageTests(SimpleTestCase):
             count=1,
         )
         self.assertContains(self.response, '<figcaption id="hero-figure-text">', count=1)
-        # The picture is silent (empty alt): the caption and labels describe it.
-        self.assertContains(self.response, 'img/keyboard-layers.svg" alt=""', count=1)
-        # The five layers are named in words, top to bottom.
-        for name in ["Keycaps", "Switches", "Plate", "PCB", "Case"]:
-            self.assertContains(self.response, f"<li>{name}</li>", count=1)
+        # The picture is silent (empty alt): the caption describes it in words.
+        self.assertContains(self.response, 'img/keyboard-60.svg" alt=""', count=1)
+        self.assertContains(self.response, "A 60% keyboard with a split space bar")
 
     def test_hero_actions_and_no_small_labels(self):
         self.assertContains(self.response, "Track my order", count=1)
