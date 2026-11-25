@@ -126,8 +126,9 @@ class ProductImage(models.Model):
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to="products/gallery/", max_length=255, blank=True)
-    # Read out by screen readers, so every picture should have one.
-    alt_text = models.CharField(max_length=200, blank=True)
+    # Read out by screen readers, so it is required: forms and full_clean()
+    # reject an image without one.
+    alt_text = models.CharField(max_length=200)
     # Position in the gallery, smallest first.
     order = models.PositiveIntegerField(default=0)
 
