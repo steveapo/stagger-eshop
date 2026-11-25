@@ -38,14 +38,77 @@
 
 /* 2. Hero ----------------------------------------------------------------- */
 
+/* One column on a phone: the text, then the drawing below it. */
 .hero {
-  padding: 6rem 0 4.5rem;
+  display: grid;
+  gap: 3rem;
+  padding: 5rem 0 4.5rem;
+}
+
+/* From 992px up: text on the left, drawing on the right, centred on each */
+/* other vertically.                                                       */
+@media (min-width: 992px) {
+  .hero {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: 2rem;
+  }
+}
+
+/* The drawing with its labels. The labels are placed over the picture,  */
+/* so this box is the reference point for their positions.               */
+.hero-figure {
+  margin: 0;
+}
+
+.hero-drawing {
+  position: relative;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.hero-drawing img {
+  display: block;
+  width: 100%;
+  height: auto;  /* keeps the picture's own proportions */
+}
+
+/* The five layer names. Each sits at the end of a thin line that the   */
+/* picture draws out from its layer; "top" is that line's height in the */
+/* picture, as a percentage, so it stays right at every size.           */
+.layer-labels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: clamp(0.625rem, 2.6vw, 0.75rem);
+}
+
+.layer-labels li {
+  position: absolute;
+  left: 86.5%;
+  transform: translateY(-50%);  /* centres the text on the line */
+  line-height: 1;
+}
+
+.layer-labels li:nth-child(1) { top: 30.3%; }  /* keycaps */
+.layer-labels li:nth-child(2) { top: 43.8%; }  /* switches */
+.layer-labels li:nth-child(3) { top: 57.9%; }  /* plate */
+.layer-labels li:nth-child(4) { top: 70.8%; }  /* circuit board */
+.layer-labels li:nth-child(5) { top: 84.1%; }  /* case */
+
+.hero-figure figcaption {
+  max-width: 34rem;
+  margin: 1.5rem auto 0;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .hero h1 {
-  max-width: 16ch;
+  max-width: 14ch;
   margin: 0 0 1.5rem;
-  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-size: clamp(2.5rem, 5.6vw, 4rem);
   letter-spacing: -0.04em;
   line-height: 1.02;
 }
@@ -215,14 +278,15 @@
 /* The hero rises into place once when the page loads. The rule sits inside */
 /* this media query, so visitors who asked for less motion never get it.    */
 @media (prefers-reduced-motion: no-preference) {
-  .hero > * {
+  .hero-text > *,
+  .hero-figure {
     animation: rise 0.6s ease-out both;
   }
 
-  /* Each part starts a little after the one above it. */
-  .hero > :nth-child(2) { animation-delay: 0.08s; }
-  .hero > :nth-child(3) { animation-delay: 0.16s; }
-  .hero > :nth-child(4) { animation-delay: 0.24s; }
+  /* Each part starts a little after the one above it; the drawing is last. */
+  .hero-text > :nth-child(2) { animation-delay: 0.08s; }
+  .hero-text > :nth-child(3) { animation-delay: 0.16s; }
+  .hero-figure { animation-delay: 0.24s; }
 
   @keyframes rise {
     from {
