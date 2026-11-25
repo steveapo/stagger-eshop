@@ -1,6 +1,6 @@
 /* Stagger site styles. Loaded after Bootstrap, so rules here override it.
 
-   The look: near-white page, near-black text, thin grey lines and one green
+   The look: near-white page, near-black text, thin grey lines and one blue
    accent. Headings are large and tightly spaced; everything else is quiet.
 
    Contents:
@@ -22,7 +22,7 @@
   --ink: #0f0f12;      /* main text: 18.6:1 on bg */
   --muted: #5c5c66;    /* secondary text: 6.5:1 on bg */
   --line: #e7e7e4;     /* borders and dividers (decorative) */
-  --accent: #0b6b4f;   /* small labels and links: 6.4:1 on bg */
+  --accent: #1d4ed8;   /* links and the main button: 6.5:1 on bg */
 
   /* Fonts already on the visitor's device: nothing to download. */
   --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -175,15 +175,16 @@ main:focus {
   transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 
-/* The one main action on a page: solid dark. White on ink is 19:1. */
+/* The one main action on a page: solid blue. White on the accent is 6.7:1. */
 .button-primary {
-  background: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
 }
 
 .button-primary:hover {
-  background: #2c2c33;  /* white on this is 13.9:1 */
-  border-color: #2c2c33;
+  background: #1a3fa8;  /* a darker blue; white on this is 9.0:1 */
+  border-color: #1a3fa8;
   color: #fff;
 }
 
