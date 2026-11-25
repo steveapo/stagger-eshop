@@ -2,10 +2,73 @@
 
 {% block title %}Dashboard | Stagger{% endblock %}
 
+{# Plain markup: the look of this page is still to be designed. #}
 {% block content %}
-  {# Placeholder: the real dashboard (orders, wishlist, recommendations) comes later. #}
   <h1>Dashboard</h1>
-  <p>Hello, {{ user.first_name|default:user.username }}. Your dashboard is on its way.</p>
+  <p>Hello, {{ user.first_name|default:user.username }}.</p>
+
+  {% include "recommender/_strip.html" %}
+
+  <section aria-labelledby="recent-views-title">
+    <h2 id="recent-views-title">Recently viewed</h2>
+    {% if recent_views %}
+      <ul>
+        {% for product in recent_views %}
+          <li><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>You have not viewed any products yet.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="orders-title">
+    <h2 id="orders-title">Your latest orders</h2>
+    {% if my_orders %}
+      <ul>
+        {% for order in my_orders %}
+          <li>
+            <a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a>,
+            {{ order.created_at|date:"j M Y" }}, {{ order.get_status_display }},
+            &euro;{{ order.total }}
+          </li>
+        {% endfor %}
+      </ul>
+      <p><a href="{% url 'order_list' %}">All your orders</a></p>
+    {% else %}
+      <p>You have no orders yet.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="wishlist-title">
+    <h2 id="wishlist-title">Your wishlist</h2>
+    {% if wishlist %}
+      <ul>
+        {% for item in wishlist %}
+          <li><a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Your wishlist is empty.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="ratings-title">
+    <h2 id="ratings-title">Your ratings</h2>
+    {% if my_ratings %}
+      <ul>
+        {% for rating in my_ratings %}
+          <li>
+            <a href="{% url 'product_detail' rating.product.slug %}">{{ rating.product.name }}</a>:
+            {{ rating.stars }} out of 5
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>You have not rated anything yet.</p>
+    {% endif %}
+  </section>
+
   <p><a href="{% url 'profile' %}">Your profile</a></p>
 
   {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}

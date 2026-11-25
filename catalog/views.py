@@ -4,6 +4,10 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.views.generic import DetailView, ListView, TemplateView
 
+from engagement.models import Rating, WishlistItem
+from engagement.services import record_search, record_view
+from recommender.services import recommend
+
 from .filters import apply_filters
 from .models import Brand, Category, Product
 
@@ -64,6 +68,13 @@ class ProductListView(ListView):
         )
         context["layouts"] = Product.Layout.choices
         context["switch_types"] = Product.SwitchType.choices
+        # Log the search once, on its first page: opening page 2 of the same
+        # results is not a new search. paginator.count is the number of
+        # products found over all pages.
+        if "page" not in self.request.GET:
+            record_search(
+                self.request, self.request.GET.get("q", ""), context["paginator"].count
+            )
         return context
 
 
@@ -85,3 +96,33 @@ class ProductDetailView(DetailView):
             # category__parent: the breadcrumb shows the parent category too.
             .select_related("brand", "category__parent")
         )
+
+    def get_object(self, queryset=None):
+        """Find the product and log this visit to its page.
+
+        A slug that matches nothing raises the 404 inside super(), before
+        the logging line, so only real product pages are counted.
+        """
+        product = super().get_object(queryset)
+        record_view(self.request, product)
+        return product
+
+    def get_context_data(self, **kwargs):
+        """Add what the logged-in user already did with this product.
+
+        The page uses it to fill the rating form with the user's own rating
+        and to label the wishlist button "Add" or "Remove".
+        """
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        if user.is_authenticated:
+            # first() gives the rating, or None if the user has not rated yet.
+            context["user_rating"] = Rating.objects.filter(
+                user=user, product=self.object
+            ).first()
+            context["in_wishlist"] = WishlistItem.objects.filter(
+                user=user, product=self.object
+            ).exists()
+        # "Builders also viewed": suggestions, without this product itself.
+        context["recommended"] = recommend(user, exclude_product=self.object)
+        return context

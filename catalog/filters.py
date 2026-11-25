@@ -15,7 +15,10 @@ Two safety rules hold for the whole file:
 import re
 from decimal import Decimal
 
-from django.db.models import Q
+from django.db.models import Count, F, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
+
+from engagement.models import ProductView
 
 from .models import Product
 
@@ -28,11 +31,27 @@ PRICE_PATTERN = re.compile(r"\d{1,6}(\.\d{1,2})?")
 MAX_SEARCH_LENGTH = 200
 
 # Sort choice in the URL -> the model field to order by ("-" = descending).
+# "rating" and "popular" need more than a field name; see apply_filters().
 SORT_FIELDS = {
     "price": "price",
     "-price": "-price",
     "newest": "-created_at",
 }
+
+
+# The values accepted for ?min_rating=.
+MIN_RATING_CHOICES = {"1", "2", "3", "4", "5"}
+
+
+def with_rating_once(qs):
+    """Make sure `qs` has avg_rating and rating_count, without adding them twice.
+
+    The product list already calls with_rating() before apply_filters();
+    Django raises an error if the same annotation name is added again.
+    """
+    if "avg_rating" in qs.query.annotations:
+        return qs
+    return qs.with_rating()
 
 
 def parse_price(text):
@@ -94,10 +113,43 @@ def apply_filters(qs, params):
     if params.get("in_stock") == "1":
         qs = qs.filter(stock__gt=0)
 
-    # Sorting: by name unless the URL asks for one of SORT_FIELDS. The order
+    # Minimum average rating: a whole number from 1 to 5 (?min_rating=4).
+    # Products nobody rated have no average and are left out.
+    min_rating = params.get("min_rating", "")
+    if min_rating in MIN_RATING_CHOICES:
+        qs = with_rating_once(qs).filter(avg_rating__gte=int(min_rating))
+
+    # Sorting: by name unless the URL asks for something else. The order
     # is always set here, because a queryset with with_rating() no longer
     # follows the model's default ordering. The id is the tie-breaker, so
     # two products with the same price always come in the same order and
     # the pages stay stable.
-    sort_field = SORT_FIELDS.get(params.get("sort", ""), "name")
-    return qs.order_by(sort_field, "pk")
+    sort = params.get("sort", "")
+    if sort == "rating":
+        # Best average first. Unrated products have no average (NULL);
+        # nulls_last puts them at the end instead of the start.
+        qs = with_rating_once(qs)
+        return qs.order_by(F("avg_rating").desc(nulls_last=True), "pk")
+    if sort == "popular":
+        # Most viewed first: one ProductView row is one visit to the page.
+        #
+        # The count is a subquery, not Count("views"). Count("views") would
+        # JOIN the views table, and with_rating() already joins the ratings
+        # table. Two joins give one row per (rating, view) pair: a product
+        # with 2 ratings and 3 views becomes 6 rows, so rating_count would
+        # say 6. A subquery is a separate small query run for each product
+        # ("how many views have this product's id?"); it adds no rows, so
+        # avg_rating and rating_count stay correct.
+        views = (
+            # OuterRef("pk") is the id of the product of the outer query.
+            ProductView.objects.filter(product=OuterRef("pk"))
+            # values + annotate = GROUP BY product: one row with the count.
+            .values("product")
+            .annotate(total=Count("pk"))
+            .values("total")
+        )
+        # A product without views has no row in the subquery (NULL);
+        # Coalesce turns that into 0.
+        qs = qs.annotate(view_count=Coalesce(Subquery(views), 0))
+        return qs.order_by("-view_count", "pk")
+    return qs.order_by(SORT_FIELDS.get(sort, "name"), "pk")

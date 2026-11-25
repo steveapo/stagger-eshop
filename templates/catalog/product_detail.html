@@ -43,13 +43,50 @@
 
   <p class="lead">&euro;{{ product.price }}</p>
   <p>{% if product.stock > 0 %}In stock{% else %}Out of stock{% endif %}</p>
-  <p>
+  {# engagement.js rewrites this line after a rating is saved. #}
+  <p id="rating-summary">
     {% if product.rating_count %}
       Rated {{ product.avg_rating|floatformat:1 }} out of 5 ({{ product.rating_count }})
     {% else %}
       No ratings yet
     {% endif %}
   </p>
+
+  {# Rating and wishlist. Plain markup; engagement.js sends both forms in #}
+  {# the background, so the page does not reload.                         #}
+  {% if user.is_authenticated %}
+    <form id="rating-form" method="post" action="{% url 'rate_product' product.slug %}">
+      {# The hidden token field; the script copies it into a request header. #}
+      {% csrf_token %}
+      <div>
+        <label for="rating-stars">Your rating</label>
+        <select id="rating-stars" name="stars" required>
+          <option value="">Choose</option>
+          {# "54321" gives the five options without a list from the view. #}
+          {% for value in "54321" %}
+            <option value="{{ value }}"{% if user_rating.stars|stringformat:"s" == value %} selected{% endif %}>{{ value }} out of 5</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="rating-review">Your review (optional)</label>
+        <textarea id="rating-review" name="review" rows="3" maxlength="2000">{{ user_rating.review }}</textarea>
+      </div>
+      <button type="submit">Save rating</button>
+    </form>
+
+    <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
+      {% csrf_token %}
+      <button type="submit">{% if in_wishlist %}Remove from wishlist{% else %}Add to wishlist{% endif %}</button>
+    </form>
+  {% else %}
+    {# next= brings the visitor back to this product after logging in. #}
+    <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a> to rate this product or add it to your wishlist.</p>
+  {% endif %}
+
+  {# A live region: screen readers read new text placed here aloud, without #}
+  {# moving the focus. The script writes "Rating saved" and the like here.  #}
+  <p id="engagement-status" role="status" aria-live="polite"></p>
 
   {# linebreaks turns the blank lines of the description into paragraphs. #}
   {{ product.description|linebreaks }}
@@ -75,4 +112,11 @@
       <dd>{{ product.get_switch_type_display }}</dd>
     {% endif %}
   </dl>
+
+  {% include "recommender/_strip.html" with strip_title="Builders also viewed" %}
+{% endblock %}
+
+{% block scripts %}
+  {# defer: run the script after the page has been read. #}
+  <script src="{% static 'js/engagement.js' %}" defer></script>
 {% endblock %}

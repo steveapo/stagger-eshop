@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Your cart | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Your cart</h1>
+
+  {# One-off notices such as "Your cart was updated." role="status" makes #}
+  {# screen readers read them out without moving the keyboard focus.     #}
+  {% if messages %}
+    <div role="status">
+      {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  {% if items %}
+    <table>
+      <caption>Products in your cart</caption>
+      <thead>
+        <tr>
+          <th scope="col">Product</th>
+          <th scope="col">Price</th>
+          <th scope="col">Quantity</th>
+          <th scope="col">Line total</th>
+          <th scope="col">Remove</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <th scope="row">
+              <a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a>
+            </th>
+            <td>&euro;{{ item.product.price }}</td>
+            <td>
+              {# Changing the cart is a POST with a CSRF token, never a link. #}
+              <form method="post" action="{% url 'cart_update' item.product.slug %}">
+                {% csrf_token %}
+                <label for="quantity-{{ item.product.pk }}">Quantity of {{ item.product.name }}</label>
+                <input type="number" name="quantity" id="quantity-{{ item.product.pk }}"
+                       value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" required>
+                <button type="submit">Update</button>
+              </form>
+            </td>
+            <td>&euro;{{ item.line_total }}</td>
+            <td>
+              {# Removing is the same update with quantity 0. #}
+              <form method="post" action="{% url 'cart_update' item.product.slug %}">
+                {% csrf_token %}
+                <input type="hidden" name="quantity" value="0">
+                <button type="submit" aria-label="Remove {{ item.product.name }}">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p>Total: &euro;{{ total }}</p>
+    <p><a href="{% url 'checkout' %}">Go to checkout</a></p>
+  {% else %}
+    <p>Your cart is empty.</p>
+  {% endif %}
+
+  {% include "recommender/_strip.html" %}
+
+  <p><a href="{% url 'product_list' %}">Continue shopping</a></p>
+  <p><a href="{% url 'order_list' %}">Your orders</a></p>
+{% endblock %}

@@ -1,0 +1,23 @@
+{# Shown at the top of every /manage/ page: the section links and any #}
+{# message queued by the previous request ("... was saved").         #}
+<nav aria-label="Management">
+  <ul>
+    <li><a href="{% url 'manage_home' %}">Overview</a></li>
+    <li><a href="{% url 'manage_product_list' %}">Products</a></li>
+    <li><a href="{% url 'manage_category_list' %}">Categories</a></li>
+    <li><a href="{% url 'manage_brand_list' %}">Brands</a></li>
+    {# Only administrators may open the user pages, so only they see the link. #}
+    {% if user.is_administrator %}
+      <li><a href="{% url 'manage_user_list' %}">Users</a></li>
+    {% endif %}
+  </ul>
+</nav>
+
+{% if messages %}
+  {# role="status" makes screen readers announce the messages. #}
+  <ul role="status">
+    {% for message in messages %}
+      <li>{{ message }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}

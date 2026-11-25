@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Checkout</h1>
+
+  <h2>Your order</h2>
+  <ul>
+    {% for item in items %}
+      <li>{{ item.quantity }} x {{ item.product.name }}: &euro;{{ item.line_total }}</li>
+    {% endfor %}
+  </ul>
+  <p>Total: &euro;{{ total }}</p>
+
+  <h2>Shipping details</h2>
+  {# There is no payment step: placing the order only saves it as pending. #}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    {% for field in form %}
+      <div>
+        {{ field.label_tag }}
+        {# Django gives the input aria-describedby pointing at the error #}
+        {# list below, whose id is "<input id>_error".                   #}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+
+    <button type="submit">Place order</button>
+  </form>
+
+  <p><a href="{% url 'cart' %}">Back to cart</a></p>
+{% endblock %}

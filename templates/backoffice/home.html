@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Manage the shop | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Manage the shop</h1>
+  {% include "backoffice/_top.html" %}
+
+  <p>Choose what to manage:</p>
+  <ul>
+    <li><a href="{% url 'manage_product_list' %}">Products</a>: add, edit and upload pictures</li>
+    <li><a href="{% url 'manage_category_list' %}">Categories</a></li>
+    <li><a href="{% url 'manage_brand_list' %}">Brands</a></li>
+    {% if user.is_administrator %}
+      <li><a href="{% url 'manage_user_list' %}">Users</a>: change roles and delete accounts</li>
+    {% endif %}
+  </ul>
+{% endblock %}
