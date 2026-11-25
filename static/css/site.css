@@ -1,7 +1,7 @@
 /* Stagger site styles. Loaded after Bootstrap, so rules here override it.
 
-   The look: near-white page, near-black text, thin grey lines and one blue
-   accent. Headings are large and tightly spaced; everything else is quiet.
+   The look: near-white page, near-black text, lines painted with a brush
+   and one blue accent. Headings are large and tightly spaced; everything else is quiet.
 
    Contents:
      1. Colours, fonts and sizes (custom properties)
@@ -29,6 +29,9 @@
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --radius: 0.625rem;  /* rounded corners of cards and buttons */
+
+  /* The painted line used instead of straight dividers. */
+  --brush-rule: url("../img/brush-rule.svg");
 
   /* Bootstrap reads these variables, so its own parts follow our colours. */
   --bs-body-bg: var(--bg);
@@ -98,9 +101,12 @@ main:focus {
   position: sticky;  /* stays at the top while the page scrolls */
   top: 0;
   z-index: 10;
-  background: rgba(252, 252, 251, 0.85);  /* --bg, slightly see-through */
+  /* Two backgrounds: a painted line along the bottom edge, drawn over */
+  /* the page colour made slightly see-through.                        */
+  background:
+    var(--brush-rule) bottom / 100% 0.625rem no-repeat,
+    rgba(252, 252, 251, 0.85);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--line);
 }
 
 .site-nav {
@@ -153,7 +159,7 @@ main:focus {
 
 .site-footer {
   padding: 2rem 0;
-  border-top: 1px solid var(--line);
+  background: var(--brush-rule) top / 100% 0.75rem no-repeat;  /* painted line */
   color: var(--muted);
   font-size: 0.875rem;
 }
