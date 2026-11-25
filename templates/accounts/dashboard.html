@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Stagger{% endblock %}
+
+{% block content %}
+  {# Placeholder: the real dashboard (orders, wishlist, recommendations) comes later. #}
+  <h1>Dashboard</h1>
+  <p>Hello, {{ user.first_name|default:user.username }}. Your dashboard is on its way.</p>
+  <p><a href="{% url 'profile' %}">Your profile</a></p>
+
+  {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit">Log out</button>
+  </form>
+{% endblock %}
