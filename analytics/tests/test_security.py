@@ -5,7 +5,6 @@ data, so both the page and the JSON endpoint behind it are for the
 administrator role only.
 """
 
-
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
