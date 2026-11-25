@@ -1,0 +1,15 @@
+{# The fields of one form, one under the other. Expects "form".            #}
+{# Used by every page with a form, so all forms look and behave the same.  #}
+{# Django gives each input aria-describedby pointing at its help text      #}
+{# ("<input id>_helptext") and at its error list ("<input id>_error"), so  #}
+{# screen readers read both out together with the label.                   #}
+{% for field in form %}
+  <div class="field">
+    {{ field.label_tag }}
+    {{ field }}
+    {% if field.help_text %}
+      <div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>
+    {% endif %}
+    {{ field.errors }}
+  </div>
+{% endfor %}

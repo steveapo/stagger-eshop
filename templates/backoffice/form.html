@@ -6,24 +6,19 @@
 {% block title %}{% if object %}Edit {{ kind }}{% else %}Add a {{ kind }}{% endif %} | Manage | Stagger{% endblock %}
 
 {% block content %}
-  <h1>{% if object %}Edit {{ kind }}: {{ object }}{% else %}Add a {{ kind }}{% endif %}</h1>
+  <header class="page-head">
+    <h1>{% if object %}Edit {{ kind }}: {{ object }}{% else %}Add a {{ kind }}{% endif %}</h1>
+  </header>
   {% include "backoffice/_top.html" %}
 
-  <form method="post" novalidate>
+  <form class="form panel" method="post" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
 
-    {% for field in form %}
-      <div>
-        {{ field.label_tag }}
-        {{ field }}
-        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
+    {% include "_form_fields.html" %}
 
-    <button type="submit">Save</button>
+    <div><button class="button button-primary" type="submit">Save</button></div>
   </form>
 
-  <p><a href="{{ cancel_url }}">Back to the list</a></p>
+  <p class="actions-row"><a href="{{ cancel_url }}">Back to the list</a></p>
 {% endblock %}

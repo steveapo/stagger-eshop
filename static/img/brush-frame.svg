@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+<!--
+  A square frame painted with a brush, used by CSS border-image: the
+  browser cuts it into corners and sides and stretches the sides to fit
+  a box of any size.
+  The frame is four separate lines that cross at the corners, the way a
+  painter pulls four strokes. The filter then removes a little paint:
+  1. feTurbulence makes noise.
+  2. feColorMatrix turns the noise into see-through and solid patches.
+  3. feComposite "in" keeps the lines only where the patches are solid,
+     so the paint looks dry in places.
+-->
+<filter id="dry" x="0" y="0" width="400" height="400" filterUnits="userSpaceOnUse">
+  <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5"/>
+  <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  7 0 0 0 -1.7" result="patches"/>
+  <feComposite in="SourceGraphic" in2="patches" operator="in"/>
+</filter>
+<g fill="none" stroke="#0f0f12" stroke-width="3.5" stroke-linecap="round" filter="url(#dry)">
+  <path d="M4,11 C130,9 270,12 396,10"/>    <!-- top -->
+  <path d="M390,4 C388,130 391,270 389,396"/>  <!-- right -->
+  <path d="M396,389 C270,391 130,388 4,390"/>  <!-- bottom -->
+  <path d="M10,396 C12,270 9,130 11,4"/>    <!-- left -->
+</g>
+</svg>

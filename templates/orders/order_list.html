@@ -3,35 +3,39 @@
 {% block title %}Your orders | Stagger{% endblock %}
 
 {% block content %}
-  <h1>Your orders</h1>
+  <header class="page-head">
+    <h1>Your orders</h1>
+  </header>
 
   {% if orders %}
-    <table>
-      <caption>Orders you have placed, newest first</caption>
-      <thead>
-        <tr>
-          <th scope="col">Order</th>
-          <th scope="col">Date</th>
-          <th scope="col">Status</th>
-          <th scope="col">Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for order in orders %}
+    <div class="table-scroll" role="region" aria-label="Your orders" tabindex="0">
+      <table class="data-table">
+        <caption>Orders you have placed, newest first</caption>
+        <thead>
           <tr>
-            <th scope="row"><a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a></th>
-            <td>{{ order.created_at|date:"j M Y, H:i" }}</td>
-            {# get_status_display gives the readable label ("Pending"), #}
-            {# not the stored value ("pending").                        #}
-            <td>{{ order.get_status_display }}</td>
-            <td>&euro;{{ order.total }}</td>
+            <th scope="col">Order</th>
+            <th scope="col">Date</th>
+            <th scope="col">Status</th>
+            <th scope="col">Total</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <th scope="row"><a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a></th>
+              <td>{{ order.created_at|date:"j M Y, H:i" }}</td>
+              {# get_status_display gives the readable label ("Pending"), #}
+              {# not the stored value ("pending").                        #}
+              <td><span class="tag">{{ order.get_status_display }}</span></td>
+              <td>&euro;{{ order.total }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   {% else %}
     <p>You have not placed any orders yet.</p>
   {% endif %}
 
-  <p><a href="{% url 'product_list' %}">Continue shopping</a></p>
+  <p class="actions-row"><a href="{% url 'product_list' %}">Continue shopping</a></p>
 {% endblock %}
