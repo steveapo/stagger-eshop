@@ -1,7 +1,7 @@
 /* Styles for the home page only. Colours and fonts come from site.css.
 
    Contents:
-     1. Shared pieces: eyebrow label, bands, action row
+     1. Shared pieces: bands, action row
      2. Hero
      3. Facts strip
      4. Category cards
@@ -11,15 +11,6 @@
      8. Motion */
 
 /* 1. Shared pieces -------------------------------------------------------- */
-
-/* The small label above a heading. */
-.eyebrow {
-  margin: 0 0 1rem;
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.02em;
-}
 
 /* A band is one section of the page, separated by a thin line on top. */
 .band {
