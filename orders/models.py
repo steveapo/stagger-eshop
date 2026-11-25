@@ -50,8 +50,14 @@ class Order(models.Model):
         DELIVERED = "delivered", "Delivered"
         CANCELLED = "cancelled", "Cancelled"
 
+    # SET_NULL: deleting an account keeps its orders (with an empty user),
+    # so the sales statistics stay complete.
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="orders"
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="orders",
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     # Stored, not recalculated, so later price changes cannot alter it.
@@ -64,8 +70,8 @@ class Order(models.Model):
         ordering = ["-created_at"]  # newest first
 
     def __str__(self):
-        """Show the order number and its owner."""
-        return f"Order #{self.pk} by {self.user}"
+        """Show the order number and its owner, if the account still exists."""
+        return f"Order #{self.pk} by {self.user or 'deleted user'}"
 
 
 class OrderItem(models.Model):
