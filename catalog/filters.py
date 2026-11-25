@@ -94,10 +94,10 @@ def apply_filters(qs, params):
     if params.get("in_stock") == "1":
         qs = qs.filter(stock__gt=0)
 
-    # Sorting. The name is the tie-breaker, so two products with the same
-    # price always come in the same order (pages stay stable).
-    sort_field = SORT_FIELDS.get(params.get("sort", ""))
-    if sort_field:
-        qs = qs.order_by(sort_field, "name")
-
-    return qs
+    # Sorting: by name unless the URL asks for one of SORT_FIELDS. The order
+    # is always set here, because a queryset with with_rating() no longer
+    # follows the model's default ordering. The id is the tie-breaker, so
+    # two products with the same price always come in the same order and
+    # the pages stay stable.
+    sort_field = SORT_FIELDS.get(params.get("sort", ""), "name")
+    return qs.order_by(sort_field, "pk")
