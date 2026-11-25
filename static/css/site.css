@@ -119,21 +119,33 @@ main:focus {
 
 .site-links {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;  /* on a phone the links may need a second line */
+  gap: 0.25rem 1.25rem;
+  padding-block: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 0.9375rem;
 }
 
-.site-links a {
+.site-links a,
+.link-button {
   color: var(--muted);
   text-decoration: none;
 }
 
+/* "Log out" is a form button; this makes it look like the links beside it. */
+.link-button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+}
+
 /* The open page and the hovered link are shown in the main text colour. */
 .site-links a:hover,
-.site-links a[aria-current="page"] {
+.site-links a[aria-current="page"],
+.link-button:hover {
   color: var(--ink);
 }
 
