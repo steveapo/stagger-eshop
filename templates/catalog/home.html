@@ -23,11 +23,9 @@
       </div>
     </div>
 
-    {# The drawing: one finished keyboard. The picture itself is silent  #}
-    {# (empty alt); the caption below says in words what it shows.       #}
-    <figure class="hero-figure" aria-labelledby="hero-figure-text">
-      <img src="{% static 'img/keyboard-60.svg' %}" alt="" width="388" height="258">
-      <figcaption id="hero-figure-text">A 60% keyboard with a split space bar: five rows of tall, sculpted keycaps in a slim case, with the Escape and Enter keys in blue.</figcaption>
+    {# The drawing has no visible caption, so its alt text describes it. #}
+    <figure class="hero-figure">
+      <img src="{% static 'img/keyboard-60.svg' %}" alt="A 60% mechanical keyboard with a split space bar, tall keycaps and blue Escape and Enter keys." width="388" height="258">
     </figure>
   </section>
 

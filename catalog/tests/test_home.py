@@ -16,16 +16,15 @@ class HomePageTests(SimpleTestCase):
         self.assertContains(self.response, "<h1", count=1)
 
     def test_hero_shows_the_keyboard_drawing_with_a_text_description(self):
-        # The figure names its description, so screen readers read it out.
+        self.assertContains(self.response, '<figure class="hero-figure">', count=1)
+        # No visible caption: the picture's alt text describes it in words,
+        # so screen readers still read out what it shows.
+        self.assertNotContains(self.response, "<figcaption")
         self.assertContains(
             self.response,
-            '<figure class="hero-figure" aria-labelledby="hero-figure-text">',
+            'img/keyboard-60.svg" alt="A 60% mechanical keyboard with a split space bar',
             count=1,
         )
-        self.assertContains(self.response, '<figcaption id="hero-figure-text">', count=1)
-        # The picture is silent (empty alt): the caption describes it in words.
-        self.assertContains(self.response, 'img/keyboard-60.svg" alt=""', count=1)
-        self.assertContains(self.response, "A 60% keyboard with a split space bar")
 
     def test_hero_actions_and_no_small_labels(self):
         self.assertContains(self.response, "Track my order", count=1)
