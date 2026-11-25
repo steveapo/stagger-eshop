@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static %}
+{# The page of one product. Plain markup: the look of this page is still #}
+{# to be designed.                                                       #}
+
+{% block title %}{{ product.name }} | Stagger{% endblock %}
+{% block description %}{{ product.name }} by {{ product.brand.name }}, at Stagger.{% endblock %}
+
+{% block content %}
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'product_list' %}">Products</a></li>
+      {% if product.category.parent %}
+        <li class="breadcrumb-item"><a href="{% url 'category' product.category.parent.slug %}">{{ product.category.parent.name }}</a></li>
+      {% endif %}
+      <li class="breadcrumb-item"><a href="{% url 'category' product.category.slug %}">{{ product.category.name }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+    </ol>
+  </nav>
+
+  <h1>{{ product.name }}</h1>
+
+  {# Pictures: the main one, then the gallery. With neither, the placeholder. #}
+  {% with images=product.images.all %}
+    {% if product.iso_image %}
+      <img class="img-fluid" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
+    {% elif not images %}
+      <img class="img-fluid" src="{% static 'img/placeholder-iso.svg' %}"
+           alt="{{ product.name }} (no picture yet)" width="400" height="300">
+    {% endif %}
+    {% if images %}
+      <ul class="list-unstyled row row-cols-2 row-cols-md-4 g-3">
+        {% for picture in images %}
+          {# A gallery row may exist before its file is uploaded. #}
+          {% if picture.image %}
+            <li class="col"><img class="img-fluid" src="{{ picture.image.url }}" alt="{{ picture.alt_text }}"></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  <p class="lead">&euro;{{ product.price }}</p>
+  <p>{% if product.stock > 0 %}In stock{% else %}Out of stock{% endif %}</p>
+  <p>
+    {% if product.rating_count %}
+      Rated {{ product.avg_rating|floatformat:1 }} out of 5 ({{ product.rating_count }})
+    {% else %}
+      No ratings yet
+    {% endif %}
+  </p>
+
+  {# linebreaks turns the blank lines of the description into paragraphs. #}
+  {{ product.description|linebreaks }}
+
+  <h2>Details</h2>
+  {# A description list: each <dt> names a trait, the <dd> gives its value. #}
+  <dl>
+    <dt>Brand</dt>
+    <dd>{{ product.brand.name }}</dd>
+    <dt>Category</dt>
+    <dd>{{ product.category.name }}</dd>
+    {% if product.colour %}
+      <dt>Colour</dt>
+      <dd>{{ product.colour|capfirst }}</dd>
+    {% endif %}
+    {% if product.layout %}
+      <dt>Layout</dt>
+      {# get_layout_display gives the readable label ("Tenkeyless", not "tkl"). #}
+      <dd>{{ product.get_layout_display }}</dd>
+    {% endif %}
+    {% if product.switch_type %}
+      <dt>Switch type</dt>
+      <dd>{{ product.get_switch_type_display }}</dd>
+    {% endif %}
+  </dl>
+{% endblock %}
