@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Stagger{% endblock %}
+
+{% block content %}
+  {# Placeholder: the real dashboard (orders, wishlist, recommendations) comes later. #}
+  <h1>Dashboard</h1>
+  <p>Hello, {{ user.first_name|default:user.username }}. Your dashboard is on its way.</p>
+{% endblock %}
