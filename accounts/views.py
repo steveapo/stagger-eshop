@@ -1,4 +1,4 @@
-"""Views of the accounts app: registration, profile and a dashboard placeholder.
+"""Views of the accounts app: registration and profile.
 
 Login, logout and password change use Django's built-in views; they are
 wired up in accounts/urls.py.
@@ -10,7 +10,7 @@ from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, TemplateView, UpdateView
+from django.views.generic import CreateView, UpdateView
 
 from .forms import ProfileForm, RegistrationForm
 
@@ -66,7 +66,3 @@ class PasswordChange(SuccessMessageMixin, PasswordChangeView):
     success_message = "Your password was changed."
 
 
-class DashboardView(LoginRequiredMixin, TemplateView):
-    """Temporary landing page after login; the real dashboard replaces it later."""
-
-    template_name = "accounts/dashboard.html"
