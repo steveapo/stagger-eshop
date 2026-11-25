@@ -5,14 +5,6 @@
 {% block content %}
   <h1>Your cart</h1>
 
-  {# One-off notices such as "Your cart was updated." role="status" makes #}
-  {# screen readers read them out without moving the keyboard focus.     #}
-  {% if messages %}
-    <div role="status">
-      {% for message in messages %}<p>{{ message }}</p>{% endfor %}
-    </div>
-  {% endif %}
-
   {% if items %}
     <table>
       <caption>Products in your cart</caption>

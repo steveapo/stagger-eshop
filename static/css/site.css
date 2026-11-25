@@ -10,6 +10,13 @@
      4. Header and navigation
      5. Footer
      6. Buttons
+     7. Notices
+     8. Page head, sections and panels
+     9. Forms
+    10. Tables
+    11. Products
+    12. Section links of the manage pages
+    13. Small screens
 
    Every text/background pair meets WCAG AA (ratio 4.5:1 or more); the
    measured ratio is written next to each colour. */
@@ -23,6 +30,8 @@
   --muted: #5c5c66;    /* secondary text: 6.5:1 on bg */
   --line: #e7e7e4;     /* borders and dividers (decorative) */
   --accent: #1d4ed8;   /* links and the main button: 6.5:1 on bg */
+  --danger: #b42318;   /* errors and delete buttons: 6.4:1 on bg */
+  --field-line: #85858f;  /* edge of form fields: 3.6:1 on bg */
 
   /* Fonts already on the visitor's device: nothing to download. */
   --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -53,6 +62,7 @@ body {
 
 main {
   flex: 1;  /* takes the free height and pushes the footer down */
+  padding-bottom: 5rem;
 }
 
 /* Narrower than Bootstrap's widest container: lines stay easy to read. */
@@ -127,9 +137,8 @@ main:focus {
   display: flex;
   flex-wrap: wrap;  /* on a phone the links may need a second line */
   gap: 0.25rem 1.25rem;
-  padding-block: 0.5rem;
   margin: 0;
-  padding: 0;
+  padding: 0.5rem 0;
   list-style: none;
   font-size: 0.9375rem;
 }
@@ -177,7 +186,9 @@ main:focus {
   border-radius: var(--radius);
   font-size: 0.9375rem;
   font-weight: 500;
+  line-height: 1.5;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 
@@ -206,9 +217,508 @@ main:focus {
   color: var(--ink);
 }
 
+/* A button that deletes something: solid red. White on it is 6.6:1. */
+.button-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.button-danger:hover {
+  background: #8f1c13;
+  border-color: #8f1c13;
+  color: #fff;
+}
+
 /* Visitors who asked their system for less motion get no transitions. */
 @media (prefers-reduced-motion: reduce) {
   .button {
     transition: none;
+  }
+}
+
+/* 7. Notices ---------------------------------------------------------------- */
+
+/* One-off messages from the previous request, shown above the page. */
+.messages {
+  padding-top: 1.5rem;
+}
+
+.message {
+  margin: 0 0 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ink);  /* the thick edge marks the kind */
+  border-radius: var(--radius);
+}
+
+.message-success { border-left-color: var(--accent); }
+.message-error { border-left-color: var(--danger); }
+
+/* 8. Page head, sections and panels ---------------------------------------- */
+
+/* The top of every inner page: breadcrumb, main heading, short lead. */
+.page-head {
+  padding: 3rem 0 2rem;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.5vw, 2.75rem);
+}
+
+.page-head p {
+  max-width: 40rem;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+
+/* The breadcrumb: a row of links with a slash between them. */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.crumbs li + li::before {
+  content: "/";
+  margin-right: 0.5rem;
+}
+
+/* A part of a page, separated from the part above by a painted line. */
+.section {
+  margin-top: 3rem;
+  padding-top: 2.5rem;
+  background: var(--brush-rule) top / 100% 0.75rem no-repeat;
+}
+
+.section > h2,
+.panel > h2 {
+  margin: 0 0 1.25rem;
+  font-size: 1.375rem;
+}
+
+/* A white box inside a painted frame. The browser cuts brush-frame.svg */
+/* 24 units in from each edge into corners and sides, and stretches the */
+/* sides to fit the box.                                                */
+.panel {
+  padding: 1rem;
+  background: var(--surface);
+  border: 0.75rem solid transparent;
+  border-image: url("../img/brush-frame.svg") 24 stretch;
+}
+
+/* Boxes side by side when there is room, stacked when there is not. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A plain list of links or short lines, one under the other. */
+.plain-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiet {
+  color: var(--muted);
+}
+
+/* A small label: in stock, order status. It always holds words, so it */
+/* never tells something by colour alone.                               */
+.tag {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Links and buttons in a row, wrapping on a narrow screen. */
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.5rem;
+}
+
+/* 9. Forms ----------------------------------------------------------------- */
+
+/* Django prints form fields without classes, so the fields are styled by */
+/* element inside <main>. Checkboxes, radio buttons, file pickers and     */
+/* hidden fields keep the look the browser gives them.                    */
+main input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]),
+main select,
+main textarea {
+  width: 100%;
+  padding: 0.5625rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: inherit;
+}
+
+main input[type="checkbox"],
+main input[type="radio"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--accent);  /* the tick is drawn in the site blue */
+}
+
+/* Django marks a field that failed validation with aria-invalid. */
+main [aria-invalid="true"] {
+  border: 2px solid var(--danger);
+}
+
+label,
+legend {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* A form as one column of fields. */
+.form {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 32rem;
+}
+
+/* One field: its label, the input, then help text and errors under it. */
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+/* A checkbox with its label beside it. */
+.field-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.helptext,
+.field small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.helptext ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+/* The list of errors Django prints for a field or for the whole form. */
+.errorlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* The word "Error" in front, so the meaning is not in the colour alone. */
+.errorlist li::before {
+  content: "Error: ";
+}
+
+fieldset {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Filter fields side by side; each takes at least 11rem, so the row */
+/* wraps into fewer columns on a narrow screen.                       */
+.filter-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+/* The buttons of the filter form take a whole row. */
+.filter-form .actions-row {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+/* A small form in one line: a number and a button. */
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.inline-form .field {
+  width: 5.5rem;
+}
+
+/* 10. Tables ---------------------------------------------------------------- */
+
+/* A wide table scrolls sideways inside this box instead of making the */
+/* whole page scroll on a phone.                                        */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.data-table caption {
+  caption-side: top;
+  padding: 0 0 0.75rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.75rem 1.25rem 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Column names: small, in the monospace font, on a dark line. */
+.data-table thead th {
+  border-bottom-color: var(--ink);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.data-table tbody th {
+  font-weight: 500;
+}
+
+/* The links at the end of a row: Edit, Delete. */
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+/* The grand total under a table. */
+.total {
+  margin: 1.25rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* 11. Products -------------------------------------------------------------- */
+
+/* A grid of product cards: as many columns as fit, each at least 15rem. */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A card is a column: picture, text, then the add-to-cart form at the */
+/* bottom, so the forms of one row line up.                             */
+.product-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100%;
+}
+
+.product-card img,
+.product-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;      /* every picture gets the same shape */
+  object-fit: contain;      /* shown whole, never cropped */
+  background: #f6f6f3;
+}
+
+.product-card h2,
+.product-card h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+.product-card a {
+  color: var(--ink);
+}
+
+.product-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.product-card .price,
+.price {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Pushes the form to the bottom of the card. */
+.product-card .card-foot {
+  margin-top: auto;
+}
+
+/* The product page: pictures and the buying column side by side from */
+/* 768px up, one under the other on a phone.                           */
+.product {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 768px) {
+  .product {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: start;
+  }
+}
+
+/* The small gallery pictures under the main one. */
+.product-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The buying column: each part under the one before, evenly spaced. */
+.product-buy {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.product-buy p {
+  margin: 0;
+}
+
+.product-price {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+/* The line the script writes "Your rating was saved." into. An empty */
+/* line takes no room.                                                 */
+.status-line {
+  margin: 1.5rem 0 0;
+  font-weight: 500;
+}
+
+.status-line:empty {
+  margin: 0;
+}
+
+/* Running text is kept narrow so the lines stay easy to read. */
+.product-text {
+  max-width: 40rem;
+}
+
+/* Name and value pairs in two columns: the name, then its value. */
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+.details dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.85;  /* lines the small label up with the text beside it */
+}
+
+.details dd {
+  margin: 0;
+}
+
+/* The line that says how many products were found. */
+.result-count {
+  margin: 1.5rem 0;
+  color: var(--muted);
+}
+
+/* Previous / next links under a list. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 12. Section links of the manage pages ------------------------------------- */
+
+.subnav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 2rem;
+  padding: 0 0 1rem;
+  background: var(--brush-rule) bottom / 100% 0.625rem no-repeat;
+  list-style: none;
+}
+
+.subnav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.subnav a:hover,
+.subnav a[aria-current="page"] {
+  color: var(--ink);
+}
+
+/* 13. Small screens --------------------------------------------------------- */
+
+/* On a phone the menu can take three lines, so the header scrolls away */
+/* with the page instead of covering part of the screen.                */
+@media (max-width: 575px) {
+  .site-header {
+    position: static;
+  }
+
+  .site-nav {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-block: 0.75rem 1rem;
   }
 }

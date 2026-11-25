@@ -12,12 +12,3 @@
     {% endif %}
   </ul>
 </nav>
-
-{% if messages %}
-  {# role="status" makes screen readers announce the messages. #}
-  <ul role="status">
-    {% for message in messages %}
-      <li>{{ message }}</li>
-    {% endfor %}
-  </ul>
-{% endif %}

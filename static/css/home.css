@@ -144,14 +144,6 @@
   list-style: none;
 }
 
-.card-plain {
-  padding: 1rem;
-  background: var(--surface);
-  /* A painted frame: the browser cuts brush-frame.svg 24 units in from */
-  /* each edge into corners and sides, and stretches the sides to fit.   */
-  border: 0.75rem solid transparent;
-  border-image: url("../img/brush-frame.svg") 24 stretch;
-}
 
 .card-plain h3,
 .points h3 {
@@ -203,11 +195,7 @@
 
 .filters {
   margin: 0;
-  background: var(--surface);
-  /* A painted frame: the browser cuts brush-frame.svg 24 units in from */
-  /* each edge into corners and sides, and stretches the sides to fit.   */
-  border: 0.75rem solid transparent;
-  border-image: url("../img/brush-frame.svg") 24 stretch;
+  padding: 0;  /* the rows bring their own space */
 }
 
 /* Each row: the filter name on the left, its options on the right. */
@@ -254,6 +242,10 @@
 }
 
 /* 7. Closing call to action ----------------------------------------------- */
+
+.closing {
+  padding-bottom: 0;  /* <main> already leaves room above the footer */
+}
 
 .closing h2 {
   margin-bottom: 2rem;
