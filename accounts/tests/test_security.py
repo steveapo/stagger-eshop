@@ -239,6 +239,36 @@ class SessionTests(TestCase):
             fake.context["form"].non_field_errors(),
         )
 
+    def test_login_gives_the_browser_a_new_session(self):
+        """Attack: session fixation, planting a known session id before the login.
+
+        If the id stayed the same across the login, whoever planted it
+        would be logged in too. Django swaps it for a fresh one.
+        """
+        session = self.client.session  # an anonymous session, as a visitor has
+        session["seen"] = True
+        session.save()
+        before = self.client.cookies["sessionid"].value
+        self.client.post(reverse("login"), {"username": "ann", "password": PASSWORD})
+        self.assertNotEqual(self.client.cookies["sessionid"].value, before)
+
+    @unittest.expectedFailure  # no limit on login attempts (backend, accounts)
+    def test_many_wrong_passwords_lock_the_login(self):
+        """Attack: brute force, trying one password after another for an account.
+
+        Expected to fail today: nothing counts the failures, so after 30
+        wrong guesses the next request is treated like the first. With a
+        limit in place even the right password would be refused for a while.
+        """
+        for attempt in range(30):
+            self.client.post(
+                reverse("login"), {"username": "ann", "password": f"guess-{attempt}"}
+            )
+        response = self.client.post(
+            reverse("login"), {"username": "ann", "password": PASSWORD}
+        )
+        self.assertNotEqual(response.status_code, 302)
+
     def test_password_is_stored_hashed(self):
         """Attack: reading passwords out of a stolen copy of the database."""
         self.ann.refresh_from_db()
