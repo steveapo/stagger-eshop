@@ -116,6 +116,21 @@
   letter-spacing: -0.01em;
 }
 
+/* The category name is a link, shown in the text colour with an arrow. */
+.card-plain a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.card-plain a::after {
+  content: " \2192";  /* a right arrow */
+  color: var(--muted);
+}
+
+.card-plain a:hover {
+  text-decoration: underline;
+}
+
 .card-plain p,
 .points p {
   margin: 0;

@@ -17,11 +17,9 @@
     <h1>The keyboard you will not want to stop typing on.</h1>
     <p class="hero-lead">Stagger stocks prebuilt boards, DIY kits and every part that goes into them. Choose the size, choose how the keys feel, and build something that is yours.</p>
     <div class="actions">
-      {# PLACEHOLDER LINKS: the shop and sign-up pages do not exist on this #}
-      {# branch yet. Replace "#" with url 'product_list' and url 'register' #}
-      {# once those URL names are available.                               #}
-      <a class="button button-primary" href="#">Browse the shop</a>
-      <a class="button button-quiet" href="#">Create an account</a>
+      {# The main action goes to the shop; the quieter one to sign-up.     #}
+      <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+      <a class="button button-quiet" href="{% url 'register' %}">Create an account</a>
     </div>
   </section>
 
@@ -37,23 +35,23 @@
   <section class="band" aria-labelledby="range-heading">
     <p class="eyebrow">The range</p>
     <h2 id="range-heading">Everything between the desk and your fingers.</h2>
-    {# Plain cards for now; each becomes a link to its category page once #}
-    {# the catalogue URLs exist.                                          #}
+    {# Each heading links to its category page. The slugs are the ones    #}
+    {# seed_demo creates from the category names.                         #}
     <ul class="cards">
       <li class="card-plain">
-        <h3>Keyboards</h3>
+        <h3><a href="{% url 'category' 'keyboards' %}">Keyboards</a></h3>
         <p>Prebuilt boards that work out of the box, and DIY kits for people who would rather build their own.</p>
       </li>
       <li class="card-plain">
-        <h3>Switches</h3>
+        <h3><a href="{% url 'category' 'switches' %}">Switches</a></h3>
         <p>The part under every key. Smooth linear, bumpy tactile or loud clicky: this choice decides how typing feels.</p>
       </li>
       <li class="card-plain">
-        <h3>Keycaps</h3>
+        <h3><a href="{% url 'category' 'keycaps' %}">Keycaps</a></h3>
         <p>Hard-wearing PBT or glossy ABS sets, in colours that change the whole look of a board.</p>
       </li>
       <li class="card-plain">
-        <h3>Accessories</h3>
+        <h3><a href="{% url 'category' 'accessories' %}">Accessories</a></h3>
         <p>Cables to finish the desk, and the tools you need to open a board and swap its parts.</p>
       </li>
     </ul>
@@ -111,8 +109,7 @@
   <section class="band closing" aria-labelledby="closing-heading">
     <h2 id="closing-heading">Start with the board. The rest follows.</h2>
     <div class="actions">
-      {# PLACEHOLDER LINK: replace "#" with url 'product_list' (see above). #}
-      <a class="button button-primary" href="#">Browse the shop</a>
+      <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
     </div>
     <p class="note">Stagger is a university project. Checkout is simulated and no payment details are collected.</p>
   </section>
