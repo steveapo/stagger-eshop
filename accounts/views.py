@@ -64,5 +64,3 @@ class PasswordChange(SuccessMessageMixin, PasswordChangeView):
     template_name = "accounts/password_change.html"
     success_url = reverse_lazy("profile")
     success_message = "Your password was changed."
-
-
