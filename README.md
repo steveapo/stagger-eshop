@@ -64,7 +64,6 @@ code.
 | `DATABASE_URL` | Database address | see below |
 | `POSTGRES_URL_NON_POOLING` | Database address set by Supabase; used when `DATABASE_URL` is empty | none |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token | empty: uploads go to `media/` |
-| `SPIKE_UPLOAD_ENABLED` | `True` shows the temporary upload check at `/spike/upload/` | `False` |
 
 The database is found in this order:
 
@@ -205,7 +204,6 @@ Set these in the Vercel project (Settings, Environment Variables):
 | `POSTGRES_URL_NON_POOLING` | set by Vercel when the Supabase database is connected; nothing to type |
 | `DATABASE_URL` | leave it out, unless the site should use a different database |
 | `BLOB_READ_WRITE_TOKEN` | set by Vercel when the Blob store is connected |
-| `SPIKE_UPLOAD_ENABLED` | `True` only while checking uploads (see below); otherwise leave it out |
 
 Do not use a wildcard such as `.vercel.app` or `https://*.vercel.app`: every
 site hosted on Vercel, including somebody else's, would then count as trusted.
@@ -235,11 +233,3 @@ contains the database password, so never commit it or paste it anywhere.
    applied (static files work).
 2. Run the `migrate` command above: it ends without an error (the database is
    reachable).
-3. Set `SPIKE_UPLOAD_ENABLED=True`, redeploy, open
-   `https://<host>/spike/upload/` and upload a small image. The page shows a
-   URL on `public.blob.vercel-storage.com` and the image itself.
-4. Remove `SPIKE_UPLOAD_ENABLED` and redeploy. The page now answers 404.
-
-The upload check (`stagger/spike.py`) is temporary. While it is on, anyone who
-knows the address can upload, so step 4 is not optional. The file is deleted
-once the deployment is proven.
