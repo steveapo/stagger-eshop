@@ -306,3 +306,55 @@ class ProfileTests(TestCase):
         )
         self.user.refresh_from_db()
         self.assertFalse(self.user.avatar)
+
+
+class PasswordChangeTests(TestCase):
+    """The password page needs a login and the current password."""
+
+    NEW_PASSWORD = "walnut-Keycap-77-thock"
+
+    def setUp(self):
+        """Create a fresh account for each test, since tests change its password."""
+        self.user = User.objects.create_user("dimitra", password=STRONG_PASSWORD)
+
+    def change_password(self, old_password):
+        """POST the password form with the given current password."""
+        return self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": old_password,
+                "new_password1": self.NEW_PASSWORD,
+                "new_password2": self.NEW_PASSWORD,
+            },
+        )
+
+    def test_password_change_requires_login(self):
+        """An anonymous visitor is sent to the login page."""
+        response = self.client.get(reverse("password_change"))
+
+        self.assertRedirects(
+            response, reverse("login") + "?next=" + reverse("password_change")
+        )
+
+    def test_password_change_updates_password(self):
+        """With the right current password the new one is stored; back to profile."""
+        self.client.force_login(self.user)
+
+        response = self.change_password(STRONG_PASSWORD)
+
+        self.assertRedirects(response, reverse("profile"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(self.NEW_PASSWORD))
+        # The person stays logged in after changing their password.
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_password_change_needs_current_password(self):
+        """A wrong current password changes nothing."""
+        self.client.force_login(self.user)
+
+        response = self.change_password("not-the-password")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("old_password", response.context["form"].errors)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(STRONG_PASSWORD))
