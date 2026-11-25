@@ -1,4 +1,195 @@
 /* Stagger site styles. Loaded after Bootstrap, so rules here override it.
 
-   Empty on purpose: the interface is being reworked, and until then the
-   site uses plain Bootstrap defaults. New site-wide rules go in this file. */
+   The look: near-white page, near-black text, thin grey lines and one green
+   accent. Headings are large and tightly spaced; everything else is quiet.
+
+   Contents:
+     1. Colours, fonts and sizes (custom properties)
+     2. Page frame: body, headings, links
+     3. Keyboard focus and the skip link
+     4. Header and navigation
+     5. Footer
+     6. Buttons
+
+   Every text/background pair meets WCAG AA (ratio 4.5:1 or more); the
+   measured ratio is written next to each colour. */
+
+/* 1. Colours, fonts and sizes --------------------------------------------- */
+
+:root {
+  --bg: #fcfcfb;       /* page background */
+  --surface: #ffffff;  /* cards and panels */
+  --ink: #0f0f12;      /* main text: 18.6:1 on bg */
+  --muted: #5c5c66;    /* secondary text: 6.5:1 on bg */
+  --line: #e7e7e4;     /* borders and dividers (decorative) */
+  --accent: #0b6b4f;   /* small labels and links: 6.4:1 on bg */
+
+  /* Fonts already on the visitor's device: nothing to download. */
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius: 0.625rem;  /* rounded corners of cards and buttons */
+
+  /* Bootstrap reads these variables, so its own parts follow our colours. */
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: var(--font-text);
+  --bs-border-color: var(--line);
+}
+
+/* 2. Page frame ----------------------------------------------------------- */
+
+body {
+  /* A column as tall as the window, so the footer sits at the bottom even */
+  /* on a short page.                                                       */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+main {
+  flex: 1;  /* takes the free height and pushes the footer down */
+}
+
+/* Narrower than Bootstrap's widest container: lines stay easy to read. */
+.container {
+  max-width: 70rem;
+}
+
+h1, h2, h3 {
+  font-weight: 600;
+  letter-spacing: -0.03em;  /* tight headings */
+  line-height: 1.1;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* 3. Keyboard focus and the skip link ------------------------------------- */
+
+/* One clear ring for everything reached with the Tab key. */
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* <main> only receives focus from the skip link; it needs no ring. */
+main:focus {
+  outline: none;
+}
+
+/* Bootstrap hides the skip link until it has focus; then it shows here. */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 20;  /* above the sticky header */
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+  border-radius: var(--radius);
+  color: #fff;
+}
+
+/* 4. Header and navigation ------------------------------------------------ */
+
+.site-header {
+  position: sticky;  /* stays at the top while the page scrolls */
+  top: 0;
+  z-index: 10;
+  background: rgba(252, 252, 251, 0.85);  /* --bg, slightly see-through */
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.5rem;
+}
+
+.site-brand {
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.site-links {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.site-links a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+/* The open page and the hovered link are shown in the main text colour. */
+.site-links a:hover,
+.site-links a[aria-current="page"] {
+  color: var(--ink);
+}
+
+/* 5. Footer --------------------------------------------------------------- */
+
+.site-footer {
+  padding: 2rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* 6. Buttons -------------------------------------------------------------- */
+
+.button {
+  display: inline-block;
+  padding: 0.625rem 1.125rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+/* The one main action on a page: solid dark. White on ink is 19:1. */
+.button-primary {
+  background: var(--ink);
+  color: #fff;
+}
+
+.button-primary:hover {
+  background: #2c2c33;  /* white on this is 13.9:1 */
+  border-color: #2c2c33;
+  color: #fff;
+}
+
+/* A second, quieter action: outline only. */
+.button-quiet {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button-quiet:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Visitors who asked their system for less motion get no transitions. */
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

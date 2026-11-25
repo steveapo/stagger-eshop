@@ -20,13 +20,13 @@
 <body>
   {# Skip link: the first Tab press lets keyboard users jump past the menu. #}
   {# Bootstrap's class hides it until it receives keyboard focus.          #}
-  <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+  <a class="skip-link visually-hidden-focusable" href="#main">Skip to main content</a>
 
-  <header>
-    <nav class="container" aria-label="Main">
+  <header class="site-header">
+    <nav class="container site-nav" aria-label="Main">
       {# The shop name is a link, not a heading: each page has its own <h1>. #}
-      <a href="{% url 'home' %}">Stagger</a>
-      <ul>
+      <a class="site-brand" href="{% url 'home' %}">Stagger</a>
+      <ul class="site-links">
         <li>
           {# aria-current tells screen readers which page is open.          #}
           {# resolver_match is empty on a 404 page, and then the template   #}
@@ -45,7 +45,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <div class="container">
       <p>Stagger, a mechanical keyboard shop. University project for ITC4162.</p>
     </div>
