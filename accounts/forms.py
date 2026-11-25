@@ -3,8 +3,13 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
+from django.core.files.uploadedfile import UploadedFile
 
 User = get_user_model()
+
+# Largest avatar we accept: 4 MB. The live host refuses request bodies over
+# about 4.5 MB, so a bigger file would fail there with no helpful message.
+MAX_AVATAR_BYTES = 4 * 1024 * 1024
 
 
 def email_in_use(email, exclude_pk=None):
@@ -47,3 +52,56 @@ class RegistrationForm(UserCreationForm):
         if email_in_use(email):
             raise forms.ValidationError("An account with this email already exists.")
         return email
+
+
+class ProfileForm(forms.ModelForm):
+    """Lets a logged-in person edit their own name, contact details and avatar."""
+
+    email = forms.EmailField(required=True)
+
+    class Meta:
+        """Which model to edit and exactly which fields the person may change."""
+
+        model = User
+        # Listed one by one on purpose: username, role, is_staff and
+        # is_superuser are not here, so this form can never change them.
+        fields = [
+            "first_name",
+            "last_name",
+            "email",
+            "phone",
+            "address_line",
+            "city",
+            "postcode",
+            "avatar",
+        ]
+        widgets = {
+            # A hint for the browser's file picker only; the real check is
+            # done on the server by ImageField and clean_avatar below.
+            "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
+        }
+        help_texts = {
+            "avatar": "Optional. An image file (JPEG, PNG, ...) of at most 4 MB.",
+        }
+
+    def clean_email(self):
+        """Refuse an email that a different account already uses."""
+        email = self.cleaned_data["email"]
+        # self.instance is the user being edited; their own email is allowed.
+        if email_in_use(email, exclude_pk=self.instance.pk):
+            raise forms.ValidationError("An account with this email already exists.")
+        return email
+
+    def clean_avatar(self):
+        """Refuse an uploaded avatar larger than MAX_AVATAR_BYTES.
+
+        By the time this runs, ImageField has already opened the file with
+        Pillow and rejected anything that is not a real image.
+        """
+        avatar = self.cleaned_data.get("avatar")
+        # Only a file sent with this request is checked. The value can also
+        # be the avatar already stored (nothing new chosen) or False (the
+        # "clear" box was ticked), and neither needs a size check.
+        if isinstance(avatar, UploadedFile) and avatar.size > MAX_AVATAR_BYTES:
+            raise forms.ValidationError("The image is too large. The limit is 4 MB.")
+        return avatar
