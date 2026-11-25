@@ -83,9 +83,10 @@ different database session. The settings keep a connection open and reuse it
 (`conn_max_age`), and `migrate` needs one stable session, so the non-pooling
 address is the right one.
 
-Parameters in the address that are not Postgres connection options (Supabase
-adds `supa=...`) are dropped, because the database driver refuses to connect
-when it is given an option it does not know.
+Supabase adds the parameter `supa=...` to its addresses. It is not a Postgres
+connection option, and the database driver refuses to connect when it is given
+an option it does not know, so the settings remove that one parameter. Real
+options such as `sslmode` are kept.
 
 When `DEBUG` is off, the settings also turn on the HTTPS redirect, secure
 cookies and HSTS. `X_FRAME_OPTIONS = "DENY"` and the no-sniff header are

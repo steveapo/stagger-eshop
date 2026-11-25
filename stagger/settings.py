@@ -21,7 +21,6 @@ from pathlib import Path
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
-from psycopg import pq  # the Postgres driver's link to the client library
 
 # Project root: the folder that holds manage.py.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -147,16 +146,10 @@ DATABASES = {
 # Everything after "?" in the address ends up in OPTIONS, and Django passes
 # OPTIONS to the Postgres driver as connection options. Supabase adds
 # "supa=base-pooler.x", which is not a Postgres option, and the driver then
-# refuses to connect ('invalid connection option "supa"'). So for Postgres we
-# keep only the options the Postgres client library itself knows (sslmode,
-# connect_timeout, ...).
-if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
-    known_options = {option.keyword.decode() for option in pq.Conninfo.get_defaults()}
-    DATABASES["default"]["OPTIONS"] = {
-        name: value
-        for name, value in DATABASES["default"].get("OPTIONS", {}).items()
-        if name in known_options
-    }
+# refuses to connect ('invalid connection option "supa"'). So we remove that
+# one parameter; real options such as sslmode stay. (pop with a default does
+# nothing when "supa" is not there.)
+DATABASES["default"].get("OPTIONS", {}).pop("supa", None)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
