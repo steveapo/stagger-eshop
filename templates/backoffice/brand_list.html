@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Brands | Manage | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Brands</h1>
+  {% include "backoffice/_top.html" %}
+
+  <p><a href="{% url 'manage_brand_create' %}">Add a brand</a></p>
+
+  {% if brands %}
+    <table>
+      <caption>All brands</caption>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Products</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for brand in brands %}
+          <tr>
+            <th scope="row">{{ brand.name }}</th>
+            <td>{{ brand.product_count }}</td>
+            <td>
+              <a href="{% url 'manage_brand_update' brand.pk %}"
+                 aria-label="Edit {{ brand.name }}">Edit</a>
+              {% if user.is_administrator %}
+                <a href="{% url 'manage_brand_delete' brand.pk %}"
+                   aria-label="Delete {{ brand.name }}">Delete</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% include "backoffice/_pagination.html" %}
+  {% else %}
+    <p>There are no brands yet.</p>
+  {% endif %}
+{% endblock %}
