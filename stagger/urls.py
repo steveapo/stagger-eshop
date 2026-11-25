@@ -11,7 +11,7 @@ from django.views.generic import TemplateView
 urlpatterns = [
     # Temporary home page so the site serves something at "/".
     # The catalog app replaces it with the real home view; delete this line then.
-    path("", TemplateView.as_view(template_name="base.html"), name="home"),
+    path("", TemplateView.as_view(template_name="catalog/home.html"), name="home"),
     # Shop pages. Three apps share the "" prefix; Django tries them in order.
     path("", include("catalog.urls")),
     path("", include("accounts.urls")),

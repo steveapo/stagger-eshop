@@ -1,2 +1,221 @@
 /* Stagger site styles. Loaded after Bootstrap, so rules here override it.
-   Intentionally empty for now: the shop's theme is added later. */
+
+   The look: warm "keycap" paper, dark ink, one orange accent, and monospace
+   headings. Buttons are drawn like keycaps that sink when pressed.
+
+   Contents:
+     1. Colours and fonts (custom properties)
+     2. Page frame: body, links, headings
+     3. Keyboard focus and the skip link
+     4. Header, navigation, footer
+     5. Buttons and form fields
+     6. Keycaps (used on the error pages)
+
+   Every text/background pair below meets WCAG AA (ratio 4.5:1 or more);
+   the measured ratio is written next to each colour. */
+
+/* 1. Colours and fonts ---------------------------------------------------- */
+
+:root {
+  --paper: #f3efe6;        /* page background */
+  --surface: #fbf9f4;      /* cards, fields, keycaps */
+  --ink: #1d1b20;          /* main text: 14.9:1 on paper */
+  --muted: #5b5661;        /* secondary text: 6.2:1 on paper */
+  --line: #cfc8b8;         /* borders and dividers (decorative) */
+  --accent: #a83208;       /* links and main buttons: 5.9:1 on paper */
+  --accent-dark: #6f2105;  /* the "side" of a pressed-in button */
+
+  /* Fonts already on the visitor's device: nothing to download. */
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Bootstrap reads these variables, so its components pick up our theme. */
+  --bs-body-bg: var(--paper);
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: var(--font-text);
+  --bs-secondary-color: var(--muted);
+  --bs-border-color: var(--line);
+  --bs-link-color-rgb: 168, 50, 8;        /* --accent as r, g, b */
+  --bs-link-hover-color-rgb: 111, 33, 5;  /* --accent-dark as r, g, b */
+}
+
+/* 2. Page frame ----------------------------------------------------------- */
+
+body {
+  /* A column as tall as the screen, so the footer sits at the bottom even
+     on a short page. */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.site-main {
+  flex: 1; /* takes all the height the header and footer leave free */
+  padding-block: 2.5rem;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  /* Grows with the screen: 2rem on a phone, up to 3.25rem on a desktop. */
+  font-size: clamp(2rem, 1.2rem + 3.5vw, 3.25rem);
+  line-height: 1.1;
+}
+
+.lead {
+  color: var(--muted);
+  max-width: 38rem; /* keeps lines short enough to read comfortably */
+}
+
+/* 3. Keyboard focus and the skip link ------------------------------------- */
+
+/* :focus-visible matches keyboard focus only, so mouse clicks get no ring. */
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* <main> receives focus from the skip link; a ring around the whole page
+   would only be noise. */
+.site-main:focus {
+  outline: none;
+}
+
+/* Bootstrap keeps this link hidden until it has focus; then we show it as
+   a clear label in the top-left corner. */
+.skip-link:focus {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--ink);
+  color: var(--paper); /* 14.9:1 */
+  border-radius: 0.375rem;
+}
+
+/* 4. Header, navigation, footer ------------------------------------------- */
+
+.site-header {
+  border-bottom: 1px solid var(--line);
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap; /* links drop to a second row on a narrow phone */
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-block: 0.75rem;
+}
+
+.site-brand {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.site-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-links a {
+  /* Padding makes the link a comfortable target for a finger. */
+  display: inline-block;
+  padding: 0.5rem 0.25rem;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.site-links a:hover,
+.site-links a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+}
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  padding-block: 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* 5. Buttons and form fields ---------------------------------------------- */
+
+/* The main button looks like a keycap: a thick darker bottom edge is its
+   side. Pressing moves it down and thins the edge, as if the key sank.
+   Bootstrap builds .btn from these --bs-btn-* variables. */
+.btn-primary {
+  --bs-btn-bg: var(--accent);
+  --bs-btn-border-color: var(--accent);
+  --bs-btn-color: #fff; /* 6.7:1 on the accent */
+  --bs-btn-hover-bg: var(--accent-dark);
+  --bs-btn-hover-border-color: var(--accent-dark);
+  --bs-btn-active-bg: var(--accent-dark);
+  --bs-btn-active-border-color: var(--accent-dark);
+  border-bottom: 4px solid var(--accent-dark);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.btn-primary:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.form-control,
+.form-select {
+  background-color: var(--surface);
+  border-color: var(--muted); /* a field's edge must be easy to see */
+}
+
+.form-label {
+  font-weight: 600;
+}
+
+/* 6. Keycaps --------------------------------------------------------------- */
+
+/* A row of big keys that spells a short code, for example 4 0 4. */
+.keycaps {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.keycap {
+  display: grid;
+  place-items: center; /* centres the character both ways */
+  width: 4.5rem;
+  height: 4.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: 8px solid var(--line); /* the side of the key */
+  border-radius: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+/* The one accent key in the row. */
+.keycap-accent {
+  background: var(--accent);
+  border-color: var(--accent-dark);
+  color: #fff;
+}

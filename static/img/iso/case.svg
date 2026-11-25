@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+<!-- Placeholder art: the case layer of the exploded keyboard. Canvas 480x360 and the same isometric angle on all five layers, so they line up when stacked. -->
+<path fill="#232227" d="M41,118L323.3,281L323.3,301L41,138Z"/><path fill="#18171b" d="M439.3,214L323.3,281L323.3,301L439.3,234Z"/><path fill="#34323a" d="M157,51L439.3,214L323.3,281L41,118Z"/><path fill="#1d1c21" d="M157,58L427.2,214L323.3,274L53.1,118Z"/>
+</svg>
