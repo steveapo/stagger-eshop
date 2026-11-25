@@ -396,9 +396,17 @@ class DjangoAdminGateTests(TestCase):
     """Django's built-in /admin/ site, which has its own gate.
 
     It is left out of ROUTES because it is not our code and has dozens of
-    URLs. It lets in whoever has Django's is_staff flag; the shop's role
-    field plays no part.
+    URLs. It asks for Django's is_staff flag and for the shop's
+    administrator role, both together (see stagger/admin.py).
     """
+
+    def test_staff_flag_and_administrator_role_together_get_in(self):
+        """The one combination that opens /admin/: is_staff plus the role."""
+        owner = User.objects.create_user(
+            username="owner", role=User.Role.ADMIN, is_staff=True, is_superuser=True
+        )
+        self.client.force_login(owner)
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
 
     def test_anonymous_and_shop_roles_are_sent_to_the_admin_login(self):
         """Attack: a shop account of any role typing /admin/ in the address bar.

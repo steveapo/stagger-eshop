@@ -142,13 +142,12 @@ class DjangoFlagsTests(TestCase):
         self.flagged.refresh_from_db()
         self.assertEqual(self.flagged.role, User.Role.USER)
 
-    @unittest.expectedFailure  # /admin/ is gated by is_staff, not by role (foundation)
     def test_superuser_with_user_role_is_refused_on_django_admin(self):
         """Attack: going round the role rule through Django's built-in /admin/.
 
-        Known weakness, so this test is expected to fail today: /admin/
-        lets in whoever has is_staff, and a superuser can then edit any
-        account there, their own role included.
+        Django's own gate would let in whoever has is_staff, and a superuser
+        could then edit any account there, their own role included. Our
+        admin site (stagger/admin.py) also asks for the administrator role.
         """
         response = self.client.get("/admin/")
         self.assertNotEqual(response.status_code, 200)
