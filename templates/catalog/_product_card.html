@@ -9,7 +9,7 @@
          alt="{{ product.name }} (no picture yet)" width="400" height="300">
   {% endif %}
   <div class="card-body">
-    <h2 class="h5 card-title">{{ product.name }}</h2>
+    <h2 class="h5 card-title"><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h2>
     <p class="card-text">{{ product.brand.name }}</p>
     <p class="card-text">&euro;{{ product.price }}</p>
     <p class="card-text">
