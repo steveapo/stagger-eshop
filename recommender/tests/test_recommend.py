@@ -3,6 +3,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase
+from django.urls import reverse
 
 from catalog.models import Brand
 from catalog.tests.test_models import make_product
@@ -145,3 +146,35 @@ class RecommendTests(TestCase):
             recommend(self.maria)
         with self.assertNumQueries(1):
             recommend(AnonymousUser())
+
+
+class RecommendationStripTests(TestCase):
+    """The product page and the cart show the suggestions."""
+
+    def setUp(self):
+        """Maria, an open product and one other product that was viewed."""
+        self.maria = User.objects.create_user(username="maria", password="pw-for-tests")
+        self.current = product("Current board")
+        self.other = product("Other board")
+        view(self.other)
+
+    def test_product_page_recommends_other_products(self):
+        """The strip lists other products, never the one being looked at."""
+        response = self.client.get(reverse("product_detail", args=[self.current.slug]))
+        self.assertEqual(response.context["recommended"], [self.other])
+        self.assertContains(response, "Builders also viewed")
+
+    def test_cart_page_recommends_products(self):
+        """The cart page carries a strip too."""
+        self.client.force_login(self.maria)
+        response = self.client.get(reverse("cart"))
+        self.assertEqual(response.context["recommended"], [self.other])
+        self.assertContains(response, "Other board")
+
+    def test_strip_is_hidden_without_suggestions(self):
+        """With nothing to suggest the heading is not shown at all."""
+        ProductView.objects.all().delete()
+        self.other.delete()
+        response = self.client.get(reverse("product_detail", args=[self.current.slug]))
+        self.assertEqual(response.context["recommended"], [])
+        self.assertNotContains(response, "Builders also viewed")
