@@ -1,22 +1,25 @@
-"""
-URL configuration for stagger project.
+"""Root URL table: sends each request to the app that owns that part of the site.
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+Every app keeps its own routes in <app>/urls.py; this file only says under
+which prefix each app lives. The recommender has no pages, so no entry here.
 """
+
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+from django.views.generic import TemplateView
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    # Temporary home page so the site serves something at "/".
+    # The catalog app replaces it with the real home view; delete this line then.
+    path("", TemplateView.as_view(template_name="base.html"), name="home"),
+    # Shop pages. Three apps share the "" prefix; Django tries them in order.
+    path("", include("catalog.urls")),
+    path("", include("accounts.urls")),
+    path("", include("orders.urls")),
+    # In-site admin pages for staff (the brief requires our own, not Django's).
+    path("manage/", include("backoffice.urls")),
+    path("engagement/", include("engagement.urls")),
+    path("dashboard/admin/", include("analytics.urls")),
+    # Django's built-in admin, kept as an extra tool.
+    path("admin/", admin.site.urls),
 ]

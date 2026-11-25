@@ -54,6 +54,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # Our apps, one per area of the shop.
+    "accounts",
+    "catalog",
+    "engagement",
+    "orders",
+    "backoffice",
+    "recommender",
+    "analytics",
 ]
 
 MIDDLEWARE = [
