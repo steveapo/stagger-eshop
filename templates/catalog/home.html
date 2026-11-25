@@ -14,7 +14,8 @@
   {# 1. Hero: what the shop is, and the one main action. #}
   <section class="hero">
     <div class="hero-text">
-      <h1>The keyboard you will not want to stop typing on.</h1>
+      {# The span gets a painted blue underline from home.css. #}
+      <h1>The keyboard you will not want to stop <span class="painted">typing</span> on.</h1>
       <p class="hero-lead">Boards, switches and keycaps, chosen by how they feel.</p>
       <div class="actions">
         {# The main action goes to the shop; the quieter one to orders. #}
@@ -25,7 +26,42 @@
 
     {# The drawing has no visible caption, so its alt text describes it. #}
     <figure class="hero-figure">
-      <img src="{% static 'img/keyboard-60.svg' %}" alt="A 60% mechanical keyboard with a split space bar, tall keycaps and blue Escape and Enter keys." width="388" height="258">
+      {# Brushstrokes behind the keyboard. They are decoration only, so   #}
+      {# aria-hidden keeps screen readers from announcing them.           #}
+      <svg class="hero-paint" viewBox="0 0 600 460" aria-hidden="true" focusable="false">
+        <defs>
+          {# The "oil" filter turns clean lines into paint:                #}
+          {# 1. feTurbulence makes two noise pictures: soft blobs, and     #}
+          {#    long thin streaks that look like brush bristles.           #}
+          {# 2. feDisplacementMap pushes the line's pixels around by the   #}
+          {#    blobs, so its edges become uneven.                         #}
+          {# 3. feDiffuseLighting lights the streaks like a bumpy surface; #}
+          {#    multiplying that over the colour gives ridges of paint.    #}
+          <filter id="oil" x="-10%" y="-40%" width="120%" height="180%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.01 0.05" numOctaves="3" seed="4" result="blobs"/>
+            <feTurbulence type="fractalNoise" baseFrequency="0.006 0.3" numOctaves="2" seed="9" result="bristles"/>
+            <feDisplacementMap in="SourceGraphic" in2="blobs" scale="30" xChannelSelector="R" yChannelSelector="G" result="ragged"/>
+            <feDiffuseLighting in="bristles" surfaceScale="2.5" lighting-color="#ffffff" result="light">
+              <feDistantLight azimuth="235" elevation="62"/>
+            </feDiffuseLighting>
+            <feComposite in="light" in2="ragged" operator="in" result="ridges"/>
+            <feBlend in="ragged" in2="ridges" mode="multiply"/>
+          </filter>
+        </defs>
+        {# The strokes are drawn flat and the group is turned by 30       #}
+        {# degrees, so they run along the long side of the keyboard.      #}
+        {# pathLength="1" lets the CSS animation treat every stroke as    #}
+        {# having length 1, whatever its real length.                     #}
+        <g transform="rotate(30 300 230)">
+          <g filter="url(#oil)" fill="none">
+            <path pathLength="1" d="M30,226 C180,208 400,246 575,222" stroke="#1d4ed8" stroke-width="124"/>
+            <path pathLength="1" d="M80,132 C220,122 380,146 520,130" stroke="#163a9e" stroke-width="38"/>
+            <path pathLength="1" d="M110,318 C260,330 420,308 560,322" stroke="#a9c1f5" stroke-width="46"/>
+            <path pathLength="1" d="M410,92 C435,88 465,95 495,90" stroke="#e0b252" stroke-width="15"/>
+          </g>
+        </g>
+      </svg>
+      <img class="hero-keyboard" src="{% static 'img/keyboard-60.svg' %}" alt="A 60% mechanical keyboard with a split space bar, tall keycaps and blue Escape and Enter keys." width="388" height="258">
     </figure>
   </section>
 
