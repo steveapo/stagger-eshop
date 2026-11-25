@@ -55,52 +55,21 @@
   }
 }
 
-/* The drawing with its labels. The labels are placed over the picture,  */
-/* so this box is the reference point for their positions.               */
+/* The keyboard drawing and the sentence that describes it. */
 .hero-figure {
-  margin: 0;
-}
-
-.hero-drawing {
-  position: relative;
-  max-width: 34rem;
+  width: 100%;
+  max-width: 36rem;
   margin: 0 auto;
 }
 
-.hero-drawing img {
+.hero-figure img {
   display: block;
   width: 100%;
   height: auto;  /* keeps the picture's own proportions */
 }
 
-/* The five layer names. Each sits at the end of a thin line that the   */
-/* picture draws out from its layer; "top" is that line's height in the */
-/* picture, as a percentage, so it stays right at every size.           */
-.layer-labels {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: clamp(0.625rem, 2.6vw, 0.75rem);
-}
-
-.layer-labels li {
-  position: absolute;
-  left: 86.5%;
-  transform: translateY(-50%);  /* centres the text on the line */
-  line-height: 1;
-}
-
-.layer-labels li:nth-child(1) { top: 30.3%; }  /* keycaps */
-.layer-labels li:nth-child(2) { top: 43.8%; }  /* switches */
-.layer-labels li:nth-child(3) { top: 57.9%; }  /* plate */
-.layer-labels li:nth-child(4) { top: 70.8%; }  /* circuit board */
-.layer-labels li:nth-child(5) { top: 84.1%; }  /* case */
-
 .hero-figure figcaption {
-  max-width: 34rem;
-  margin: 1.5rem auto 0;
+  margin-top: 1rem;
   color: var(--muted);
   font-size: 0.875rem;
 }
