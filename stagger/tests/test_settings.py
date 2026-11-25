@@ -91,7 +91,7 @@ class DatabaseFromEnvTests(SimpleTestCase):
         with self.assertRaisesMessage(ImproperlyConfigured, "DATABASE_URL"):
             load_settings({"SECRET_KEY": "abc"})
 
-    def test_unknown_url_parameters_are_dropped(self):
+    def test_supabase_url_parameter_is_dropped(self):
         # The host adds "supa=..." to its addresses. It is not a Postgres
         # connection option, and the database driver refuses to connect if it
         # is passed on. "sslmode" is a real option and must be kept.
