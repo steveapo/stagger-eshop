@@ -245,7 +245,6 @@ class ReviewTextTests(HostileInputTestCase):
                 self.assertIn("error", response.json())
         self.assertFalse(Rating.objects.exists())
 
-    @unittest.expectedFailure  # engagement/views.py saves a review holding a null byte (backend)
     def test_null_byte_in_review_is_refused(self):
         """Attack: a review with a null byte, written in JSON as \\u0000.
 

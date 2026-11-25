@@ -77,6 +77,11 @@ def rate_product(request, slug):
         return error(
             f"The review must be text of at most {MAX_REVIEW_LENGTH} characters.", 400
         )
+    # The null byte (written "\u0000" in JSON) is not something a person
+    # types. PostgreSQL refuses to store text holding it, so the save below
+    # would end in a 500; we refuse it here with a clear answer instead.
+    if "\x00" in review:
+        return error("The review holds a character that is not allowed.", 400)
 
     # One rating per user per product: change the existing row if there is
     # one, otherwise create it. The first two arguments find the row, the
