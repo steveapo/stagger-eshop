@@ -9,7 +9,6 @@ nothing, because the sender writes both.
 """
 
 import struct
-import unittest
 import zlib
 from io import BytesIO
 from pathlib import Path
@@ -151,7 +150,6 @@ class ImageCheckTests(TestCase):
         self.assertLess(len(bomb), 200)
         self.assert_refused(upload("bomb.png", bomb))
 
-    @unittest.expectedFailure  # check_image_upload accepts bytes appended after the picture (backend)
     def test_picture_with_script_appended_is_refused(self):
         """Attack: a real PNG with a script glued to its end (a "polyglot").
 
