@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Products | Manage | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Products</h1>
+  {% include "backoffice/_top.html" %}
+
+  <p><a href="{% url 'manage_product_create' %}">Add a product</a></p>
+
+  {% if products %}
+    <table>
+      <caption>All products, including the hidden ones</caption>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Brand</th>
+          <th scope="col">Category</th>
+          <th scope="col">Price</th>
+          <th scope="col">Stock</th>
+          <th scope="col">Visible</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in products %}
+          <tr>
+            <th scope="row">{{ product.name }}</th>
+            <td>{{ product.brand }}</td>
+            <td>{{ product.category }}</td>
+            <td>&euro;{{ product.price }}</td>
+            <td>{{ product.stock }}</td>
+            <td>{{ product.is_active|yesno:"Yes,No" }}</td>
+            <td>
+              {# The product name in aria-label tells screen reader users #}
+              {# which row a link belongs to.                            #}
+              <a href="{% url 'manage_product_update' product.pk %}"
+                 aria-label="Edit {{ product.name }}">Edit</a>
+              {% if user.is_administrator %}
+                <a href="{% url 'manage_product_delete' product.pk %}"
+                   aria-label="Delete {{ product.name }}">Delete</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% include "backoffice/_pagination.html" %}
+  {% else %}
+    <p>There are no products yet.</p>
+  {% endif %}
+{% endblock %}

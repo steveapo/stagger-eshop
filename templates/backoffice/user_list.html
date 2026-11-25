@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Users | Manage | Stagger{% endblock %}
+
+{% block content %}
+  <h1>Users</h1>
+  {% include "backoffice/_top.html" %}
+
+  <table>
+    <caption>All accounts</caption>
+    <thead>
+      <tr>
+        <th scope="col">Username</th>
+        <th scope="col">Email</th>
+        <th scope="col">Role</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {# "account" is a row of the list; "user" is whoever is logged in. #}
+      {% for account in accounts %}
+        <tr>
+          <th scope="row">{{ account.username }}{% if account == user %} (you){% endif %}</th>
+          <td>{{ account.email|default:"None" }}</td>
+          <td>{{ account.get_role_display }}</td>
+          <td>
+            <a href="{% url 'manage_user_update' account.pk %}"
+               aria-label="Change the role of {{ account.username }}">Change role</a>
+            {# You cannot delete yourself, so the link is left out. #}
+            {% if account != user %}
+              <a href="{% url 'manage_user_delete' account.pk %}"
+                 aria-label="Delete {{ account.username }}">Delete</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "backoffice/_pagination.html" %}
+{% endblock %}
