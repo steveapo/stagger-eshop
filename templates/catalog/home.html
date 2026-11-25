@@ -23,22 +23,11 @@
       </div>
     </div>
 
-    {# The drawing: a keyboard taken apart into its five layers. The      #}
-    {# picture itself is silent (empty alt); the label list and the       #}
-    {# caption below say in words what it shows, for everyone.            #}
+    {# The drawing: one finished keyboard. The picture itself is silent  #}
+    {# (empty alt); the caption below says in words what it shows.       #}
     <figure class="hero-figure" aria-labelledby="hero-figure-text">
-      <div class="hero-drawing">
-        <img src="{% static 'img/keyboard-layers.svg' %}" alt="" width="470" height="528">
-        {# The names sit next to the lines the picture draws from each layer. #}
-        <ol class="layer-labels" aria-label="Layers, top to bottom">
-          <li>Keycaps</li>
-          <li>Switches</li>
-          <li>Plate</li>
-          <li>PCB</li>
-          <li>Case</li>
-        </ol>
-      </div>
-      <figcaption id="hero-figure-text">A 65% keyboard taken apart, drawn layer by layer: keycaps on top, then the switches, the plate that holds them, the circuit board (PCB) and the case underneath.</figcaption>
+      <img src="{% static 'img/keyboard-60.svg' %}" alt="" width="388" height="252">
+      <figcaption id="hero-figure-text">A 60% keyboard with a split space bar: five rows of low keycaps in a slim case, with the Escape and Enter keys in green.</figcaption>
     </figure>
   </section>
 
