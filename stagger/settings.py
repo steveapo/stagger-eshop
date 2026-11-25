@@ -11,7 +11,6 @@ environment variables, so no secret is ever written in this file:
     DATABASE_URL           database address; without it POSTGRES_URL_NON_POOLING
                            is used, and with DEBUG on a local SQLite file
     BLOB_READ_WRITE_TOKEN  Vercel Blob token (default: store uploads on disk)
-    SPIKE_UPLOAD_ENABLED   "True" shows the temporary upload check (default: off)
 
 Locally, manage.py loads these from a .env file (see .env.example).
 """
@@ -48,10 +47,6 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
-
-# TEMPORARY (deploy spike): "True" switches on the upload check page at
-# /spike/upload/ (stagger/spike.py). Off by default; delete with that file.
-SPIKE_UPLOAD_ENABLED = os.environ.get("SPIKE_UPLOAD_ENABLED", "False").lower() == "true"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -161,6 +156,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+AUTH_USER_MODEL = "accounts.User"
 
 # URL names (see the urls.py files), not paths.
 LOGIN_URL = "login"
