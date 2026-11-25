@@ -112,6 +112,8 @@
       <dd>{{ product.get_switch_type_display }}</dd>
     {% endif %}
   </dl>
+
+  {% include "recommender/_strip.html" with strip_title="Builders also viewed" %}
 {% endblock %}
 
 {% block scripts %}
