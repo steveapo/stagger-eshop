@@ -28,5 +28,7 @@ class HomePageTests(SimpleTestCase):
 
     def test_hero_actions_and_no_small_labels(self):
         self.assertContains(self.response, "Track my order", count=1)
+        # "Track my order" leads to the list of the visitor's orders.
+        self.assertContains(self.response, 'href="%s"' % reverse("order_list"))
         # The small labels above headings were removed from the page.
         self.assertNotContains(self.response, "eyebrow")
