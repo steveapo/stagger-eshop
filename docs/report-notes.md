@@ -42,7 +42,6 @@ kept as a test with its reason:
 
 | Test file | Weakness |
 |---|---|
-| `accounts/tests/test_security.py` | no limit on login attempts |
 | `backoffice/tests/test_security.py` | an image with extra bytes after the picture is accepted |
 | `stagger/tests/test_security_input.py` | a null byte in the search text reaches the database |
 | `stagger/tests/test_security_input.py` | a review holding a null byte is saved |
@@ -56,6 +55,22 @@ Fixed on this branch, and no longer expected failures:
 | A superuser with the role `user` could enter `/admin/` | `stagger/admin.py`: the admin site also asks for the role `admin` |
 | No Content-Security-Policy header | `stagger/middleware.py` |
 | The 4 MB upload limit lived in the forms only | `BlobStorage._save` refuses larger files itself |
+| No limit on login attempts | `accounts/lockout.py`: login lockout, described below |
+
+### Login lockout
+
+Failed logins are counted per typed username (letter case ignored) in the
+`LoginAttempt` table. After 5 failures, each within 15 minutes of the one
+before, that username is refused for 15 minutes, even with the correct
+password. A correct login deletes the count. Names with no account are
+counted the same way and get the same message, so the page does not show
+which accounts exist. The two limits are `MAX_FAILED_LOGINS` and
+`LOCKOUT_TIME` in `accounts/lockout.py`, and the same form check runs on
+`/accounts/login/` and on `/admin/login/`. Known trade-off: anybody who
+knows a username can lock its owner out for 15 minutes by sending wrong
+passwords on purpose. The count is per username, not per IP address, so it
+does not stop one guess each against many usernames, and rows for made-up
+names stay in the table until they are deleted.
 
 ### Content-Security-Policy
 
