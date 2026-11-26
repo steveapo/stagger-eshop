@@ -2,6 +2,8 @@
 
 from django.contrib import admin
 
+from accounts.lockout import AdminLoginForm
+
 
 class StaggerAdminSite(admin.AdminSite):
     """The /admin/ site, open only to accounts with the administrator role.
@@ -16,6 +18,9 @@ class StaggerAdminSite(admin.AdminSite):
     it must decide here too: is_superuser alone opens nothing. An account
     needs Django's flags and the administrator role.
     """
+
+    # The admin login form with the same lockout as the site login.
+    login_form = AdminLoginForm
 
     def has_permission(self, request):
         """Django's check (active and is_staff) plus the administrator role."""
