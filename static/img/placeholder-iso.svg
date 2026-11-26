@@ -1,5 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
-<!-- Fallback picture for a product that has no image yet: a grey box with a cross, the usual "no image" sign. -->
-<rect width="400" height="300" fill="#e9ecef"/>
-<path d="M0,0L400,300M400,0L0,300" stroke="#ced4da" stroke-width="2"/>
+<!--
+  Fallback picture for a product that has no image yet: one keycap as a
+  line drawing, in the same style as keyboard-60.svg. It is isometric:
+  the edges going "right" and "back" both slope at 30 degrees.
+-->
+<defs>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+    <line x1="0" y1="0" x2="0" y2="6" stroke="#b9b9c0" stroke-width="1"/>
+  </pattern>
+</defs>
+<rect width="400" height="300" fill="#f4f4f1"/>
+<!-- Hatched shadow on the ground, a little to the right of the keycap. -->
+<path d="M214,150L318,210L214,270L110,210Z" fill="url(#hatch)"/>
+<g fill="#fcfcfb" stroke="#6b6b75" stroke-width="1.5" stroke-linejoin="round">
+  <!-- Left and right sides: wide at the bottom, narrower at the top. -->
+  <path d="M96,196L200,256L200,196L122,151Z"/>
+  <path d="M304,196L200,256L200,196L278,151Z"/>
+  <!-- The top face, in the accent blue. -->
+  <path d="M200,106L278,151L200,196L122,151Z" fill="#e3eafc" stroke="#1d4ed8"/>
+</g>
 </svg>
