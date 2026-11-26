@@ -9,6 +9,7 @@ from django.urls import path
 
 from . import views
 from .dashboard import dashboard
+from .lockout import LoginForm
 
 urlpatterns = [
     path("accounts/register/", views.RegisterView.as_view(), name="register"),
@@ -16,7 +17,10 @@ urlpatterns = [
     # when that address is on this site, otherwise to LOGIN_REDIRECT_URL.
     path(
         "accounts/login/",
-        auth_views.LoginView.as_view(template_name="accounts/login.html"),
+        # LoginForm adds the lockout after too many wrong passwords.
+        auth_views.LoginView.as_view(
+            template_name="accounts/login.html", authentication_form=LoginForm
+        ),
         name="login",
     ),
     # Django's own logout view. It accepts POST only (a GET gets 405), then
