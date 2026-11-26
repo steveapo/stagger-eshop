@@ -41,21 +41,27 @@
   <section class="band" aria-labelledby="range-heading">
     <h2 id="range-heading">Everything between the desk and your fingers.</h2>
     {# Each heading links to its category page. The slugs are the ones    #}
-    {# seed_demo creates from the category names.                         #}
+    {# seed_demo creates from the category names. The drawings only       #}
+    {# decorate the cards, so their alt text is empty and screen readers  #}
+    {# skip them.                                                         #}
     <ul class="cards">
       <li class="card-plain panel">
+        <img class="product-picture" src="{% static 'img/keyboard-60.svg' %}" alt="" width="400" height="300">
         <h3><a href="{% url 'category' 'keyboards' %}">Keyboards</a></h3>
         <p>Prebuilt boards that work out of the box, and DIY kits for people who would rather build their own.</p>
       </li>
       <li class="card-plain panel">
+        <img class="product-picture" src="{% static 'img/switch.svg' %}" alt="" width="400" height="300">
         <h3><a href="{% url 'category' 'switches' %}">Switches</a></h3>
         <p>The part under every key. Smooth linear, bumpy tactile or loud clicky: this choice decides how typing feels.</p>
       </li>
       <li class="card-plain panel">
+        <img class="product-picture" src="{% static 'img/placeholder-iso.svg' %}" alt="" width="400" height="300">
         <h3><a href="{% url 'category' 'keycaps' %}">Keycaps</a></h3>
         <p>Hard-wearing PBT or glossy ABS sets, in colours that change the whole look of a board.</p>
       </li>
       <li class="card-plain panel">
+        <img class="product-picture" src="{% static 'img/cable.svg' %}" alt="" width="400" height="300">
         <h3><a href="{% url 'category' 'accessories' %}">Accessories</a></h3>
         <p>Cables to finish the desk, and the tools you need to open a board and swap its parts.</p>
       </li>

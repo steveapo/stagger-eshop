@@ -120,6 +120,11 @@
 }
 
 
+/* Space between the drawing on a card and the text under it. */
+.card-plain img {
+  margin-bottom: 1.25rem;
+}
+
 .card-plain h3,
 .points h3 {
   margin: 0 0 0.5rem;

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+<!--
+  A keyboard switch: two metal pins, a square housing that narrows towards
+  the top, and the cross-shaped stem a keycap pushes onto (blue).
+  Isometric line drawing in the style of keyboard-60.svg: a point (x, y, z)
+  is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
+  listed back to front and filled with the page colour, so a nearer shape
+  hides the lines of the ones behind it. One part is blue.
+-->
+<defs>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+    <line x1="0" y1="0" x2="0" y2="6" stroke="#b9b9c0" stroke-width="1"/>
+  </pattern>
+</defs>
+<style>
+  path, circle { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .shadow { fill: url(#hatch); stroke: none; }
+  .line { fill: none; }
+  .accent { fill: #e3eafc; stroke: #1d4ed8; }
+  .tube { fill: none; stroke-width: 9; }           /* a cable: a thick grey line ... */
+  .tube-in { fill: none; stroke: #fcfcfb; stroke-width: 6; }  /* ... with a thinner page-colour line on top */
+  .tube.blue { stroke: #1d4ed8; }  .tube-in.blue { stroke: #e3eafc; }  /* the same, in blue */
+</style>
+<!-- Hatched shadow on the ground. -->
+<path class="shadow" d="M200.0,145.5L324.7,217.5L200.0,289.5L75.3,217.5Z"/>
+<!-- A pin. -->
+<path d="M122.1,217.5L129.9,222.0L129.9,195.0L122.1,190.5Z"/>
+<path d="M137.6,217.5L129.9,222.0L129.9,195.0L137.6,190.5Z"/>
+<path d="M129.9,186.0L137.6,190.5L129.9,195.0L122.1,190.5Z"/>
+<!-- A pin. -->
+<path d="M176.6,249.0L184.4,253.5L184.4,226.5L176.6,222.0Z"/>
+<path d="M192.2,249.0L184.4,253.5L184.4,226.5L192.2,222.0Z"/>
+<path d="M184.4,217.5L192.2,222.0L184.4,226.5L176.6,222.0Z"/>
+<!-- Lower half of the housing. -->
+<path d="M90.9,163.5L200.0,226.5L200.0,181.5L90.9,118.5Z"/>
+<path d="M309.1,163.5L200.0,226.5L200.0,181.5L309.1,118.5Z"/>
+<path d="M200.0,55.5L309.1,118.5L200.0,181.5L90.9,118.5Z"/>
+<!-- Upper half: narrower at the top. -->
+<path d="M90.9,118.5L200.0,181.5L200.0,109.5L122.1,64.5Z"/>
+<path d="M309.1,118.5L200.0,181.5L200.0,109.5L277.9,64.5Z"/>
+<path d="M200.0,19.5L277.9,64.5L200.0,109.5L122.1,64.5Z"/>
+<!-- The stem, in blue. -->
+<path class="accent" d="M168.8,64.5L200.0,82.5L200.0,46.5L168.8,28.5Z"/>
+<path class="accent" d="M231.2,64.5L200.0,82.5L200.0,46.5L231.2,28.5Z"/>
+<path class="accent" d="M200.0,10.5L231.2,28.5L200.0,46.5L168.8,28.5Z"/>
+<path class="accent line" d="M215.6,19.5L184.4,37.5"/>
+<!-- The cross on top of the stem. -->
+<path class="accent line" d="M184.4,19.5L215.6,37.5"/>
+</svg>

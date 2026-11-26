@@ -700,6 +700,12 @@ fieldset {
   color: var(--ink);
 }
 
+/* A small drawing above a short sentence, for a page with nothing to list. */
+.empty-state img {
+  max-width: 16rem;
+  margin-bottom: 1rem;
+}
+
 /* 13. Statistics ------------------------------------------------------------ */
 
 /* The big totals: a small name above a large number, side by side. */
