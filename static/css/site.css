@@ -1,6 +1,6 @@
 /* Stagger site styles. Loaded after Bootstrap, so rules here override it.
 
-   The look: near-white page, near-black text, lines painted with a brush
+   The look: near-white page, near-black text, thin straight lines
    and one blue accent. Headings are large and tightly spaced; everything else is quiet.
 
    Contents:
@@ -39,9 +39,6 @@
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --radius: 0.625rem;  /* rounded corners of cards and buttons */
-
-  /* The painted line used instead of straight dividers. */
-  --brush-rule: url("../img/brush-rule.svg");
 
   /* Bootstrap reads these variables, so its own parts follow our colours. */
   --bs-body-bg: var(--bg);
@@ -112,11 +109,9 @@ main:focus {
   position: sticky;  /* stays at the top while the page scrolls */
   top: 0;
   z-index: 10;
-  /* Two backgrounds: a painted line along the bottom edge, drawn over */
-  /* the page colour made slightly see-through.                        */
-  background:
-    var(--brush-rule) bottom / 100% 0.625rem no-repeat,
-    rgba(252, 252, 251, 0.85);
+  /* The page colour made slightly see-through, with a thin line under it. */
+  background: rgba(252, 252, 251, 0.85);
+  border-bottom: 1px solid var(--line);
   backdrop-filter: blur(8px);
 }
 
@@ -169,7 +164,7 @@ main:focus {
 
 .site-footer {
   padding: 2rem 0;
-  background: var(--brush-rule) top / 100% 0.75rem no-repeat;  /* painted line */
+  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.875rem;
 }
@@ -292,11 +287,11 @@ main:focus {
   margin-right: 0.5rem;
 }
 
-/* A part of a page, separated from the part above by a painted line. */
+/* A part of a page, separated from the part above by a thin line. */
 .section {
   margin-top: 3rem;
   padding-top: 2.5rem;
-  background: var(--brush-rule) top / 100% 0.75rem no-repeat;
+  border-top: 1px solid var(--line);
 }
 
 .section > h2,
@@ -305,14 +300,12 @@ main:focus {
   font-size: 1.375rem;
 }
 
-/* A white box inside a painted frame. The browser cuts brush-frame.svg */
-/* 24 units in from each edge into corners and sides, and stretches the */
-/* sides to fit the box.                                                */
+/* A white box with a thin line around it and rounded corners. */
 .panel {
-  padding: 1rem;
+  padding: 1.5rem;
   background: var(--surface);
-  border: 0.75rem solid transparent;
-  border-image: url("../img/brush-frame.svg") 24 stretch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 
 /* Boxes side by side when there is room, stacked when there is not. */
@@ -693,7 +686,7 @@ fieldset {
   gap: 0.5rem 1.5rem;
   margin: 0 0 2rem;
   padding: 0 0 1rem;
-  background: var(--brush-rule) bottom / 100% 0.625rem no-repeat;
+  border-bottom: 1px solid var(--line);
   list-style: none;
 }
 
@@ -705,6 +698,12 @@ fieldset {
 .subnav a:hover,
 .subnav a[aria-current="page"] {
   color: var(--ink);
+}
+
+/* A small drawing above a short sentence, for a page with nothing to list. */
+.empty-state img {
+  max-width: 16rem;
+  margin-bottom: 1rem;
 }
 
 /* 13. Statistics ------------------------------------------------------------ */
