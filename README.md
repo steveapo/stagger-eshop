@@ -155,6 +155,9 @@ options such as `sslmode` are kept.
 When `DEBUG` is off, the settings turn on the HTTPS redirect, secure cookies
 and HSTS. `X_FRAME_OPTIONS = "DENY"` and the no-sniff header are always on.
 
+Five wrong passwords for one username lock that username's login (site and
+`/admin/`) for 15 minutes; the limits are in `accounts/lockout.py`.
+
 Every page is sent with a Content-Security-Policy header
 (`stagger/middleware.py`). It tells the browser what a page may load:
 
