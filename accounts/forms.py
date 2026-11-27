@@ -5,6 +5,11 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.core.files.uploadedfile import UploadedFile
 
+# The check product pictures go through, so both uploads follow one rule.
+# backoffice.forms imports accounts.models, never this file, so the two
+# modules do not import each other in a circle.
+from backoffice.forms import check_image_upload
+
 User = get_user_model()
 
 # Largest avatar we accept: 4 MB. The live host refuses request bodies over
@@ -81,7 +86,7 @@ class ProfileForm(forms.ModelForm):
             "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
         }
         help_texts = {
-            "avatar": "Optional. An image file (JPEG, PNG, ...) of at most 4 MB.",
+            "avatar": "Optional. A JPEG, PNG or WebP image of at most 4 MB.",
         }
 
     def clean_email(self):
@@ -93,10 +98,12 @@ class ProfileForm(forms.ModelForm):
         return email
 
     def clean_avatar(self):
-        """Refuse an uploaded avatar larger than MAX_AVATAR_BYTES.
+        """Refuse an avatar that is too large or not a JPEG, PNG or WebP.
 
         By the time this runs, ImageField has already opened the file with
-        Pillow and rejected anything that is not a real image.
+        Pillow and rejected anything that is not a real image. Pillow reads
+        many more formats (GIF, BMP, TIFF...), so the format itself is
+        checked by check_image_upload, the same check as product pictures.
         """
         avatar = self.cleaned_data.get("avatar")
         # Only a file sent with this request is checked. The value can also
@@ -104,4 +111,5 @@ class ProfileForm(forms.ModelForm):
         # "clear" box was ticked), and neither needs a size check.
         if isinstance(avatar, UploadedFile) and avatar.size > MAX_AVATAR_BYTES:
             raise forms.ValidationError("The image is too large. The limit is 4 MB.")
-        return avatar
+        # A stored avatar or False passes through this check unchanged.
+        return check_image_upload(avatar)

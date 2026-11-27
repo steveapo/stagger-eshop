@@ -1,12 +1,15 @@
 # Stagger
 
 An online shop for mechanical keyboards and parts, built with Django 5.2 for
-ITC4162. The full specification is in [docs/SRS.md](docs/SRS.md).
+ITC4162. Visitors browse and search the catalogue, keep a cart, place orders,
+rate and review products and keep a wishlist. Staff edit the catalogue on the
+site's own management pages, and the administrator has a statistics page. The
+full specification is in [docs/SRS.md](docs/SRS.md).
 
 ## Stack
 
 - Python 3.13, Django 5.2 (LTS)
-- Bootstrap 5 (pinned CDN build with integrity hashes)
+- Bootstrap 5 and Chart.js (pinned CDN builds with integrity hashes)
 - SQLite in development, PostgreSQL on Supabase in production
   (`dj-database-url`, `psycopg`)
 - WhiteNoise for static files, Gunicorn as a local production-style server
@@ -14,41 +17,101 @@ ITC4162. The full specification is in [docs/SRS.md](docs/SRS.md).
 
 Every package and its exact version is listed in `requirements.txt`.
 
-## Project layout
-
-| Path | What it holds |
-|---|---|
-| `stagger/` | Project settings, root URL table, WSGI entry point, Blob storage backend |
-| `accounts/` | Users: registration, login, profile, roles |
-| `catalog/` | Products, categories, brands; browsing, search, filters |
-| `engagement/` | Ratings, reviews, wishlist |
-| `orders/` | Cart, checkout, order history |
-| `backoffice/` | In-site admin pages (under `/manage/`) |
-| `recommender/` | Product suggestions (no pages of its own) |
-| `analytics/` | Administrator statistics (under `/dashboard/admin/`) |
-| `templates/` | Project-wide templates; `base.html` has the blocks `title`, `content`, `scripts` |
-| `static/` | Project-wide CSS, JavaScript and images |
-
 ## Run it locally
+
+From a clean clone:
 
 ```bash
 python3.13 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
+python manage.py migrate
+python manage.py seed_demo
 python manage.py runserver
 ```
 
 Then open http://127.0.0.1:8000/.
 
-`manage.py` reads the `.env` file, so the values in it apply to every
-`manage.py` command. `.env` is git-ignored; `.env.example` is the template.
+- `.env.example` is ready for local work as it is: debug mode on, a SQLite
+  file next to `manage.py`, uploads saved under `media/`.
+- `manage.py` reads the `.env` file, so the values in it apply to every
+  `manage.py` command. `.env` is git-ignored.
+- `migrate` creates the tables. `seed_demo` fills the shop with categories,
+  brands, products and three demo accounts. It can be run again safely: it
+  never makes a second copy of anything.
 
-> **Do not run `migrate` yet against a database you want to keep.**
-> The project will use a custom user model, which is not in the code yet.
-> Django cannot switch user models on a database that already has tables, so
-> wait until that model and its first migration are merged. Until then the
-> site runs without a database (the home page needs none).
+## Demo logins
+
+`seed_demo` creates one account per role:
+
+| Username | Role | What it can open |
+|---|---|---|
+| `user_demo` | `user` | the shop, cart, orders, own dashboard and profile |
+| `staff_demo` | `privileged` | the same, plus the catalogue pages under `/manage/` |
+| `admin_demo` | `admin` | everything, including user roles and `/dashboard/admin/` |
+
+All three share one password: the constant `DEMO_PASSWORD` at the top of
+`catalog/management/commands/seed_demo.py`. The password is set only when an
+account is first created, so running `seed_demo` again does not reset a
+password that was changed later.
+
+## Architecture
+
+The project package `stagger/` holds what belongs to the whole site: the
+settings, the root URL table, the WSGI entry point, the Blob storage class,
+the admin site and the Content-Security-Policy middleware. Each area of the
+shop is one Django app:
+
+| App | What it owns |
+|---|---|
+| `accounts` | The user model with its `role` field (`user`, `privileged`, `admin`); registration, login, profile, password change, the personal dashboard |
+| `catalog` | Categories, brands, products and their images; the home page, product list, search and filters, product page; the `seed_demo` command |
+| `engagement` | Ratings and reviews, the wishlist, and the logs of product views and searches |
+| `orders` | The cart, checkout, orders and order history |
+| `backoffice` | The site's own management pages under `/manage/`: products, categories, brands, user roles |
+| `recommender` | Product suggestions shown on other apps' pages; it has no pages or tables of its own |
+| `analytics` | The administrator's statistics page and its JSON endpoint under `/dashboard/admin/` |
+
+`templates/` holds the templates of every app (`base.html` has the blocks
+`title`, `description`, `styles`, `content` and `scripts`); `static/` holds
+the CSS, JavaScript and images.
+
+### Who may do what
+
+Access follows the `role` field of the account, not Django's `is_staff` and
+`is_superuser` flags. `privileged` and `admin` may add and edit products,
+categories and brands; only `admin` may delete them, manage user accounts
+and see the statistics.
+
+Django's built-in admin at `/admin/` is kept as an extra tool. It asks for
+both `is_staff` and the role `admin` (`stagger/admin.py`). An account made
+with `createsuperuser` has the role `user`, so it cannot enter until an
+administrator gives it the role `admin` on `/manage/users/`. The demo
+accounts do not have `is_staff` and cannot enter either.
+
+## How the recommender ranks products
+
+The code and a worked example are in `recommender/services.py`. In short,
+every product that can be bought gets three numbers:
+
+| Signal | Weight | What it measures |
+|---|---|---|
+| co-view | 3 | how many other shoppers who viewed something you viewed also viewed this product (only for products you have not viewed yet) |
+| affinity | 2 | how well it fits your taste, 0 to 4: one point each for sharing a switch type, a layout or a brand with a product you rated 4 or 5 stars, and one point when its name or brand contains one of your last five searches |
+| popularity | 1 | how many times its page was viewed, by anybody |
+
+The three numbers are on different scales, so each is divided by the highest
+value it has among the candidates, which makes it a number from 0 to 1. Then:
+
+```
+score = 3 * co-view + 2 * affinity + 1 * popularity
+```
+
+The best possible score is 6. Products are shown from the highest score
+down. Inactive products, products out of stock, products you already bought
+and the product you are looking at are never suggested. A visitor who is not
+logged in has no history, so for them the ranking is simply by popularity.
 
 ## Settings
 
@@ -57,13 +120,13 @@ code.
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `SECRET_KEY` | Django signing key | none; required unless `DEBUG=True` |
-| `DEBUG` | `True` turns on debug mode | `False` |
-| `ALLOWED_HOSTS` | Comma-separated host names | empty |
-| `CSRF_TRUSTED_ORIGINS` | Comma-separated origins, with `https://` | empty |
+| `SECRET_KEY` | Django's signing key (sessions, CSRF tokens) | none; required unless `DEBUG=True` |
+| `DEBUG` | `True` turns on debug mode; any other value leaves it off | off |
+| `ALLOWED_HOSTS` | Comma-separated host names the site answers to | empty |
+| `CSRF_TRUSTED_ORIGINS` | Comma-separated origins allowed to post forms, with `https://` | empty |
 | `DATABASE_URL` | Database address | see below |
 | `POSTGRES_URL_NON_POOLING` | Database address set by Supabase; used when `DATABASE_URL` is empty | none |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob token | empty: uploads go to `media/` |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob token for uploaded images | empty: uploads go to `media/` |
 
 The database is found in this order:
 
@@ -87,15 +150,48 @@ connection option, and the database driver refuses to connect when it is given
 an option it does not know, so the settings remove that one parameter. Real
 options such as `sslmode` are kept.
 
-When `DEBUG` is off, the settings also turn on the HTTPS redirect, secure
-cookies and HSTS. `X_FRAME_OPTIONS = "DENY"` and the no-sniff header are
-always on.
+## Security settings
+
+When `DEBUG` is off, the settings turn on the HTTPS redirect, secure cookies
+and HSTS. `X_FRAME_OPTIONS = "DENY"` and the no-sniff header are always on.
+
+Five wrong passwords for one username lock that username's login (site and
+`/admin/`) for 15 minutes; the limits are in `accounts/lockout.py`.
+
+Every page is sent with a Content-Security-Policy header
+(`stagger/middleware.py`). It tells the browser what a page may load:
+
+| Directive | Allowed | Why |
+|---|---|---|
+| `default-src` | this site | the rule for anything not named below, such as `fetch()` calls |
+| `script-src` | this site, `cdn.jsdelivr.net` | our own scripts, Bootstrap and Chart.js; a script written inside a page never runs |
+| `style-src` | this site, `cdn.jsdelivr.net`, one hash | our own CSS and Bootstrap; the hash allows the `<style>` block of `500.html` only |
+| `img-src` | this site, `data:`, `*.public.blob.vercel-storage.com` | our images, the small pictures inside Bootstrap's CSS, uploaded images |
+| `object-src` | nothing | no plugins |
+| `base-uri`, `form-action` | this site | links and forms cannot be pointed somewhere else |
+| `frame-ancestors` | nothing | the pages cannot be shown inside a frame |
+
+Three things to know when changing templates:
+
+- An inline `<script>`, an `onclick="..."` attribute, an inline `<style>` or
+  a `style="..."` attribute is blocked. Put the code in a file under
+  `static/`.
+- A file from a new outside host is blocked until that host is added to the
+  policy.
+- With `DEBUG=True`, Django's own debug pages for 404 and 500 are sent
+  without the header, because they are built from inline styles and scripts.
+  Static files are also sent without it; they are fixed files of our own.
 
 ## Tests
 
 ```bash
 python manage.py test
 ```
+
+At the time of writing this runs 327 tests; 6 of them are marked as expected
+failures. Those are known weaknesses found by the security review, each kept
+as a test with a one-line reason so it cannot be forgotten. The security
+tests are in the files named `test_security*.py`.
 
 Run the tests with the development `.env` (`DEBUG=True`). With `DEBUG` off the
 HTTPS redirect is active and the test client, which uses plain http, would get
@@ -116,12 +212,14 @@ The production host has a read-only disk, so uploads cannot be saved to a
 folder. When `BLOB_READ_WRITE_TOKEN` is set, `STORAGES["default"]` points to
 `stagger.storage.BlobStorage`, which sends each file to Vercel Blob with one
 HTTP `PUT` and stores the public URL it gets back. Without the token Django
-saves files under `media/` as usual.
+saves files under `media/` as usual. Because the files live in the Blob
+store and not on the host, they are still there after a new deployment.
 
 Two limits to keep in mind:
 
-- A request to the host may be at most 4.5 MB, so upload forms must reject
-  larger images.
+- A request to the host may be at most 4.5 MB. The upload forms accept
+  images up to 4 MB, and `BlobStorage` refuses anything larger itself, so
+  code that saves a file without a form cannot go past the limit.
 - The stored value is the full Blob URL, which is longer than Django's default
   of 100 characters for file fields. Image fields need `max_length=255`.
 
@@ -212,7 +310,7 @@ site hosted on Vercel, including somebody else's, would then count as trusted.
 
 A changed variable applies only to new deployments: redeploy after editing one.
 
-### Migrations
+### Migrations and demo data
 
 Migrations are not run on request or during the build. Run them from your own
 machine against the production database. Copy the value of
@@ -223,9 +321,21 @@ Variables) and pass it as `DATABASE_URL`:
 DATABASE_URL="<value of POSTGRES_URL_NON_POOLING>" python manage.py migrate
 ```
 
+```bash
+DATABASE_URL="<value of POSTGRES_URL_NON_POOLING>" python manage.py seed_demo
+```
+
+Run `migrate` after every deployment that adds a migration. `seed_demo` is
+needed once, to fill the shop and create the demo accounts; running it again
+changes nothing that already exists.
+
 Use the non-pooling address, not `POSTGRES_URL`: `migrate` needs one database
 session from start to end, which the pooled address does not give. The address
 contains the database password, so never commit it or paste it anywhere.
+
+The demo accounts on the live site have the password written in the
+repository. Change it there (log in, Profile, change password) if the site
+is to stay public.
 
 ### Checking a new deployment
 
@@ -233,3 +343,9 @@ contains the database password, so never commit it or paste it anywhere.
    applied (static files work).
 2. Run the `migrate` command above: it ends without an error (the database is
    reachable).
+3. Log in as `staff_demo`, add an image to a product on `/manage/`, redeploy
+   and open the product again: the image is still there (uploads are in the
+   Blob store).
+
+The results of these checks are recorded in
+[docs/report-notes.md](docs/report-notes.md).
