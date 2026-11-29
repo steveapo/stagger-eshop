@@ -6,11 +6,13 @@
      3. How the drawings look
      4. What moves in the keyboard
      5. Keycaps and accessories
-     6. Filters (two columns)
-     7. Account points
-     8. Closing call to action
-     9. Page loader
-    10. Small screens and reduced motion */
+     6. Press depth (two columns, slider, side view of a key)
+     7. Release (two bars)
+     8. The numbers
+     9. Questions
+    10. Closing call to action
+    11. Page loader
+    12. Small screens and reduced motion */
 
 /* 1. Colours and shared pieces -------------------------------------------- */
 
@@ -344,7 +346,7 @@
 /* Open: a little past upright, so it leans back and stays there. */
 .pieces li:hover .hinge { --turn: 100deg; }
 
-/* 6. Filters -------------------------------------------------------------- */
+/* 6. Press depth ---------------------------------------------------------- */
 
 /* One column on a phone; two columns side by side from 768px up. */
 .split {
@@ -363,68 +365,213 @@
   margin-bottom: 1.5rem;
 }
 
-.filters {
+/* The slider. It has the attribute "hidden" until motion.js shows it,  */
+/* so no rule here may set "display" on this box.                       */
+.depth-control {
+  margin-top: 2rem;
+}
+
+.depth-control label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.depth-control input {
+  width: 100%;
+  max-width: 22rem;
+  accent-color: var(--accent);  /* the browser draws the slider in blue */
+}
+
+/* The depth in large figures, with one sentence about it underneath.   */
+/* min-height keeps the page still when the sentence changes length.    */
+.depth-readout {
+  max-width: 22rem;
+  min-height: 6rem;
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+}
+
+/* tabular-nums: every digit is equally wide, so the number does not    */
+/* shake from side to side while the slider moves.                      */
+.depth-readout strong {
+  display: block;
+  color: var(--ink);
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* --depth is the depth in millimetres. motion.js writes it here; 1.5 is */
+/* the value shown without JavaScript.                                   */
+.depth-figure {
+  margin: 0;
+  --depth: 1.5;
+}
+
+.depth-art {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  margin: 0 auto;  /* centred in its column */
+}
+
+/* The same thin outline as the other drawings. */
+.depth-art rect,
+.depth-art polygon,
+.depth-art line {
+  fill: var(--bg);
+  stroke: var(--stroke);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.depth-art .body { fill: #f1f1ee; }
+
+/* The key at rest: only a dashed outline. */
+.depth-art .ghost {
+  fill: none;
+  stroke: #c9c9c4;
+  stroke-dasharray: 3 3;
+}
+
+/* The magnet, the sensor and the line that points at the scale. */
+.depth-art .blue {
+  fill: var(--tint);
+  stroke: var(--accent);
+}
+
+.depth-art .pointer {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.depth-art text {
+  font: 9px var(--font-text);
+  fill: var(--muted);
+}
+
+/* In the drawing 16 units are 1 mm, so the key goes down 16 for each mm. */
+.depth-move {
+  transform: translateY(calc(var(--depth) * 16px));
+  transition: transform 0.15s var(--ease);
+}
+
+/* 7. Release -------------------------------------------------------------- */
+
+.band h2:has(+ .band-lead) { margin-bottom: 0.75rem; }
+
+.lift {
+  display: grid;
+  gap: 1.75rem;
+  max-width: 40rem;
+  margin: 2.5rem 0 0;
+}
+
+.lift dt {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.lift dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* The track is the whole travel of a key, 4 mm. The bar inside it is   */
+/* how much of that a finger must lift before the key lets go.          */
+.lift-track {
+  display: block;
+  height: 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.lift-bar {
+  display: block;
+  height: 100%;
+}
+
+.lift-slow {
+  width: 50%;  /* 2.0 of 4.0 mm */
+  background: var(--stroke);
+}
+
+.lift-fast {
+  width: 2.5%;  /* 0.1 of 4.0 mm */
+  background: var(--accent);
+}
+
+/* 8. The numbers ---------------------------------------------------------- */
+
+.box-heading {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.box {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--muted);
+}
+
+.specs {
   margin: 0;
   padding: 0;  /* the rows bring their own space */
 }
 
-/* Each row: the filter name on the left, its options on the right. */
-.filters div {
+/* Each row: the name on the left, its value on the right. */
+.specs div {
   display: grid;
   grid-template-columns: 7rem 1fr;
   gap: 1rem;
-  padding: 1rem 1.25rem;
+  padding: 0.75rem 1.25rem;
 }
 
 /* A thin line between rows, but not above the first one. */
-.filters div + div {
+.specs div + div {
   border-top: 1px solid var(--line);
 }
 
-.filters dt {
+.specs dt {
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 400;
-  line-height: 1.85;  /* lines the small label up with the text beside it */
 }
 
-.filters dd {
+.specs dd {
   margin: 0;
   font-size: 0.9375rem;
 }
 
-/* 7. Account points ------------------------------------------------------- */
+/* 9. Questions ------------------------------------------------------------ */
 
-.points {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* A line above each question and one under the last. */
+.questions {
+  max-width: 44rem;
+  border-bottom: 1px solid var(--line);
 }
 
-/* A short blue line above each point instead of a full card. The line */
-/* is a background 3rem wide and 2px tall, filled with the accent blue. */
-.points li {
-  padding-top: 1.5rem;
-  background: linear-gradient(var(--accent), var(--accent)) left top / 3rem 2px no-repeat;
+.questions details {
+  border-top: 1px solid var(--line);
 }
 
-.points h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1.0625rem;
-  letter-spacing: -0.01em;
+/* The summary is the question itself; a click opens the answer. */
+.questions summary {
+  padding: 1rem 0;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.points p {
-  margin: 0;
+.questions p {
+  max-width: 38rem;
+  margin: 0 0 1.25rem;
   color: var(--muted);
-  font-size: 0.9375rem;
 }
 
-/* 8. Closing call to action ----------------------------------------------- */
+/* 10. Closing call to action ---------------------------------------------- */
 
 .closing {
   padding-bottom: 0;  /* <main> already leaves room above the footer */
@@ -434,13 +581,7 @@
   margin-bottom: 2rem;
 }
 
-.fine-print {
-  margin: 2rem 0 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-/* 9. Page loader ---------------------------------------------------------- */
+/* 11. Page loader --------------------------------------------------------- */
 
 /* loader.js makes the element; without JavaScript it never exists. It   */
 /* covers the whole window, and slides up and away with the class "done". */
@@ -473,7 +614,7 @@
   13% { transform: translateY(7px); }
 }
 
-/* 10. Small screens and reduced motion ------------------------------------ */
+/* 12. Small screens and reduced motion ------------------------------------ */
 
 /* Narrow windows: the text first, the drawing below it. */
 @media (max-width: 767px) {
@@ -514,6 +655,7 @@
   .lift2,
   .steps strong,
   .steps span,
+  .depth-move,
   .loader { transition: none; }
 
   .loader .key { animation: none; }

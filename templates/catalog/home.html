@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
-{# The home page (landing page). Six parts, each making one point:      #}
-{# the keyboard taken apart, single keycaps, accessories, the filters,  #}
-{# account perks, and a closing call to action.                         #}
+{# The home page: a product page for the Field 60 keyboard. Eight      #}
+{# parts: the keyboard taken apart, press depth, release, keycaps,     #}
+{# accessories, the numbers, questions, and a closing call to action.  #}
 
 {% block title %}Field 60, the magnetic gaming keyboard | Stagger{% endblock %}
 
@@ -50,7 +50,80 @@
     </div>
   </section>
 
-  {# 2. Single keycaps. Each empty span is filled with a drawing by      #}
+  {# 2. Press depth: text and a slider on the left, a side view of one  #}
+  {# key on the right. motion.js copies the slider's value into the     #}
+  {# drawing. Without JavaScript the slider stays hidden and the        #}
+  {# drawing shows 1.5 mm, the value named in the text.                 #}
+  <section class="band split" aria-labelledby="depth-heading">
+    <div>
+      <h2 id="depth-heading">You decide where a press begins.</h2>
+      <p class="band-lead">Under each key sits a magnet, and under the magnet a sensor that measures how close it is. So the point where a key counts is not built in. You set it, key by key, from 0.1 to 4.0 mm.</p>
+      <div class="depth-control" data-depth-control hidden>
+        <label for="depth">Try it: how deep should a press go?</label>
+        <input type="range" id="depth" min="0.1" max="4" step="0.1" value="1.5">
+      </div>
+      {# The depth in words. A screen reader hears it from the slider #}
+      {# itself, where motion.js writes it as aria-valuetext.         #}
+      <p class="depth-readout">
+        <strong data-depth-value>1.5 mm</strong>
+        <span data-depth-note>A light press. Quick, with room to rest a finger on the key.</span>
+      </p>
+    </div>
+    <figure class="depth-figure" data-depth-figure>
+      {# One key seen from the side. 16 units of the drawing are 1 mm. #}
+      <svg class="depth-art" viewBox="0 0 230 270" role="img" aria-label="A key from the side. A magnet at the foot of its stem moves down toward a sensor as the key is pressed.">
+        {# The key at rest, as a dashed outline. #}
+        <polygon class="ghost" points="70,56 78,24 142,24 150,56"/>
+        {# The switch body and the sensor board under it. #}
+        <rect class="body" x="56" y="120" width="108" height="120"/>
+        <rect class="body" x="40" y="246" width="140" height="8"/>
+        <rect class="blue" x="100" y="241" width="20" height="5"/>
+        <text x="110" y="267" text-anchor="middle">sensor</text>
+        {# The scale: 0 mm at the top, 4 mm where the key meets the body. #}
+        <line class="rule" x1="196" y1="56" x2="196" y2="120"/>
+        <line class="rule" x1="192" y1="56" x2="200" y2="56"/>
+        <line class="rule" x1="192" y1="72" x2="200" y2="72"/>
+        <line class="rule" x1="192" y1="88" x2="200" y2="88"/>
+        <line class="rule" x1="192" y1="104" x2="200" y2="104"/>
+        <line class="rule" x1="192" y1="120" x2="200" y2="120"/>
+        <text x="206" y="59">0</text>
+        <text x="206" y="123">4 mm</text>
+        {# Everything in this group moves down with the slider. #}
+        <g class="depth-move">
+          <rect class="stem" x="102" y="56" width="16" height="100"/>
+          <rect class="blue" x="100" y="156" width="20" height="10"/>
+          <text x="94" y="165" text-anchor="end">magnet</text>
+          <polygon class="cap" points="70,56 78,24 142,24 150,56"/>
+          <line class="pointer" x1="150" y1="56" x2="196" y2="56"/>
+        </g>
+      </svg>
+    </figure>
+  </section>
+
+  {# 3. Release. Two bars compare how far a finger must lift before a   #}
+  {# key lets go. The bars are decoration; the sentences say the same.  #}
+  <section class="band" aria-labelledby="release-heading">
+    <h2 id="release-heading">Stop means stop.</h2>
+    <p class="band-lead">An ordinary switch lets go at one fixed height, so you lift halfway before your character stops. Field 60 watches the direction of your finger instead. The moment it starts to rise, the key is off.</p>
+    <dl class="lift">
+      <div>
+        <dt>An ordinary switch</dt>
+        <dd>
+          <span class="lift-track" aria-hidden="true"><span class="lift-bar lift-slow"></span></span>
+          Lift 2.0 mm before the key lets go.
+        </dd>
+      </div>
+      <div>
+        <dt>Field 60</dt>
+        <dd>
+          <span class="lift-track" aria-hidden="true"><span class="lift-bar lift-fast"></span></span>
+          Lift 0.1 mm. It works from any depth, even with the key held at the bottom.
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  {# 4. Single keycaps. Each empty span is filled with a drawing by      #}
   {# iso.js; the drawings only decorate, the text beside them says it.   #}
   <section class="band showcase" aria-labelledby="keycaps-heading">
     <h2 id="keycaps-heading">Keycaps for the keys you hold.</h2>
@@ -70,7 +143,7 @@
     </div>
   </section>
 
-  {# 3. Accessories. "wide" gives these larger pictures more room. #}
+  {# 5. Accessories. "wide" gives these larger pictures more room. #}
   <section class="band showcase wide" aria-labelledby="accessories-heading">
     <h2 id="accessories-heading">Around the board.</h2>
     <p class="band-lead">What a player packs with the keyboard.</p>
@@ -86,59 +159,63 @@
     </div>
   </section>
 
-  {# 4. Filters: text on the left, the list of filters on the right. #}
-  <section class="band split" aria-labelledby="filter-heading">
+  {# 6. The numbers: text and what comes in the box on the left, the    #}
+  {# list of measurements on the right.                                 #}
+  <section class="band split" aria-labelledby="specs-heading">
     <div>
-      <h2 id="filter-heading">Find it by how it feels, not by scrolling.</h2>
-      <p class="band-lead">Narrow the catalogue with filters you can combine. The address of the page keeps your choices, so a filtered list can be bookmarked or sent to a friend.</p>
+      <h2 id="specs-heading">The numbers, plainly.</h2>
+      <p class="band-lead">There is nothing to install. You change the settings in a browser and the board keeps them, so it behaves the same on any computer you plug it into.</p>
+      <h3 class="box-heading">In the box</h3>
+      <ul class="box">
+        <li>Field 60, with keycaps and switches fitted</li>
+        <li>Braided USB-C cable, 1.8 m</li>
+        <li>Keycap puller and four spare switches</li>
+      </ul>
     </div>
-    {# A description list: each filter name (dt) with its options (dd). #}
-    <dl class="filters panel">
-      <div>
-        <dt>Layout</dt>
-        <dd>60%, 65%, 75%, tenkeyless, full size</dd>
-      </div>
-      <div>
-        <dt>Switch type</dt>
-        <dd>Linear, tactile, clicky</dd>
-      </div>
-      <div>
-        <dt>Price</dt>
-        <dd>Any range you set</dd>
-      </div>
-      <div>
-        <dt>Also</dt>
-        <dd>Brand, colour, in stock only, minimum rating</dd>
-      </div>
+    {# A description list: each name (dt) with its value (dd). #}
+    <dl class="specs panel">
+      <div><dt>Layout</dt><dd>60%, 61 keys, split space bar</dd></div>
+      <div><dt>Switches</dt><dd>Magnetic, linear, 40 g to press</dd></div>
+      <div><dt>Press depth</dt><dd>0.1 to 4.0 mm, set for each key</dd></div>
+      <div><dt>Release</dt><dd>After 0.1 mm of lift</dd></div>
+      <div><dt>Speed</dt><dd>8,000 readings a second</dd></div>
+      <div><dt>Case</dt><dd>Aluminium, 14 mm at the front, 5 degree slope</dd></div>
+      <div><dt>Keycaps</dt><dd>Double-shot PBT</dd></div>
+      <div><dt>Cable</dt><dd>USB-C, detachable</dd></div>
+      <div><dt>Works with</dt><dd>Windows, macOS, Linux</dd></div>
+      <div><dt>Weight</dt><dd>820 g</dd></div>
     </dl>
   </section>
 
-  {# 5. What an account adds. #}
-  <section class="band" aria-labelledby="account-heading">
-    <h2 id="account-heading">A shop that remembers what you like.</h2>
-    <ul class="points">
-      <li>
-        <h3>Honest ratings</h3>
-        <p>Rate what you bought from one to five stars and add a short review. Every product shows its average.</p>
-      </li>
-      <li>
-        <h3>Suggestions that fit</h3>
-        <p>Recommendations follow what you viewed, searched for and rated, so the next part is easier to find.</p>
-      </li>
-      <li>
-        <h3>Everything in one place</h3>
-        <p>Your cart, wishlist and past orders wait on your dashboard, exactly as you left them.</p>
-      </li>
-    </ul>
+  {# 7. Questions. <details> opens and closes by itself: no script. #}
+  <section class="band" aria-labelledby="questions-heading">
+    <h2 id="questions-heading">Before you ask.</h2>
+    <div class="questions">
+      <details>
+        <summary>Is the fast release allowed in tournaments?</summary>
+        <p>Yes. It only changes when your own press starts and ends. Field 60 never presses or lets go of a key for you, which is the kind of help some games ban.</p>
+      </details>
+      <details>
+        <summary>I have never used a 60% board. What do I lose?</summary>
+        <p>The arrows, the function row and the number pad as separate keys. They are still there: hold Fn and they sit under your right hand. What you gain is room for the mouse.</p>
+      </details>
+      <details>
+        <summary>Can I change the switches myself?</summary>
+        <p>Yes, by hand. A switch pulls straight out and the next one pushes in, with no soldering. Four spares come in the box.</p>
+      </details>
+      <details>
+        <summary>Will the switches wear out?</summary>
+        <p>Not the way ordinary ones do. Nothing inside touches to make contact, so there is no metal to tire or to bounce. Only the spring moves.</p>
+      </details>
+    </div>
   </section>
 
-  {# 6. Closing call to action; the same main action as the hero. #}
+  {# 8. Closing call to action; the same main action as the hero. #}
   <section class="band closing" aria-labelledby="closing-heading">
     <h2 id="closing-heading">Start with the board. The rest follows.</h2>
     <div class="actions">
       <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
     </div>
-    <p class="fine-print">Stagger is a university project. Checkout is simulated and no payment details are collected.</p>
   </section>
 {% endblock %}
 
