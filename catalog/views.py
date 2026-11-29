@@ -6,6 +6,7 @@ from django.views.generic import DetailView, ListView, TemplateView
 
 from engagement.models import Rating, WishlistItem
 from engagement.services import record_search, record_view
+from recommender.services import recommend
 
 from .filters import apply_filters
 from .models import Brand, Category, Product
@@ -122,4 +123,6 @@ class ProductDetailView(DetailView):
             context["in_wishlist"] = WishlistItem.objects.filter(
                 user=user, product=self.object
             ).exists()
+        # "Builders also viewed": suggestions, without this product itself.
+        context["recommended"] = recommend(user, exclude_product=self.object)
         return context
