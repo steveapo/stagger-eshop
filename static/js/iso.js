@@ -1,0 +1,396 @@
+// iso.js: draws the isometric pictures as SVG, from simple boxes.
+// It only builds the drawing. Colours live in the stylesheet, and
+// movement lives in motion.js.
+(function () {
+  'use strict';
+
+  var U = 30;       // pixels for one key width
+  var COS = 0.866;  // cos 30 degrees
+  var SIN = 0.5;    // sin 30 degrees
+  var DEPTH = 5;    // the keyboard is five rows deep
+  var TILT = 0;     // slope of the keyboard; 0 means "draw flat"
+
+  // Turn a point in space (x to the right, y towards us, z up) into a
+  // point on the flat screen. This one formula makes the isometric look.
+  // With a TILT, a point is raised more the further it is from the front
+  // edge, which turns a flat slab into a wedge.
+  function xy(x, y, z) {
+    return [(x - y) * COS * U, ((x + y) * SIN - z - (DEPTH - y) * TILT) * U];
+  }
+
+  // The same point as text, ready for an SVG "points" attribute.
+  function p(x, y, z) {
+    var a = xy(x, y, z);
+    return a[0].toFixed(1) + ',' + a[1].toFixed(1);
+  }
+
+  function poly(cls, points) {
+    return '<polygon class="' + cls + '" points="' + points.join(' ') + '"/>';
+  }
+
+  function group(cls, inner, attrs) {
+    return '<g class="' + cls + '"' + (attrs || '') + '>' + inner + '</g>';
+  }
+
+  // A box drawn as the three faces we can see: left, right and top.
+  // "inset" makes the top smaller than the base, which gives a keycap
+  // its sloped sides.
+  function block(x, y, z, w, d, h, inset) {
+    var i = inset || 0;
+    var t = z + h;
+    var x2 = x + w;
+    var y2 = y + d;
+    return poly('face left', [p(x, y2, z), p(x2, y2, z), p(x2 - i, y2 - i, t), p(x + i, y2 - i, t)]) +
+      poly('face right', [p(x2, y, z), p(x2, y2, z), p(x2 - i, y2 - i, t), p(x2 - i, y + i, t)]) +
+      poly('face top', [p(x + i, y + i, t), p(x2 - i, y + i, t), p(x2 - i, y2 - i, t), p(x + i, y2 - i, t)]);
+  }
+
+  // A flat four-sided mark lying at height z, such as a hole or a sensor.
+  function flat(cls, x, y, z, w, d) {
+    return poly(cls, [p(x, y, z), p(x + w, y, z), p(x + w, y + d, z), p(x, y + d, z)]);
+  }
+
+  // A letter lying flat on top of a key. The matrix tilts the text so
+  // it follows the top face.
+  function legend(cx, cy, z, text) {
+    var c = xy(cx, cy, z);
+    var cls = text.length > 1 ? 'legend small' : 'legend';
+    return '<text class="' + cls + '" text-anchor="middle" dy="0.35em" transform="matrix(0.866 0.5 -0.866 0.5 ' +
+      c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')">' + text.replace('<', '&lt;') + '</text>';
+  }
+
+  // ---- The keyboard: "Field 60" --------------------------------------
+
+  // Each key: [label, code of the real key, width]. The code is what the
+  // browser reports in a keydown event, so typing can press the drawing.
+  // The widths are those of a real 60% keyboard: every row is 15 wide.
+  function letters(text) {
+    return text.split('').map(function (ch) { return [ch, 'Key' + ch, 1]; });
+  }
+  var ROWS = [
+    [['esc', 'Escape', 1]]
+      .concat('1234567890'.split('').map(function (ch) { return [ch, 'Digit' + ch, 1]; }))
+      .concat([['-', 'Minus', 1], ['=', 'Equal', 1], ['back', 'Backspace', 2]]),
+    [['tab', 'Tab', 1.5]].concat(letters('QWERTYUIOP'))
+      .concat([['[', 'BracketLeft', 1], [']', 'BracketRight', 1], ['\\', 'Backslash', 1.5]]),
+    [['caps', 'CapsLock', 1.75]].concat(letters('ASDFGHJKL'))
+      .concat([[';', 'Semicolon', 1], ['\'', 'Quote', 1], ['enter', 'Enter', 2.25]]),
+    [['shift', 'ShiftLeft', 2.25]].concat(letters('ZXCVBNM'))
+      .concat([[',', 'Comma', 1], ['.', 'Period', 1], ['/', 'Slash', 1], ['shift', 'ShiftRight', 2.75]]),
+    // The space bar is split in three: two space keys, one for each
+    // thumb, and an extra key between them.
+    [['ctrl', 'ControlLeft', 1.25], ['win', 'MetaLeft', 1.25], ['alt', 'AltLeft', 1.25],
+      ['', 'Space', 2.25], ['fn', 'FnMiddle', 1.25], ['', 'Space', 2.75],
+      ['alt', 'AltRight', 1.25], ['fn', 'Fn', 1.25], ['menu', 'ContextMenu', 1.25], ['ctrl', 'ControlRight', 1.25]]
+  ];
+  var WIDE = 15;      // width of the key field
+  var RIM = 0.3;      // the case is this much larger on every side
+  var FRONT = 0.42;   // height of the case at its front edge
+  var SLOPE = 0.09;   // how much the top rises for each row (about 5 degrees)
+  var ACCENT = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1 }; // the movement keys are blue
+
+  // The colour of the light under a key, as a hue on the colour wheel.
+  // It changes from left to right: cyan, then blue, then violet.
+  function hueAt(cx) {
+    return Math.round(195 + cx / WIDE * 95);
+  }
+
+  // Call fn once for every key, with its row and its left edge.
+  function eachKey(fn) {
+    return ROWS.map(function (keys, r) {
+      var x = 0;
+      return keys.map(function (key) {
+        var out = fn(key, r, x, x + key[2] / 2);
+        x += key[2];
+        return out;
+      }).join('');
+    }).join('');
+  }
+
+  // The case is a wedge: flat underneath, sloped on top. The points on
+  // the ground are made with the tilt switched off.
+  function caseBody() {
+    var a = -RIM;
+    var b = WIDE + RIM;
+    var c = DEPTH + RIM;
+    TILT = 0;
+    var g = [p(a, c, 0), p(b, c, 0), p(b, a, 0)]; // three ground corners
+    // The shadow on the desk, a little to the right of the case.
+    var shadow = poly('shadow', [p(a + 0.5, c + 0.5, 0), p(b + 0.9, c + 0.5, 0), p(b + 0.9, a + 0.5, 0), p(b, a, 0), p(b, c, 0), p(a, c, 0)]);
+    TILT = SLOPE;
+    return shadow + group('case',
+      poly('face left', [g[0], g[1], p(b, c, FRONT), p(a, c, FRONT)]) +
+      poly('face right', [g[2], g[1], p(b, c, FRONT), p(b, a, FRONT)]) +
+      poly('face top', [p(a, a, FRONT), p(b, a, FRONT), p(b, c, FRONT), p(a, c, FRONT)]) +
+      // The tray inside, where the other layers sit.
+      flat('recess', 0, 0, FRONT, WIDE, DEPTH));
+  }
+
+  // Labels beside the drawing. Each one moves with the layer it names.
+  function notes() {
+    var list = [
+      ['lift-cap', 0.95, 'Keycaps, double-shot PBT'],
+      ['lift-switch', 0.68, 'Magnetic switches'],
+      ['lift-plate', 0.53, 'Plate, on soft mounts'],
+      ['lift-board', 0.46, 'Sensor board, with the LEDs'],
+      ['', 0.2, 'Case, aluminium']
+    ];
+    var endX = xy(WIDE + RIM, -RIM, 0)[0] + 14; // just right of the widest point
+    return list.map(function (note) {
+      var from = xy(WIDE - 0.1, 4.5, note[1]);
+      return group('note ' + note[0],
+        '<line x1="' + from[0].toFixed(1) + '" y1="' + from[1].toFixed(1) + '" x2="' + endX.toFixed(1) + '" y2="' + from[1].toFixed(1) + '"/>' +
+        '<circle cx="' + from[0].toFixed(1) + '" cy="' + from[1].toFixed(1) + '" r="1.8"/>' +
+        '<text x="' + (endX + 6).toFixed(1) + '" y="' + from[1].toFixed(1) + '" dy="0.35em">' + note[2] + '</text>');
+    }).join('');
+  }
+
+  // The keyboard is drawn layer by layer, from the desk upwards. Inside
+  // a layer the far rows come first, so nearer things cover them.
+  function keyboard(el) {
+    var body = caseBody(); // also switches the tilt on for what follows
+
+    // The sensor board: a thin sheet. Under each key it carries one
+    // magnetic sensor and, just behind it, one LED.
+    var board = group('board lift-board',
+      block(0, 0, FRONT + 0.01, WIDE, DEPTH, 0.04) +
+      eachKey(function (key, r, x, cx) {
+        return flat('sensor', cx - 0.13, r + 0.42, FRONT + 0.05, 0.26, 0.26) +
+          group('led', flat('', cx - 0.09, r + 0.14, FRONT + 0.05, 0.18, 0.18), ' data-hue="' + hueAt(cx) + '"');
+      }));
+
+    // The plate: a sheet with one square hole for each switch.
+    var plate = group('plate lift-plate',
+      block(0, 0, FRONT + 0.08, WIDE, DEPTH, 0.05) +
+      eachKey(function (key, r, x, cx) { return flat('hole', cx - 0.3, r + 0.2, FRONT + 0.13, 0.6, 0.6); }));
+
+    // The switches: lower housing, upper housing, and the blue stem
+    // that holds the magnet.
+    var z = FRONT + 0.13;
+    var switches = group('switches lift-switch', eachKey(function (key, r, x, cx) {
+      return block(cx - 0.31, r + 0.19, z, 0.62, 0.62, 0.18) +
+        block(cx - 0.26, r + 0.24, z + 0.18, 0.52, 0.52, 0.13, 0.04) +
+        group('accent', block(cx - 0.09, r + 0.41, z + 0.31, 0.18, 0.18, 0.1));
+    }));
+
+    // The keycaps. Each one is its own group, so it can be pressed.
+    var zc = FRONT + 0.3;
+    var caps = group('caps lift-cap', eachKey(function (key, r, x, cx) {
+      var w = key[2];
+      return group('key' + (ACCENT[key[1]] ? ' accent' : ''), group('press',
+        block(x + 0.04, r + 0.04, zc, w - 0.08, 0.92, 0.4, 0.11) +
+        // The shallow dish your finger rests in.
+        flat('dish', x + 0.22, r + 0.2, zc + 0.4, w - 0.44, 0.56) +
+        legend(cx, r + 0.48, zc + 0.4, key[0])),
+        ' data-code="' + key[1] + '" data-x="' + cx + '" data-y="' + r + '"');
+    }));
+
+    var labels = group('notes', notes());
+    TILT = 0; // back to flat for every other drawing
+
+    return '<svg class="iso" viewBox="' + (el.getAttribute('data-view') || '-160 -215 800 560') + '" role="img"' +
+      ' aria-label="Field 60, a compact gaming keyboard with a sloped case. Its keys go down when you type.">' +
+      // Thin slanted lines, used to fill the shadow.
+      '<defs><pattern id="iso-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">' +
+      '<line class="hatch-line" x1="0" y1="0" x2="0" y2="5"/></pattern></defs>' +
+      body + board + plate + switches + caps + labels + '</svg>';
+  }
+
+  // ---- Single keycaps -------------------------------------------------
+
+  var EDGE = 0.14; // how far the top of a cap sits inside its base
+
+  // The top of a real keycap is not flat: it is scooped from left to
+  // right, so it is lowest in the middle. This gives the height of the
+  // top at x, for a cap of height h whose dish is "dip" deep.
+  function dishAt(x, h, dip) {
+    var k = (x - 0.5) / (0.5 - EDGE); // -1 at the left edge, 0 in the middle, 1 at the right
+    return h - dip * (1 - k * k);
+  }
+
+  // One keycap, one key wide, with sloped sides. "top" is a function
+  // that gives the height of the top at x, so the top can have any
+  // shape from left to right. A curve is drawn as 32 short straight
+  // pieces.
+  function shaped(top) {
+    var a = EDGE;
+    var b = 1 - EDGE;
+    var back = [];
+    var front = [];
+    for (var n = 0; n <= 32; n++) {
+      var x = a + (b - a) * n / 32;
+      back.push(p(x, a, top(x)));
+      front.push(p(x, b, top(x)));
+    }
+    front.reverse(); // now it runs from right to left, to close the outline
+    return poly('face left', [p(0, 1, 0), p(1, 1, 0)].concat(front)) +
+      poly('face right', [p(1, 0, 0), p(1, 1, 0), p(b, b, top(b)), p(b, a, top(b))]) +
+      poly('face top', back.concat(front));
+  }
+
+  // The usual keycap: a top of height h with a scoop "dip" deep.
+  function cap(h, dip) {
+    return shaped(function (x) { return dishAt(x, h, dip); });
+  }
+
+  // A circle lying flat at height z, drawn as twelve points.
+  function ring(cls, cx, cy, z, r) {
+    var points = [];
+    for (var n = 0; n < 12; n++) {
+      var t = n / 12 * 2 * Math.PI;
+      points.push(p(cx + r * Math.cos(t), cy + r * Math.sin(t), z));
+    }
+    return poly(cls, points);
+  }
+
+  var REAL = {
+    // Grip: small raised dots on the top, which hold the fingertip.
+    grip: function () {
+      var dots = '';
+      for (var row = 0; row < 5; row++) {
+        for (var col = 0; col < 5; col++) {
+          var x = 0.26 + col * 0.12;
+          dots += ring('dot', x, 0.26 + row * 0.12, dishAt(x, 0.5, 0.07), 0.028);
+        }
+      }
+      return group('accent lift1', cap(0.5, 0.07) + dots);
+    },
+    // Bar: a small raised line near the front edge, like the one on F
+    // and J. A finger finds the key again without a look at the board.
+    bar: function () {
+      return group('lift1', cap(0.5, 0.07) +
+        group('accent', block(0.36, 0.7, dishAt(0.5, 0.5, 0.07), 0.28, 0.05, 0.03)));
+    },
+    // Step: only part of the top is high. A finger that slides off the
+    // next key lands on the low part and presses nothing.
+    // It is one piece: the top is 0.5 high on the left and 0.3 high on
+    // the right. Between them the edge is a rounded corner: a quarter of
+    // a circle with radius 0.2 and its centre at x = 0.5, height 0.3.
+    step: function () {
+      function top(x) {
+        var far = Math.min(0.2, Math.max(0, x - 0.5)); // how far x is past the centre
+        // Pythagoras gives the height on the circle. Math.max keeps the
+        // number under the root from going a hair below zero by rounding.
+        return 0.3 + Math.sqrt(Math.max(0, 0.04 - far * far));
+      }
+      return group('lift1', shaped(top) + legend(0.32, 0.5, 0.5, 'caps'));
+    },
+    // Arc: for the thumb. A dish with a minus sign is the opposite of a
+    // dish: the top is highest in the middle, a low round hill.
+    arc: function () {
+      return group('lift1', cap(0.4, -0.1));
+    },
+    // Reach: a taller cap, so the little finger meets it sooner.
+    reach: function () {
+      return group('lift1', cap(0.74, 0.07) + legend(0.5, 0.5, 0.67, 'shift'));
+    },
+    // Shell: made in two shots of plastic. The clear outer shell lets
+    // you see the blue core inside it.
+    shell: function () {
+      return group('accent', block(0.2, 0.2, 0, 0.6, 0.6, 0.34, 0.06)) +
+        group('clear lift2', cap(0.5, 0.06) + legend(0.5, 0.5, 0.44, 'W'));
+    },
+    // Front: the top is blank and the letter is printed on the front
+    // wall, where no finger rubs it. This matrix stands the text upright
+    // on that wall instead of laying it flat.
+    front: function () {
+      var c = xy(0.5, 0.93, 0.25);
+      return group('lift1', cap(0.5, 0.07) +
+        group('accent', '<text class="legend" text-anchor="middle" dy="0.35em" transform="matrix(0.866 0.5 0 1 ' +
+          c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')">E</text>'));
+    }
+  };
+
+  // ---- Accessories --------------------------------------------------
+  // Each one fits on a floor of 3 by 2 keys, so they share one view.
+
+  // A ring that stands upright and faces us on the left: an outer
+  // circle with a round hole. One path holds both circles, and the
+  // rule "evenodd" leaves the inner one empty, so you see through it.
+  function loop(cls, cx, y, cz, outer, inner) {
+    function circle(r) {
+      var points = [];
+      for (var n = 0; n < 24; n++) {
+        var t = n / 24 * 2 * Math.PI;
+        points.push(p(cx + r * Math.cos(t), y, cz + r * Math.sin(t)));
+      }
+      return 'M' + points.join(' L') + ' Z';
+    }
+    return '<path class="' + cls + '" fill-rule="evenodd" d="' + circle(outer) + ' ' + circle(inner) + '"/>';
+  }
+
+  var EXTRAS = {
+    // Wrist rest: a soft pad on a thin blue base.
+    rest: function () {
+      return group('accent', block(0, 0.6, 0, 3, 0.8, 0.05)) +
+        group('lift1', block(0.03, 0.63, 0.05, 2.94, 0.74, 0.2, 0.1));
+    },
+    // One magnetic switch, drawn large: lower housing, upper housing,
+    // and the blue stem in the shape of a cross that holds the keycap.
+    // The cross is three boxes, far one first, so they cover correctly.
+    magswitch: function () {
+      return block(0.8, 0.3, 0, 1.4, 1.4, 0.5) +
+        group('lift1', block(0.9, 0.4, 0.5, 1.2, 1.2, 0.4, 0.12)) +
+        group('accent lift2', block(1.4, 0.7, 0.9, 0.2, 0.2, 0.35) +
+          block(1.2, 0.9, 0.9, 0.6, 0.2, 0.35) + block(1.4, 1.1, 0.9, 0.2, 0.2, 0.35));
+    },
+    // Keycap puller: two legs go down beside a keycap, a bar joins
+    // them, and a ring on the bar takes one finger. The outer group moves the
+    // picture to the middle of the floor; the lift goes on an inner
+    // group, because CSS would replace a transform written on the same
+    // element. lift1 and lift2 are the parts that rise on hover.
+    puller: function () {
+      var middle = xy(1, 0.5, 0);
+      return group('', block(0.2, 0.2, 0, 0.6, 0.6, 0.3) + // the switch that stays behind
+        group('lift2',
+          block(-0.06, 0.45, 0.05, 0.05, 0.1, 1.25) + // the far leg
+          cap(0.5, 0.07) +
+          block(1.01, 0.45, 0.05, 0.05, 0.1, 1.25) + // the near leg
+          block(-0.06, 0.4, 1.3, 1.12, 0.2, 0.12) +
+          // The finger ring: drawn twice, a little apart, so it has
+          // thickness. The far one is drawn first.
+          group('accent', loop('face right', 0.5, 0.44, 1.7, 0.3, 0.2) +
+            loop('face left', 0.5, 0.56, 1.7, 0.3, 0.2))),
+        ' transform="translate(' + middle[0].toFixed(1) + ' ' + middle[1].toFixed(1) + ')"');
+    },
+    // Travel case: a box, a lid and a blue latch. The lid has the class
+    // "hinge": the stylesheet swings it open around its back edge.
+    travelcase: function () {
+      return block(0, 0.3, 0, 3, 1.3, 0.35) +
+        flat('recess', 0.12, 0.42, 0.35, 2.76, 1.06) + // the inside, seen when the lid is up
+        group('hinge', block(0, 0.3, 0.35, 3, 1.3, 0.18, 0.05) +
+          group('accent', block(1.35, 1.6, 0.27, 0.3, 0.03, 0.14)));
+    },
+    // Desk mat: a thin sheet with a sewn edge, and a board lying on it.
+    mat: function () {
+      return block(0, 0, 0, 3, 2, 0.03) + flat('hole', 0.08, 0.08, 0.031, 2.84, 1.84) +
+        group('accent', block(2.55, 1.72, 0.03, 0.28, 0.14, 0.01)) +
+        group('lift1', block(0.5, 0.6, 0.03, 2, 0.7, 0.12, 0.03));
+    }
+  };
+
+  // Put a drawing into every element that asks for one with data-iso.
+  function mount() {
+    var list = document.querySelectorAll('[data-iso]');
+    Array.prototype.forEach.call(list, function (el) {
+      var name = el.getAttribute('data-iso');
+      if (name === 'keyboard') {
+        el.innerHTML = keyboard(el);
+        // Give each LED its colour. The site's security policy refuses a
+        // style="" attribute written in HTML, but allows a script to set
+        // the same value this way.
+        Array.prototype.forEach.call(el.querySelectorAll('.led'), function (led) {
+          led.style.setProperty('--hue', led.getAttribute('data-hue'));
+        });
+      } else if (REAL[name]) {
+        // A keycap is small, so the view is close.
+        el.innerHTML = '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' + REAL[name]() + '</svg>';
+      } else if (EXTRAS[name]) {
+        el.innerHTML = '<svg class="iso" viewBox="-58 -50 142 132" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
+      }
+    });
+  }
+
+  // The few things the other scripts need.
+  window.Iso = { block: block, legend: legend, group: group, mount: mount };
+}());
