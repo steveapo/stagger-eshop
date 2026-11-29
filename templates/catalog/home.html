@@ -1,71 +1,89 @@
 {% extends "base.html" %}
 {% load static %}
-{# The home page (landing page). Five parts, each making one point:     #}
-{# hero, facts strip, the four categories, the filters, account perks,  #}
-{# and a closing call to action.                                        #}
+{# The home page (landing page). Six parts, each making one point:      #}
+{# the keyboard taken apart, single keycaps, accessories, the filters,  #}
+{# account perks, and a closing call to action.                         #}
 
-{% block title %}Stagger | Mechanical keyboards, keycaps and switches{% endblock %}
+{% block title %}Field 60, the magnetic gaming keyboard | Stagger{% endblock %}
 
 {% block styles %}
   <link rel="stylesheet" href="{% static 'css/home.css' %}">
 {% endblock %}
 
 {% block content %}
-  {# 1. Hero: what the shop is, and the one main action. #}
-  <section class="hero">
-    <div class="hero-text">
-      <h1>The keyboard you will not want to stop typing on.</h1>
-      <p class="hero-lead">Boards, switches and keycaps, chosen by how they feel.</p>
-      <div class="actions">
-        {# The main action goes to the shop; the quieter one to orders. #}
-        <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
-        <a class="button button-quiet" href="{% url 'order_list' %}">Track my order</a>
+  {# These two run before the page below is read, so the loader covers  #}
+  {# it at once. iso.js draws the pictures; loader.js shows the loader. #}
+  <script src="{% static 'js/iso.js' %}"></script>
+  <script src="{% static 'js/loader.js' %}"></script>
+
+  {# 1. The keyboard. The section is tall, to give room to scroll; the  #}
+  {# stage inside it stays in view while scrolling lifts the layers.    #}
+  <section class="track" data-scroll>
+    <div class="stage">
+      <div class="hero-text">
+        <h1>Field 60<br>lets go the moment you do.</h1>
+        <p class="hero-lead">Every key knows how far down your finger is. You choose how deep a press has to go, and the key is free again the instant you start to lift. Made for hands that live on W, A, S and D.</p>
+        <div class="actions">
+          {# The main action goes to the shop; the quieter one to orders. #}
+          <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+          <a class="button button-quiet" href="{% url 'order_list' %}">Track my order</a>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        {# Without JavaScript this picture stays. With it, iso.js puts   #}
+        {# the live drawing here instead, with its own description.      #}
+        <figure class="hero-figure" data-iso="keyboard">
+          <img src="{% static 'img/keyboard-60.svg' %}" alt="A 60% mechanical keyboard with a split space bar, tall keycaps and blue Escape and Enter keys." width="388" height="258">
+        </figure>
+        {# The five layers, from the top down. With JavaScript the names #}
+        {# stand in a row and only the layer being lifted shows its      #}
+        {# sentence. Without it, all five are listed one under the other. #}
+        <ol class="steps">
+          <li><strong>Keycaps</strong> <span>Thick PBT with a shallow dish, so your finger finds the middle without a look.</span></li>
+          <li><strong>Switches</strong> <span>A magnet instead of metal contacts. Nothing to wear out, nothing to bounce.</span></li>
+          <li><strong>Plate</strong> <span>Held on soft mounts, so a hard press lands quietly.</span></li>
+          <li><strong>Sensor board</strong> <span>Reads the depth of every key 8,000 times a second, with one light under each.</span></li>
+          <li><strong>Case</strong> <span>14 mm at the front and a 5 degree slope, so your wrist stays straight.</span></li>
+        </ol>
       </div>
     </div>
-
-    {# The drawing has no visible caption, so its alt text describes it. #}
-    <figure class="hero-figure">
-      <img class="hero-keyboard" src="{% static 'img/keyboard-60.svg' %}" alt="A 60% mechanical keyboard with a split space bar, tall keycaps and blue Escape and Enter keys." width="388" height="258">
-    </figure>
   </section>
 
-  {# 2. Facts strip: the size of the range in four numbers. #}
-  <ul class="facts" aria-label="The range in numbers">
-    <li><strong>5</strong> layouts, from 60% to full size</li>
-    <li><strong>3</strong> switch feels: linear, tactile, clicky</li>
-    <li><strong>4</strong> categories, boards to cables</li>
-    <li><strong>1 to 5</strong> star ratings on every product</li>
-  </ul>
-
-  {# 3. The four top-level categories of the catalogue. #}
-  <section class="band" aria-labelledby="range-heading">
-    <h2 id="range-heading">Everything between the desk and your fingers.</h2>
-    {# Each heading links to its category page. The slugs are the ones    #}
-    {# seed_demo creates from the category names. The drawings only       #}
-    {# decorate the cards, so their alt text is empty and screen readers  #}
-    {# skip them.                                                         #}
-    <ul class="cards">
-      <li class="card-plain panel">
-        <img class="product-picture" src="{% static 'img/keyboard-60.svg' %}" alt="" width="400" height="300">
-        <h3><a href="{% url 'category' 'keyboards' %}">Keyboards</a></h3>
-        <p>Prebuilt boards that work out of the box, and DIY kits for people who would rather build their own.</p>
-      </li>
-      <li class="card-plain panel">
-        <img class="product-picture" src="{% static 'img/switch.svg' %}" alt="" width="400" height="300">
-        <h3><a href="{% url 'category' 'switches' %}">Switches</a></h3>
-        <p>The part under every key. Smooth linear, bumpy tactile or loud clicky: this choice decides how typing feels.</p>
-      </li>
-      <li class="card-plain panel">
-        <img class="product-picture" src="{% static 'img/placeholder-iso.svg' %}" alt="" width="400" height="300">
-        <h3><a href="{% url 'category' 'keycaps' %}">Keycaps</a></h3>
-        <p>Hard-wearing PBT or glossy ABS sets, in colours that change the whole look of a board.</p>
-      </li>
-      <li class="card-plain panel">
-        <img class="product-picture" src="{% static 'img/cable.svg' %}" alt="" width="400" height="300">
-        <h3><a href="{% url 'category' 'accessories' %}">Accessories</a></h3>
-        <p>Cables to finish the desk, and the tools you need to open a board and swap its parts.</p>
-      </li>
+  {# 2. Single keycaps. Each empty span is filled with a drawing by      #}
+  {# iso.js; the drawings only decorate, the text beside them says it.   #}
+  <section class="band showcase" aria-labelledby="keycaps-heading">
+    <h2 id="keycaps-heading">Keycaps for the keys you hold.</h2>
+    <p class="band-lead">Shapes made for the few keys a player never lets go of.</p>
+    <ul class="pieces">
+      <li><span class="piece" data-iso="grip"></span><h3>Grip</h3><p>Raised dots that hold a fingertip on W, A, S and D.</p></li>
+      <li><span class="piece" data-iso="bar"></span><h3>Bar</h3><p>A raised line near the front edge. Your finger finds W again without a look.</p></li>
+      <li><span class="piece" data-iso="step"></span><h3>Step</h3><p>A Caps Lock that is low on the side next to A, so a slip presses nothing.</p></li>
+      <li><span class="piece" data-iso="arc"></span><h3>Arc</h3><p>A rounded top for the space keys, where the thumb lands on its side.</p></li>
+      <li><span class="piece" data-iso="reach"></span><h3>Reach</h3><p>A taller Shift or Ctrl. The little finger stretches less to meet it.</p></li>
+      <li><span class="piece" data-iso="shell"></span><h3>Shell</h3><p>A clear shell moulded over a blue core. The letter cannot wear off.</p></li>
+      <li><span class="piece" data-iso="front"></span><h3>Front</h3><p>A blank top, with the letter on the front wall where no finger rubs it.</p></li>
     </ul>
+    {# The slug is the one seed_demo creates from the category name. #}
+    <div class="actions">
+      <a class="button button-quiet" href="{% url 'category' 'keycaps' %}">Shop keycaps</a>
+    </div>
+  </section>
+
+  {# 3. Accessories. "wide" gives these larger pictures more room. #}
+  <section class="band showcase wide" aria-labelledby="accessories-heading">
+    <h2 id="accessories-heading">Around the board.</h2>
+    <p class="band-lead">What a player packs with the keyboard.</p>
+    <ul class="pieces">
+      <li><span class="piece" data-iso="rest"></span><h3>Wrist rest</h3><p>A soft pad as high as the front of the case, so the wrist stays level.</p></li>
+      <li><span class="piece" data-iso="magswitch"></span><h3>Magnetic switches</h3><p>Spares that pull out by hand, with no soldering.</p></li>
+      <li><span class="piece" data-iso="puller"></span><h3>Keycap puller</h3><p>Lifts a cap straight up, so the stem under it does not bend.</p></li>
+      <li><span class="piece" data-iso="travelcase"></span><h3>Travel case</h3><p>A hard shell cut to the shape of Field 60, for the road to a tournament.</p></li>
+      <li><span class="piece" data-iso="mat"></span><h3>Desk mat</h3><p>Cloth on rubber. The board stays where you put it.</p></li>
+    </ul>
+    <div class="actions">
+      <a class="button button-quiet" href="{% url 'category' 'accessories' %}">Shop accessories</a>
+    </div>
   </section>
 
   {# 4. Filters: text on the left, the list of filters on the right. #}
@@ -120,6 +138,11 @@
     <div class="actions">
       <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
     </div>
-    <p class="note">Stagger is a university project. Checkout is simulated and no payment details are collected.</p>
+    <p class="fine-print">Stagger is a university project. Checkout is simulated and no payment details are collected.</p>
   </section>
+{% endblock %}
+
+{% block scripts %}
+  {# Everything that moves: the scroll, the keys you type, the wave. #}
+  <script src="{% static 'js/motion.js' %}"></script>
 {% endblock %}

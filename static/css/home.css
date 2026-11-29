@@ -1,16 +1,25 @@
 /* Styles for the home page only. Colours and fonts come from site.css.
 
    Contents:
-     1. Shared pieces: bands, action row
-     2. Hero
-     3. Facts strip
-     4. Category cards
-     5. Filters (two columns)
-     6. Account points
-     7. Closing call to action
-     8. Motion */
+     1. Colours of the drawings, shared pieces
+     2. The keyboard scene (scrolling takes the keyboard apart)
+     3. How the drawings look
+     4. What moves in the keyboard
+     5. Keycaps and accessories
+     6. Filters (two columns)
+     7. Account points
+     8. Closing call to action
+     9. Page loader
+    10. Small screens and reduced motion */
 
-/* 1. Shared pieces -------------------------------------------------------- */
+/* 1. Colours and shared pieces -------------------------------------------- */
+
+:root {
+  --stroke: #6b6b75;  /* the lines of the drawings */
+  --tint: #e3eafc;    /* the pale blue of the accent parts */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);  /* fast start, slow soft end */
+  --header: 3.5rem;   /* height of the site header, which stays on top */
+}
 
 /* A band is one section of the page, separated by a thin line on top. */
 .band {
@@ -36,125 +45,306 @@
   gap: 0.75rem;
 }
 
-/* 2. Hero ----------------------------------------------------------------- */
+/* 2. The keyboard scene --------------------------------------------------- */
 
-/* One column on a phone: the text, then the drawing below it. */
-.hero {
+/* The track is three windows tall. That height is the room to scroll.   */
+/* --p is how far the visitor has scrolled through it, from 0 to 1;      */
+/* motion.js writes it.                                                  */
+.track {
+  height: 300vh;
+  --p: 0;
+}
+
+/* The stage sticks just under the header and fills the rest of the      */
+/* window, so it stays in view for the whole length of the track.        */
+.stage {
+  position: sticky;
+  top: var(--header);
+  height: calc(100vh - var(--header));
   display: grid;
-  gap: 3rem;
-  padding: 5rem 0 4.5rem;
+  grid-template-columns: 5fr 7fr;  /* the text, then the wider drawing */
+  align-items: center;
+  gap: 2.5rem;
+  overflow: hidden;
 }
 
-/* From 992px up: text on the left, drawing on the right, centred on each */
-/* other vertically.                                                       */
-@media (min-width: 992px) {
-  .hero {
-    grid-template-columns: 1.1fr 1fr;
-    align-items: center;
-    gap: 2rem;
-  }
-}
-
-/* The picture: a line drawing of a keyboard, as wide as its column. */
-.hero-figure {
-  width: 100%;
-  max-width: 38rem;
-  margin: 0 auto;
-}
-
-.hero-keyboard {
-  display: block;
-  width: 100%;
-  height: auto;  /* keeps the picture's own proportions */
-}
-
-.hero h1 {
-  max-width: 14ch;
+/* The name of the keyboard leads the page, so the heading is large. */
+.stage h1 {
+  max-width: 13ch;     /* short lines: the name, then the sentence in two */
+  text-wrap: balance;  /* the browser makes those two lines about equal */
   margin: 0 0 1.5rem;
-  font-size: clamp(2.5rem, 5.6vw, 4rem);
-  letter-spacing: -0.04em;
-  line-height: 1.02;
+  font-size: clamp(2.5rem, 4.6vw, 3.75rem);
+  letter-spacing: -0.045em;
+  line-height: 1;
 }
 
 .hero-lead {
-  max-width: 36rem;
+  max-width: 30rem;
   margin: 0 0 2rem;
   color: var(--muted);
   font-size: 1.125rem;
 }
 
-/* 3. Facts strip ---------------------------------------------------------- */
-
-/* Four cells in a row; auto-fit drops to fewer columns when space runs out. */
-.facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 1.5rem 2rem;
+.hero-figure {
   margin: 0;
-  padding: 2rem 0;
-  border-top: 1px solid var(--line);
+}
+
+/* max-height leaves room under the drawing for the list of layers. */
+.hero-figure svg,
+.hero-figure img {
+  display: block;
+  width: 100%;
+  height: auto;  /* keeps the picture's own proportions */
+  max-height: calc(100vh - var(--header) - 9rem);
+}
+
+/* The five layers. This is the plain list a visitor without JavaScript  */
+/* sees: no numbers, each name with its sentence.                        */
+.steps {
+  margin: 1rem 0 0;
+  padding: 0;
   list-style: none;
   color: var(--muted);
   font-size: 0.9375rem;
 }
 
-/* The number sits on its own line above its description. */
-.facts strong {
-  display: block;
+.steps strong {
   color: var(--ink);
-  font-size: 1.75rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
 }
 
-/* 4. Category cards ------------------------------------------------------- */
+/* With JavaScript, motion.js writes data-step (0 to 4) on the track:    */
+/* the number of the layer the scroll has reached. The names then stand  */
+/* in one row, and the bottom padding is the room for one sentence.      */
+[data-step] .steps {
+  position: relative;  /* the sentences below are placed inside this box */
+  display: flex;
+  gap: 1.25rem;
+  padding-bottom: 3.5rem;
+  white-space: nowrap;
+}
 
-.cards {
+/* A waiting name is grey. The see-through line keeps its place, so the  */
+/* row does not jump when the blue line appears.                         */
+[data-step] .steps strong {
+  display: block;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 500;
+  transition: color 0.4s, border-color 0.4s;
+}
+
+/* Every sentence sits in the same place under the row, and is hidden. */
+[data-step] .steps span {
+  position: absolute;
+  top: 2.25rem;
+  left: 0;
+  right: 0;
+  color: var(--ink);
+  white-space: normal;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+/* The layer that matches the scroll: dark name, blue line, sentence shown. */
+[data-step="0"] .steps li:nth-child(1) strong,
+[data-step="1"] .steps li:nth-child(2) strong,
+[data-step="2"] .steps li:nth-child(3) strong,
+[data-step="3"] .steps li:nth-child(4) strong,
+[data-step="4"] .steps li:nth-child(5) strong {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+[data-step="0"] .steps li:nth-child(1) span,
+[data-step="1"] .steps li:nth-child(2) span,
+[data-step="2"] .steps li:nth-child(3) span,
+[data-step="3"] .steps li:nth-child(4) span,
+[data-step="4"] .steps li:nth-child(5) span {
+  opacity: 1;
+}
+
+/* 3. How the drawings look ------------------------------------------------ */
+
+/* Every drawing is made of flat faces with a thin outline. */
+.iso .face {
+  fill: var(--bg);
+  stroke: var(--stroke);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;  /* lines stay thin when the drawing is large */
+}
+
+/* Sides that face right are a tone darker, as if lit from the left. */
+.iso .right { fill: #f1f1ee; }
+.iso .case .right { fill: #e9e9e5; }
+
+/* The inside of a tray: the keyboard case and the travel case. */
+.iso .recess {
+  fill: #f1f1ee;
+  stroke: var(--stroke);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The blue parts. */
+.iso .accent .face {
+  fill: var(--tint);
+  stroke: var(--accent);
+}
+
+/* The letter on a key. */
+.iso .legend {
+  font: 600 8px var(--font-text);
+  fill: var(--stroke);
+  pointer-events: none;  /* a click goes through to the key under it */
+}
+.iso .legend.small { font-size: 4.5px; }
+.iso .accent .legend { fill: var(--accent); }
+
+/* Small flat marks: the dish of a cap, a hole in the plate, a sensor. */
+.iso .dish,
+.iso .hole {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.iso .hole { stroke: var(--stroke); }
+.iso .accent .dish { stroke: #b9c8f3; }
+.iso .sensor { fill: var(--accent); }
+
+/* The shadow is filled with thin slanted lines instead of grey. */
+.iso .shadow { fill: url(#iso-hatch); }
+.iso .hatch-line { stroke: #c9c9c4; stroke-width: 1; }
+
+/* The LED: a small coloured square on the sensor board, one for each    */
+/* key. You see it when the layers are apart. hsl() builds its colour    */
+/* from --hue, which iso.js sets from the place of the key.              */
+.iso .led polygon {
+  fill: hsl(var(--hue) 95% 58%);
+  stroke: hsl(var(--hue) 80% 42%);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Details of the single keycaps: grip dots, and the clear shell whose   */
+/* sides let the core show through.                                      */
+.iso .dot { fill: var(--accent); }
+.iso .clear .left,
+.iso .clear .right { fill-opacity: 0.35; }
+
+/* 4. What moves in the keyboard ------------------------------------------- */
+
+/* Scrolling lifts the layers one after the other, from the top down.    */
+/* clamp() keeps each movement between "not started" (0) and "done" (1). */
+.lift-cap { transform: translateY(calc(clamp(0, var(--p) * 5, 1) * -150px)); }
+.lift-switch { transform: translateY(calc(clamp(0, (var(--p) - 0.2) * 5, 1) * -106px)); }
+.lift-plate { transform: translateY(calc(clamp(0, (var(--p) - 0.4) * 5, 1) * -68px)); }
+.lift-board { transform: translateY(calc(clamp(0, (var(--p) - 0.6) * 5, 1) * -34px)); }
+
+/* The labels appear at the end, when the layers are apart. */
+.notes { opacity: clamp(0, calc((var(--p) - 0.82) * 8), 1); }
+.note line { stroke: var(--accent); stroke-width: 0.7; }
+.note circle { fill: var(--accent); }
+.note text { font-size: 13px; fill: var(--ink); }
+
+/* Hover and press: the cap goes down. */
+.key { cursor: pointer; }
+.key .press { transition: transform 0.16s var(--ease); }
+.key:hover .press { transform: translateY(3px); }
+.key.down .press,
+.key.wave .press { transform: translateY(6px); }
+
+/* 5. Keycaps and accessories ---------------------------------------------- */
+
+/* Here the heading has a line of text under it, so the gap moves down. */
+.showcase h2 { margin-bottom: 0.75rem; }
+.showcase .band-lead { margin-bottom: 2.5rem; }
+.showcase .actions { margin-top: 2.5rem; }
+
+/* As many columns as fit; each one is at least 9rem wide. */
+.pieces {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-
-/* Space between the drawing on a card and the text under it. */
-.card-plain img {
-  margin-bottom: 1.25rem;
+/* A thin line on the left of each item instead of a full card. */
+.pieces li {
+  padding: 0 1.25rem 1rem;
+  border-left: 1px solid var(--line);
 }
 
-.card-plain h3,
-.points h3 {
-  margin: 0 0 0.5rem;
+.pieces h3 {
+  margin: 0.5rem 0 0.25rem;
   font-size: 1.0625rem;
   letter-spacing: -0.01em;
 }
 
-/* The category name is a link, shown in the text colour with an arrow. */
-.card-plain a {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.card-plain a::after {
-  content: " \2192";  /* a right arrow */
-  color: var(--muted);
-}
-
-.card-plain a:hover {
-  text-decoration: underline;
-}
-
-.card-plain p,
-.points p {
+.pieces p {
   margin: 0;
   color: var(--muted);
   font-size: 0.9375rem;
 }
 
-/* 5. Filters -------------------------------------------------------------- */
+.piece {
+  display: block;
+  max-width: 11rem;
+}
+
+/* overflow: a part that lifts may leave the box of its drawing. */
+.piece svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* Accessories are wider than a keycap, so their pictures get more room. */
+.wide .piece { max-width: 14rem; }
+
+/* The pointer over an item pulls its drawing apart a little. */
+.lift1,
+.lift2 { transition: transform 0.6s var(--ease); }
+.pieces li:hover .lift1 { transform: translateY(-5px); }
+.pieces li:hover .lift2 { transform: translateY(-11px); }
+
+/* The lid of the travel case swings open around its back edge.          */
+/* transform-origin is a point on that edge, so the edge stays still.    */
+/* --turn is the angle of the lid: 0 is shut. @property tells the        */
+/* browser it is an angle, so it can change smoothly over time.          */
+@property --turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* The picture is flat, so the browser cannot turn the lid in 3D. The    */
+/* matrix does it instead: it is the isometric formula of iso.js,        */
+/* worked out for a flat lid turned by --turn around its back edge.      */
+/* 26, 15 and 30 are the pixels of that formula (30 for one key, times   */
+/* cos 30 and sin 30 degrees).                                           */
+.hinge {
+  --k: calc(1 - cos(var(--turn)));  /* 0 when shut, grows as it opens */
+  --s: sin(var(--turn));
+  transform-origin: -7.8px -6px;
+  transform: matrix(
+    calc(1 - var(--k) / 2),
+    calc((15 * var(--k) + 30 * var(--s)) / 52),
+    calc(26 * var(--k) / 30),
+    calc(1 - var(--k) / 2 - var(--s)),
+    0, 0);
+  transition: --turn 0.8s var(--ease);
+}
+
+/* Open: a little past upright, so it leans back and stays there. */
+.pieces li:hover .hinge { --turn: 100deg; }
+
+/* 6. Filters -------------------------------------------------------------- */
 
 /* One column on a phone; two columns side by side from 768px up. */
 .split {
@@ -204,7 +394,7 @@
   font-size: 0.9375rem;
 }
 
-/* 6. Account points ------------------------------------------------------- */
+/* 7. Account points ------------------------------------------------------- */
 
 .points {
   display: grid;
@@ -222,7 +412,19 @@
   background: linear-gradient(var(--accent), var(--accent)) left top / 3rem 2px no-repeat;
 }
 
-/* 7. Closing call to action ----------------------------------------------- */
+.points h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+.points p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* 8. Closing call to action ----------------------------------------------- */
 
 .closing {
   padding-bottom: 0;  /* <main> already leaves room above the footer */
@@ -232,33 +434,87 @@
   margin-bottom: 2rem;
 }
 
-.note {
+.fine-print {
   margin: 2rem 0 0;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-/* 8. Motion --------------------------------------------------------------- */
+/* 9. Page loader ---------------------------------------------------------- */
 
-/* The hero rises into place once when the page loads. The rule sits inside */
-/* this media query, so visitors who asked for less motion never get it.    */
-@media (prefers-reduced-motion: no-preference) {
-  .hero-text > *,
-  .hero-keyboard {
-    animation: rise 0.6s ease-out both;
+/* loader.js makes the element; without JavaScript it never exists. It   */
+/* covers the whole window, and slides up and away with the class "done". */
+.loader {
+  position: fixed;
+  inset: 0;      /* all four edges at 0: the whole window */
+  z-index: 999;  /* above the header */
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  transition: transform 0.8s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.loader.done { transform: translateY(-100%); }
+
+.loader svg {
+  width: min(70vw, 26rem);
+  overflow: visible;
+}
+
+/* Each key goes down and comes back. --n is its place in the word; it   */
+/* delays the key, so the word is typed in order.                        */
+.loader .key {
+  animation: loader-press 1.5s cubic-bezier(0.3, 0, 0.2, 1) infinite;
+  animation-delay: calc(var(--n) * 0.11s);
+}
+
+@keyframes loader-press {
+  0%, 26%, 100% { transform: translateY(0); }
+  13% { transform: translateY(7px); }
+}
+
+/* 10. Small screens and reduced motion ------------------------------------ */
+
+/* Narrow windows: the text first, the drawing below it. */
+@media (max-width: 767px) {
+  .stage {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 1.5rem;
+    padding-top: 2rem;
   }
 
-  /* Each part starts a little after the one above it. */
-  .hero-text > :nth-child(2) { animation-delay: 0.08s; }
-  .hero-text > :nth-child(3) { animation-delay: 0.16s; }
+  .stage h1 { margin-bottom: 1rem; }
 
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(0.75rem);
-    }
+  .hero-lead {
+    margin-bottom: 1.25rem;
+    font-size: 1rem;
   }
 
-  /* The keyboard appears just after the text. */
-  .hero-keyboard { animation-delay: 0.24s; }
+  .hero-figure svg { max-height: 34vh; }
+
+  /* Five names must fit in the width of a phone. */
+  [data-step] .steps {
+    gap: 0.9rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* On a phone the header scrolls away (see site.css), so the stage can */
+/* use the whole window.                                               */
+@media (max-width: 575px) {
+  :root { --header: 0rem; }
+}
+
+/* Visitors who asked for less motion get no easing between states. */
+@media (prefers-reduced-motion: reduce) {
+  .key .press,
+  .hinge,
+  .lift1,
+  .lift2,
+  .steps strong,
+  .steps span,
+  .loader { transition: none; }
+
+  .loader .key { animation: none; }
 }
