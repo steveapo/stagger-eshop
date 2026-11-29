@@ -22,10 +22,10 @@
     <div class="stage">
       <div class="hero-text">
         <h1>Field 60<br>lets go the moment you do.</h1>
-        <p class="hero-lead">Every key knows how far down your finger is. You choose how deep a press has to go, and the key is free again the instant you start to lift. Made for hands that live on W, A, S and D.</p>
+        <p class="hero-lead">It knows exactly how far down your finger is. You pick how deep a press has to go. Lift a hair and the key is already off. Built for hands that live on WASD.</p>
         <div class="actions">
           {# The main action goes to the shop; the quieter one to orders. #}
-          <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+          <a class="button button-primary" href="{% url 'product_list' %}">Hit the shop</a>
           <a class="button button-quiet" href="{% url 'order_list' %}">Track my order</a>
         </div>
       </div>
@@ -40,38 +40,33 @@
         {# stand in a row and only the layer being lifted shows its      #}
         {# sentence. Without it, all five are listed one under the other. #}
         <ol class="steps">
-          <li><strong>Keycaps</strong> <span>Thick PBT with a shallow dish, so your finger finds the middle without a look.</span></li>
-          <li><strong>Switches</strong> <span>A magnet instead of metal contacts. Nothing to wear out, nothing to bounce.</span></li>
-          <li><strong>Plate</strong> <span>Held on soft mounts, so a hard press lands quietly.</span></li>
-          <li><strong>Sensor board</strong> <span>Reads the depth of every key 8,000 times a second, with one light under each.</span></li>
-          <li><strong>Case</strong> <span>14 mm at the front and a 5 degree slope, so your wrist stays straight.</span></li>
+          <li><strong>Keycaps</strong> <span>Thick PBT with a slight scoop. Your finger finds the middle without looking.</span></li>
+          <li><strong>Switches</strong> <span>Magnets, not metal contacts. Nothing rubs, nothing wears, nothing double-clicks.</span></li>
+          <li><strong>Plate</strong> <span>Sits on soft mounts, so slamming a key lands as a thud, not a clack.</span></li>
+          <li><strong>Sensor board</strong> <span>Checks every key 8,000 times a second. One light under each, obviously.</span></li>
+          <li><strong>Case</strong> <span>Low at the front with a 5 degree tilt. Your wrists stay straight in hour six.</span></li>
         </ol>
       </div>
     </div>
   </section>
 
-  {# 2. Press depth: text and a slider on the left, a side view of one  #}
-  {# key on the right. motion.js copies the slider's value into the     #}
-  {# drawing. Without JavaScript the slider stays hidden and the        #}
-  {# drawing shows 1.5 mm, the value named in the text.                 #}
+  {# 2. Press depth: text on the left, a side view of one key on the    #}
+  {# right. The key presses by itself, in a loop, with plain CSS (see   #}
+  {# home.css, part 6): three presses, each to a different depth.       #}
   <section class="band split" aria-labelledby="depth-heading">
     <div>
-      <h2 id="depth-heading">You decide where a press begins.</h2>
-      <p class="band-lead">Under each key sits a magnet, and under the magnet a sensor that measures how close it is. So the point where a key counts is not built in. You set it, key by key, from 0.1 to 4.0 mm.</p>
-      <div class="depth-control" data-depth-control hidden>
-        <label for="depth">Try it: how deep should a press go?</label>
-        <input type="range" id="depth" min="0.1" max="4" step="0.1" value="1.5">
-      </div>
-      {# The depth in words. A screen reader hears it from the slider #}
-      {# itself, where motion.js writes it as aria-valuetext.         #}
-      <p class="depth-readout">
-        <strong data-depth-value>1.5 mm</strong>
-        <span data-depth-note>A light press. Quick, with room to rest a finger on the key.</span>
-      </p>
+      <h2 id="depth-heading">Your keys. Your trigger point.</h2>
+      <p class="band-lead">There is a magnet in every key and a sensor under it, so nothing about &ldquo;pressed&rdquo; is fixed. Set each key anywhere from 0.1 to 4.0 mm.</p>
+      {# The same three depths the drawing presses to. #}
+      <dl class="depths">
+        <div><dt>0.5 mm</dt><dd>Hair trigger. For the keys you spam.</dd></div>
+        <div><dt>2.0 mm</dt><dd>The everyday one. Rest your fingers, no misfires.</dd></div>
+        <div><dt>3.5 mm</dt><dd>Deep on purpose. For the ult you can&rsquo;t afford to fat-finger.</dd></div>
+      </dl>
     </div>
-    <figure class="depth-figure" data-depth-figure>
+    <figure class="depth-figure">
       {# One key seen from the side. 16 units of the drawing are 1 mm. #}
-      <svg class="depth-art" viewBox="0 0 230 270" role="img" aria-label="A key from the side. A magnet at the foot of its stem moves down toward a sensor as the key is pressed.">
+      <svg class="depth-art" viewBox="0 0 270 270" role="img" aria-label="A key from the side, pressed three times. Each time it turns on at a different depth: 0.5, 2.0 and 3.5 millimetres. It turns off the moment it starts to rise.">
         {# The key at rest, as a dashed outline. #}
         <polygon class="ghost" points="70,56 78,24 142,24 150,56"/>
         {# The switch body and the sensor board under it. #}
@@ -86,39 +81,65 @@
         <line class="rule" x1="192" y1="88" x2="200" y2="88"/>
         <line class="rule" x1="192" y1="104" x2="200" y2="104"/>
         <line class="rule" x1="192" y1="120" x2="200" y2="120"/>
-        <text x="206" y="59">0</text>
-        <text x="206" y="123">4 mm</text>
-        {# Everything in this group moves down with the slider. #}
+        <text x="196" y="48" text-anchor="middle">0</text>
+        <text x="196" y="134" text-anchor="middle">4 mm</text>
+        {# The set point: the depth where a press counts. It moves to a #}
+        {# new depth before each press.                                 #}
+        <g class="depth-set">
+          <line class="pointer" x1="186" y1="56" x2="208" y2="56"/>
+          <text class="on-text" x="212" y="59">counts here</text>
+        </g>
+        {# The key. Everything in this group goes down and comes back. #}
         <g class="depth-move">
           <rect class="stem" x="102" y="56" width="16" height="100"/>
           <rect class="blue" x="100" y="156" width="20" height="10"/>
           <text x="94" y="165" text-anchor="end">magnet</text>
           <polygon class="cap" points="70,56 78,24 142,24 150,56"/>
-          <line class="pointer" x1="150" y1="56" x2="196" y2="56"/>
+          <line class="rule" x1="150" y1="56" x2="186" y2="56"/>
+          {# Shown only while the key is on: a blue cap with the word. #}
+          <g class="cap-on">
+            <polygon class="blue" points="70,56 78,24 142,24 150,56"/>
+            <text class="on-text" x="110" y="44" text-anchor="middle">ON</text>
+          </g>
         </g>
       </svg>
     </figure>
   </section>
 
-  {# 3. Release. Two bars compare how far a finger must lift before a   #}
-  {# key lets go. The bars are decoration; the sentences say the same.  #}
+  {# 3. Release. The chart follows one press: the curve is the finger   #}
+  {# going down and coming back up, and the two bars under it show how  #}
+  {# long each switch stays on. The text under the chart says the same. #}
   <section class="band" aria-labelledby="release-heading">
     <h2 id="release-heading">Stop means stop.</h2>
-    <p class="band-lead">An ordinary switch lets go at one fixed height, so you lift halfway before your character stops. Field 60 watches the direction of your finger instead. The moment it starts to rise, the key is off.</p>
+    <p class="band-lead">A normal switch only lets go at one fixed height, so your character keeps sliding while your finger is already on its way up. Field 60 watches which way your finger is moving. The second it rises, you&rsquo;re off.</p>
+    <figure class="release-figure">
+      {# Across: time. Down: depth, 35 units for 1 mm (0 at 40, 4 at 180). #}
+      <svg class="release-art" viewBox="0 0 480 250" role="img" aria-label="One key press drawn as a curve. A normal switch stays on until the finger has lifted 2 millimetres. Field 60 turns off after 0.1 millimetres of lift, much sooner.">
+        {# The lag: from where Field 60 lets go to where a normal switch does. #}
+        <rect class="lag" x="246" y="28" width="64" height="210"/>
+        {# The fixed height of a normal switch, 2 mm down. #}
+        <line class="fixed" x1="30" y1="110" x2="450" y2="110"/>
+        <text x="450" y="104" text-anchor="end">fixed point, 2.0 mm</text>
+        {# The finger: down, held at the bottom, up again. #}
+        <path class="finger" d="M30,40 C80,40 110,180 160,180 L230,180 C290,180 330,40 390,40 L450,40"/>
+        <circle class="lift-dot" cx="230" cy="180" r="4"/>
+        <text x="230" y="197" text-anchor="middle">you lift</text>
+        {# How long each switch is on. Both start at the fixed point. #}
+        <text x="30" y="213">Normal</text>
+        <rect class="on-normal" x="95" y="204" width="215" height="10"/>
+        <text x="30" y="237">Field 60</text>
+        <rect class="on-field" x="95" y="228" width="151" height="10"/>
+        <text class="on-text" x="318" y="237">the slide, gone</text>
+      </svg>
+    </figure>
     <dl class="lift">
       <div>
-        <dt>An ordinary switch</dt>
-        <dd>
-          <span class="lift-track" aria-hidden="true"><span class="lift-bar lift-slow"></span></span>
-          Lift 2.0 mm before the key lets go.
-        </dd>
+        <dt>Normal switch</dt>
+        <dd>Lets go after 2.0 mm of lift. That gap is the slide.</dd>
       </div>
       <div>
         <dt>Field 60</dt>
-        <dd>
-          <span class="lift-track" aria-hidden="true"><span class="lift-bar lift-fast"></span></span>
-          Lift 0.1 mm. It works from any depth, even with the key held at the bottom.
-        </dd>
+        <dd>Lets go after 0.1 mm, from any depth. Even bottomed out.</dd>
       </div>
     </dl>
   </section>
@@ -126,16 +147,16 @@
   {# 4. Single keycaps. Each empty span is filled with a drawing by      #}
   {# iso.js; the drawings only decorate, the text beside them says it.   #}
   <section class="band showcase" aria-labelledby="keycaps-heading">
-    <h2 id="keycaps-heading">Keycaps for the keys you hold.</h2>
-    <p class="band-lead">Shapes made for the few keys a player never lets go of.</p>
+    <h2 id="keycaps-heading">Caps for the keys you never let go.</h2>
+    <p class="band-lead">You hold maybe six keys all game. Make those six feel different.</p>
     <ul class="pieces">
-      <li><span class="piece" data-iso="grip"></span><h3>Grip</h3><p>Raised dots that hold a fingertip on W, A, S and D.</p></li>
-      <li><span class="piece" data-iso="bar"></span><h3>Bar</h3><p>A raised line near the front edge. Your finger finds W again without a look.</p></li>
-      <li><span class="piece" data-iso="step"></span><h3>Step</h3><p>A Caps Lock that is low on the side next to A, so a slip presses nothing.</p></li>
-      <li><span class="piece" data-iso="arc"></span><h3>Arc</h3><p>A rounded top for the space keys, where the thumb lands on its side.</p></li>
-      <li><span class="piece" data-iso="reach"></span><h3>Reach</h3><p>A taller Shift or Ctrl. The little finger stretches less to meet it.</p></li>
-      <li><span class="piece" data-iso="shell"></span><h3>Shell</h3><p>A clear shell moulded over a blue core. The letter cannot wear off.</p></li>
-      <li><span class="piece" data-iso="front"></span><h3>Front</h3><p>A blank top, with the letter on the front wall where no finger rubs it.</p></li>
+      <li><span class="piece" data-iso="grip"></span><h3>Grip</h3><p>Raised dots that keep your fingertip planted on WASD.</p></li>
+      <li><span class="piece" data-iso="bar"></span><h3>Bar</h3><p>A ridge near the front edge. Find W again without looking down.</p></li>
+      <li><span class="piece" data-iso="step"></span><h3>Step</h3><p>A Caps Lock cut low next to A. Slip onto it and nothing happens.</p></li>
+      <li><span class="piece" data-iso="arc"></span><h3>Arc</h3><p>A rounded top for the space keys, right where your thumb lands sideways.</p></li>
+      <li><span class="piece" data-iso="reach"></span><h3>Reach</h3><p>A taller Shift or Ctrl, so your pinky stops stretching.</p></li>
+      <li><span class="piece" data-iso="shell"></span><h3>Shell</h3><p>A clear shell over a blue core. The letter is inside, so it can&rsquo;t rub off.</p></li>
+      <li><span class="piece" data-iso="front"></span><h3>Front</h3><p>Blank on top, letter on the front wall. Clean look, zero wear.</p></li>
     </ul>
     {# The slug is the one seed_demo creates from the category name. #}
     <div class="actions">
@@ -145,14 +166,14 @@
 
   {# 5. Accessories. "wide" gives these larger pictures more room. #}
   <section class="band showcase wide" aria-labelledby="accessories-heading">
-    <h2 id="accessories-heading">Around the board.</h2>
-    <p class="band-lead">What a player packs with the keyboard.</p>
+    <h2 id="accessories-heading">The rest of the kit.</h2>
+    <p class="band-lead">What goes in the bag on match day.</p>
     <ul class="pieces">
-      <li><span class="piece" data-iso="rest"></span><h3>Wrist rest</h3><p>A soft pad as high as the front of the case, so the wrist stays level.</p></li>
-      <li><span class="piece" data-iso="magswitch"></span><h3>Magnetic switches</h3><p>Spares that pull out by hand, with no soldering.</p></li>
-      <li><span class="piece" data-iso="puller"></span><h3>Keycap puller</h3><p>Lifts a cap straight up, so the stem under it does not bend.</p></li>
-      <li><span class="piece" data-iso="travelcase"></span><h3>Travel case</h3><p>A hard shell cut to the shape of Field 60, for the road to a tournament.</p></li>
-      <li><span class="piece" data-iso="mat"></span><h3>Desk mat</h3><p>Cloth on rubber. The board stays where you put it.</p></li>
+      <li><span class="piece" data-iso="rest"></span><h3>Wrist rest</h3><p>A soft pad, level with the front of the case. Wrists flat, no ache.</p></li>
+      <li><span class="piece" data-iso="magswitch"></span><h3>Magnetic switches</h3><p>Spares you pull out by hand. No soldering, no tools.</p></li>
+      <li><span class="piece" data-iso="puller"></span><h3>Keycap puller</h3><p>Lifts a cap straight up, so you don&rsquo;t bend the stem under it.</p></li>
+      <li><span class="piece" data-iso="travelcase"></span><h3>Travel case</h3><p>A hard shell cut to the shape of Field 60. Throw it in a backpack.</p></li>
+      <li><span class="piece" data-iso="mat"></span><h3>Desk mat</h3><p>Cloth on rubber. The board stays put when the round gets sweaty.</p></li>
     </ul>
     <div class="actions">
       <a class="button button-quiet" href="{% url 'category' 'accessories' %}">Shop accessories</a>
@@ -163,11 +184,11 @@
   {# list of measurements on the right.                                 #}
   <section class="band split" aria-labelledby="specs-heading">
     <div>
-      <h2 id="specs-heading">The numbers, plainly.</h2>
-      <p class="band-lead">There is nothing to install. You change the settings in a browser and the board keeps them, so it behaves the same on any computer you plug it into.</p>
-      <h3 class="box-heading">In the box</h3>
+      <h2 id="specs-heading">The numbers. No fluff.</h2>
+      <p class="band-lead">Nothing to install. Change your settings in a browser and the board remembers them, so it plays the same on any PC you plug it into.</p>
+      <h3 class="box-heading">What&rsquo;s in the box</h3>
       <ul class="box">
-        <li>Field 60, with keycaps and switches fitted</li>
+        <li>Field 60, caps and switches already on</li>
         <li>Braided USB-C cable, 1.8 m</li>
         <li>Keycap puller and four spare switches</li>
       </ul>
@@ -178,8 +199,8 @@
       <div><dt>Switches</dt><dd>Magnetic, linear, 40 g to press</dd></div>
       <div><dt>Press depth</dt><dd>0.1 to 4.0 mm, set for each key</dd></div>
       <div><dt>Release</dt><dd>After 0.1 mm of lift</dd></div>
-      <div><dt>Speed</dt><dd>8,000 readings a second</dd></div>
-      <div><dt>Case</dt><dd>Aluminium, 14 mm at the front, 5 degree slope</dd></div>
+      <div><dt>Speed</dt><dd>Every key read 8,000 times a second</dd></div>
+      <div><dt>Case</dt><dd>Aluminium, 14 mm at the front, 5 degree tilt</dd></div>
       <div><dt>Keycaps</dt><dd>Double-shot PBT</dd></div>
       <div><dt>Cable</dt><dd>USB-C, detachable</dd></div>
       <div><dt>Works with</dt><dd>Windows, macOS, Linux</dd></div>
@@ -192,29 +213,29 @@
     <h2 id="questions-heading">Before you ask.</h2>
     <div class="questions">
       <details>
-        <summary>Is the fast release allowed in tournaments?</summary>
-        <p>Yes. It only changes when your own press starts and ends. Field 60 never presses or lets go of a key for you, which is the kind of help some games ban.</p>
+        <summary>Is this even allowed in tournaments?</summary>
+        <p>Yes. It only changes when your own press starts and stops. Field 60 never presses or releases a key for you, and that is the stuff games ban.</p>
       </details>
       <details>
-        <summary>I have never used a 60% board. What do I lose?</summary>
-        <p>The arrows, the function row and the number pad as separate keys. They are still there: hold Fn and they sit under your right hand. What you gain is room for the mouse.</p>
+        <summary>Never used a 60%. What am I giving up?</summary>
+        <p>The arrows, the F row and the numpad as their own keys. They are still there, under Fn. In return you get a lot more room to flick your mouse.</p>
       </details>
       <details>
-        <summary>Can I change the switches myself?</summary>
-        <p>Yes, by hand. A switch pulls straight out and the next one pushes in, with no soldering. Four spares come in the box.</p>
+        <summary>Can I swap the switches myself?</summary>
+        <p>Yep, with your fingers. Pull one out, push one in. No soldering. Four spares are in the box.</p>
       </details>
       <details>
-        <summary>Will the switches wear out?</summary>
-        <p>Not the way ordinary ones do. Nothing inside touches to make contact, so there is no metal to tire or to bounce. Only the spring moves.</p>
+        <summary>Will the switches die on me?</summary>
+        <p>Not like normal ones. Nothing inside touches, so there is no metal to wear out or start double-clicking. Only a spring moves.</p>
       </details>
     </div>
   </section>
 
   {# 8. Closing call to action; the same main action as the hero. #}
   <section class="band closing" aria-labelledby="closing-heading">
-    <h2 id="closing-heading">Start with the board. The rest follows.</h2>
+    <h2 id="closing-heading">Get the board. Build the rest later.</h2>
     <div class="actions">
-      <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+      <a class="button button-primary" href="{% url 'product_list' %}">Hit the shop</a>
     </div>
   </section>
 {% endblock %}

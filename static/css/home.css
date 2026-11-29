@@ -6,8 +6,8 @@
      3. How the drawings look
      4. What moves in the keyboard
      5. Keycaps and accessories
-     6. Press depth (two columns, slider, side view of a key)
-     7. Release (two bars)
+     6. Press depth (two columns, a key that presses itself)
+     7. Release (a chart of one press)
      8. The numbers
      9. Questions
     10. Closing call to action
@@ -365,54 +365,40 @@
   margin-bottom: 1.5rem;
 }
 
-/* The slider. It has the attribute "hidden" until motion.js shows it,  */
-/* so no rule here may set "display" on this box.                       */
-.depth-control {
-  margin-top: 2rem;
+/* The three depths: a large figure with one sentence beside it. */
+.depths {
+  max-width: 26rem;
+  margin: 2rem 0 0;
 }
 
-.depth-control label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 600;
+.depths div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: baseline;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
 }
 
-.depth-control input {
-  width: 100%;
-  max-width: 22rem;
-  accent-color: var(--accent);  /* the browser draws the slider in blue */
+/* tabular-nums: every digit is equally wide, so the figures line up. */
+.depths dt {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
-/* The depth in large figures, with one sentence about it underneath.   */
-/* min-height keeps the page still when the sentence changes length.    */
-.depth-readout {
-  max-width: 22rem;
-  min-height: 6rem;
-  margin: 1.25rem 0 0;
+.depths dd {
+  margin: 0;
   color: var(--muted);
 }
 
-/* tabular-nums: every digit is equally wide, so the number does not    */
-/* shake from side to side while the slider moves.                      */
-.depth-readout strong {
-  display: block;
-  color: var(--ink);
-  font-size: 2rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-}
-
-/* --depth is the depth in millimetres. motion.js writes it here; 1.5 is */
-/* the value shown without JavaScript.                                   */
 .depth-figure {
   margin: 0;
-  --depth: 1.5;
 }
 
 .depth-art {
   display: block;
   width: 100%;
-  max-width: 22rem;
+  max-width: 27rem;
   margin: 0 auto;  /* centred in its column */
 }
 
@@ -451,25 +437,116 @@
   fill: var(--muted);
 }
 
-/* In the drawing 16 units are 1 mm, so the key goes down 16 for each mm. */
-.depth-move {
-  transform: translateY(calc(var(--depth) * 16px));
-  transition: transform 0.15s var(--ease);
+/* Blue words: "ON" on the cap and the label of the set point. */
+.depth-art .on-text,
+.release-art .on-text {
+  fill: var(--accent);
+  font-weight: 600;
+}
+
+/* What a visitor who asked for less motion sees, and the start of the  */
+/* loop for everyone else: the key held at 2 mm, on. In the drawing 16  */
+/* units are 1 mm, so 32px is 2 mm.                                     */
+.depth-move,
+.depth-set { transform: translateY(32px); }
+
+/* The loop. It lasts 12 seconds and holds three presses, each a third  */
+/* of it: to 0.5 mm (8px), to 2 mm (32px) and to 3.5 mm (56px). Three   */
+/* animations share that clock, so they stay in step:                   */
+/*   depth-set   the blue line moves to the next depth while the key    */
+/*               is up                                                  */
+/*   depth-key   the key goes down to the line, waits, comes back       */
+/*   depth-on    the blue cap shows from the moment the key reaches     */
+/*               the line to the moment it starts to rise               */
+@media (prefers-reduced-motion: no-preference) {
+  .depth-set { animation: depth-set 12s var(--ease) infinite; }
+  .depth-move { animation: depth-key 12s var(--ease) infinite; }
+  /* step-end: no fading. The cap is fully on or fully off. */
+  .cap-on { animation: depth-on 12s step-end infinite; }
+}
+
+@keyframes depth-set {
+  0%, 30% { transform: translateY(8px); }
+  34%, 63% { transform: translateY(32px); }
+  67%, 96% { transform: translateY(56px); }
+  100% { transform: translateY(8px); }
+}
+
+@keyframes depth-key {
+  0%, 6% { transform: translateY(0); }
+  14%, 24% { transform: translateY(8px); }
+  30%, 39% { transform: translateY(0); }
+  47%, 57% { transform: translateY(32px); }
+  63%, 72% { transform: translateY(0); }
+  80%, 90% { transform: translateY(56px); }
+  96%, 100% { transform: translateY(0); }
+}
+
+/* On at 14, 47 and 80: when the key arrives. Off at 24, 57 and 90:     */
+/* when it starts back up.                                              */
+@keyframes depth-on {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  24% { opacity: 0; }
+  47% { opacity: 1; }
+  57% { opacity: 0; }
+  80% { opacity: 1; }
+  90% { opacity: 0; }
 }
 
 /* 7. Release -------------------------------------------------------------- */
 
 .band h2:has(+ .band-lead) { margin-bottom: 0.75rem; }
 
-.lift {
-  display: grid;
-  gap: 1.75rem;
+.release-figure {
   max-width: 40rem;
   margin: 2.5rem 0 0;
 }
 
+.release-art {
+  display: block;
+  width: 100%;
+}
+
+.release-art text {
+  font: 13px var(--font-text);
+  fill: var(--muted);
+}
+
+/* The path of the finger: the one heavy line of the chart. */
+.release-art .finger {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.release-art .lift-dot { fill: var(--ink); }
+
+/* The fixed height of a normal switch: a thin dashed line. */
+.release-art .fixed {
+  stroke: var(--stroke);
+  stroke-dasharray: 4 4;
+}
+
+/* The pale blue column is the time Field 60 saves. */
+.release-art .lag { fill: var(--tint); }
+
+/* How long each switch is on. */
+.release-art .on-normal { fill: var(--stroke); }
+.release-art .on-field { fill: var(--accent); }
+
+/* The same two facts in words, side by side under the chart. */
+.lift {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem 2.5rem;
+  max-width: 40rem;
+  margin: 1.5rem 0 0;
+}
+
 .lift dt {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.25rem;
   font-weight: 600;
 }
 
@@ -477,31 +554,6 @@
   margin: 0;
   color: var(--muted);
   font-size: 0.9375rem;
-}
-
-/* The track is the whole travel of a key, 4 mm. The bar inside it is   */
-/* how much of that a finger must lift before the key lets go.          */
-.lift-track {
-  display: block;
-  height: 0.75rem;
-  margin-bottom: 0.5rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.lift-bar {
-  display: block;
-  height: 100%;
-}
-
-.lift-slow {
-  width: 50%;  /* 2.0 of 4.0 mm */
-  background: var(--stroke);
-}
-
-.lift-fast {
-  width: 2.5%;  /* 0.1 of 4.0 mm */
-  background: var(--accent);
 }
 
 /* 8. The numbers ---------------------------------------------------------- */
@@ -655,7 +707,6 @@
   .lift2,
   .steps strong,
   .steps span,
-  .depth-move,
   .loader { transition: none; }
 
   .loader .key { animation: none; }
