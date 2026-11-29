@@ -43,16 +43,18 @@ class HomePageTests(SimpleTestCase):
         self.assertContains(self.response, 'href="%s"' % reverse("category", args=["keycaps"]))
         self.assertContains(self.response, 'href="%s"' % reverse("category", args=["accessories"]))
 
-    def test_depth_slider_has_a_label_and_waits_for_javascript(self):
-        # The label names the slider for screen readers.
-        self.assertContains(self.response, '<label for="depth">', count=1)
-        self.assertContains(self.response, 'type="range" id="depth"', count=1)
-        # "hidden" until motion.js shows it: without the script it does nothing.
-        self.assertContains(self.response, "data-depth-control hidden", count=1)
+    def test_the_two_diagrams_are_described_in_words(self):
+        # Each diagram is one picture to a screen reader, and its
+        # aria-label says in words what the picture shows.
+        self.assertContains(self.response, 'class="depth-art" viewBox="0 0 270 270" role="img" aria-label="')
+        self.assertContains(self.response, 'class="release-art" viewBox="0 0 480 250" role="img" aria-label="')
+        # The key presses by itself: the page has no form control.
+        self.assertNotContains(self.response, "<input")
 
     def test_numbers_and_questions_are_on_the_page(self):
         # Ten measurements, each a name with its value.
-        self.assertContains(self.response, "<dt>", count=12)  # ten, plus two bars
+        self.assertContains(self.response, 'class="specs panel"', count=1)
+        self.assertContains(self.response, "Every key read 8,000 times a second")
         # Four questions that open without JavaScript.
         self.assertContains(self.response, "<details>", count=4)
 
