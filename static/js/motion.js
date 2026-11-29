@@ -2,6 +2,7 @@
 //  1. scroll: writes --p (0 at the start of the scene, 1 at its end)
 //  2. your keyboard: a real key presses the same key in the drawing
 //  3. click: pressing one key sends a wave through the others
+//  4. press depth: a slider moves the key in the side-view drawing
 // Hover is plain CSS and needs no script.
 (function () {
   'use strict';
@@ -103,4 +104,34 @@
     var hit = event.target.closest('.key');
     if (hit) { wave(hit); }
   });
+
+  // ---- 4. Press depth ---------------------------------------------------
+  // The slider under "You decide where a press begins". Its value is a
+  // depth in millimetres; the stylesheet moves the key down by --depth.
+  var slider = document.getElementById('depth');
+  var figure = document.querySelector('[data-depth-figure]');
+  var value = document.querySelector('[data-depth-value]');
+  var note = document.querySelector('[data-depth-note]');
+
+  function depth() {
+    var mm = Number(slider.value);
+    figure.style.setProperty('--depth', mm);
+    value.textContent = mm.toFixed(1) + ' mm';
+    // A screen reader reads this instead of the bare number.
+    slider.setAttribute('aria-valuetext', mm.toFixed(1) + ' millimetres');
+    if (mm <= 0.5) {
+      note.textContent = 'A touch is enough. For the keys you tap in a panic.';
+    } else if (mm <= 2) {
+      note.textContent = 'A light press. Quick, with room to rest a finger on the key.';
+    } else {
+      note.textContent = 'A deliberate press. For the key you must never hit by accident.';
+    }
+  }
+
+  // "input" fires while the slider is dragged, not only when it is let go.
+  slider.addEventListener('input', depth);
+  // The slider is hidden in the HTML, because it does nothing without
+  // this script. Now that the script runs, show it.
+  document.querySelector('[data-depth-control]').hidden = false;
+  depth();
 }());

@@ -43,6 +43,19 @@ class HomePageTests(SimpleTestCase):
         self.assertContains(self.response, 'href="%s"' % reverse("category", args=["keycaps"]))
         self.assertContains(self.response, 'href="%s"' % reverse("category", args=["accessories"]))
 
+    def test_depth_slider_has_a_label_and_waits_for_javascript(self):
+        # The label names the slider for screen readers.
+        self.assertContains(self.response, '<label for="depth">', count=1)
+        self.assertContains(self.response, 'type="range" id="depth"', count=1)
+        # "hidden" until motion.js shows it: without the script it does nothing.
+        self.assertContains(self.response, "data-depth-control hidden", count=1)
+
+    def test_numbers_and_questions_are_on_the_page(self):
+        # Ten measurements, each a name with its value.
+        self.assertContains(self.response, "<dt>", count=12)  # ten, plus two bars
+        # Four questions that open without JavaScript.
+        self.assertContains(self.response, "<details>", count=4)
+
     def test_hero_actions_and_no_small_labels(self):
         self.assertContains(self.response, "Track my order", count=1)
         # "Track my order" leads to the list of the visitor's orders.
