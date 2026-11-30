@@ -4,8 +4,10 @@
   'use strict';
 
   // On a wide screen the filters stand in a column beside the products,
-  // so show them. On a phone they stay folded until the visitor opens them.
-  // 992px is the width where the stylesheet makes the two columns.
+  // and the stylesheet already shows them there. This line is for an older
+  // browser that does not know that rule, and it tells screen readers the
+  // filters are open. On a phone they stay folded until the visitor opens
+  // them. 992px is the width where the stylesheet makes the two columns.
   var filters = document.querySelector('[data-filters]');
   if (window.matchMedia('(min-width: 992px)').matches) {
     filters.open = true;
