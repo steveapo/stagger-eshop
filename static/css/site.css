@@ -437,7 +437,10 @@ main input[type="file"] {
 }
 
 /* Django marks a field that failed validation with aria-invalid. */
-main [aria-invalid="true"] {
+/* ".field" makes this rule as strong as the field rule above (both     */
+/* count two classes or attributes), and coming later it wins, so the   */
+/* red edge really shows. Every form field sits in a .field.            */
+main .field [aria-invalid="true"] {
   border: 2px solid var(--danger);
 }
 
