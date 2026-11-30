@@ -59,6 +59,18 @@
       c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')">' + text.replace('<', '&lt;') + '</text>';
   }
 
+  // One key of a keyboard drawing (Field 60 and Field Work both use it):
+  // a cap w keys wide in row r, standing at height z, with its letter.
+  // "extra" is drawn between the cap and the letter (the dish of a Field
+  // 60 key); "attrs" are attributes for the group. The cap sits in a
+  // .press group inside a .key group: .key is what clack.js and motion.js
+  // look for, and .press is the part site.css sinks.
+  function key(x, r, z, w, label, accent, extra, attrs) {
+    return group('key' + (accent ? ' accent' : ''), group('press',
+      block(x + 0.04, r + 0.04, z, w - 0.08, 0.92, 0.4, 0.11) + (extra || '') +
+      legend(x + w / 2, r + 0.48, z + 0.4, label)), attrs);
+  }
+
   // ---- The keyboard: "Field 60" --------------------------------------
 
   // Each key: [label, code of the real key, width]. The code is what the
@@ -175,14 +187,12 @@
 
     // The keycaps. Each one is its own group, so it can be pressed.
     var zc = FRONT + 0.3;
-    var caps = group('caps lift-cap', eachKey(function (key, r, x, cx) {
-      var w = key[2];
-      return group('key' + (ACCENT[key[1]] ? ' accent' : ''), group('press',
-        block(x + 0.04, r + 0.04, zc, w - 0.08, 0.92, 0.4, 0.11) +
+    var caps = group('caps lift-cap', eachKey(function (k, r, x, cx) {
+      var w = k[2];
+      return key(x, r, zc, w, k[0], ACCENT[k[1]],
         // The shallow dish your finger rests in.
-        flat('dish', x + 0.22, r + 0.2, zc + 0.4, w - 0.44, 0.56) +
-        legend(cx, r + 0.48, zc + 0.4, key[0])),
-        ' data-code="' + key[1] + '" data-x="' + cx + '" data-y="' + r + '"');
+        flat('dish', x + 0.22, r + 0.2, zc + 0.4, w - 0.44, 0.56),
+        ' data-code="' + k[1] + '" data-x="' + cx + '" data-y="' + r + '"');
     }));
 
     var labels = group('notes', notes());
@@ -428,16 +438,12 @@
     rows.forEach(function (row, r) {
       var width = row.reduce(function (sum, key) { return sum + key[1]; }, 0);
       var x = alignRight ? x0 + WIDEST - width : x0;
-      row.forEach(function (key) {
-        var w = key[1];
+      row.forEach(function (k) {
+        var w = k[1];
         if (w >= 1) {
-          var z = top(x + w / 2);
-          var cap = block(x + 0.04, r + 0.04, z, w - 0.08, 0.92, 0.4, 0.11) +
-            legend(x + w / 2, r + 0.48, z + 0.4, key[0]);
-          // Each key is its own group, as on the Field 60, so in a
-          // [data-keys] box it can be hovered and pressed: .key is what
-          // clack.js listens for, .press is the part site.css sinks.
-          out += group('key' + (key[2] ? ' accent' : ''), group('press', cap));
+          // The same key as on the Field 60, so in a [data-keys] box it
+          // can be hovered and pressed too.
+          out += key(x, r, top(x + w / 2), w, k[0], k[2]);
         }
         x += w;
       });
