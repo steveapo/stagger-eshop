@@ -188,10 +188,10 @@ Three things to know when changing templates:
 python manage.py test
 ```
 
-At the time of writing this runs 327 tests; 6 of them are marked as expected
-failures. Those are known weaknesses found by the security review, each kept
-as a test with a one-line reason so it cannot be forgotten. The security
-tests are in the files named `test_security*.py`.
+At the time of writing this runs 344 tests and all of them pass; none is
+marked as an expected failure. The weaknesses found by the security review
+were each written as a test first and are now fixed. The security tests are
+in the files named `test_security*.py`.
 
 Run the tests with the development `.env` (`DEBUG=True`). With `DEBUG` off the
 HTTPS redirect is active and the test client, which uses plain http, would get
