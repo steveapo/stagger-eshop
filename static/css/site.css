@@ -1131,7 +1131,6 @@ canvas {
 
 .summary h2 {
   margin: 0 0 1rem;
-  font-size: 1.125rem;
 }
 
 /* Name and value rows: the name on the left, the value on the right,   */
@@ -1176,6 +1175,16 @@ canvas {
   width: 100%;
   margin-top: 1.25rem;
   text-align: center;
+}
+
+/* A small heading lower in the box ("Shipping to"). */
+.summary-subhead {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.summary p {
+  margin: 0;
 }
 
 .summary-note {
@@ -1258,7 +1267,8 @@ canvas {
 /* margin takes the same space back, so the text does not move.         */
 .line-info h2 a,
 .summary-note a,
-.row-list a {
+.row-list a,
+.crumbs a {
   display: inline-block;
   padding: 0.625rem 0;
   margin: -0.625rem 0;
@@ -1324,6 +1334,12 @@ canvas {
 
 .order-row a {
   color: var(--ink);
+  text-decoration: none;
+}
+
+/* The pointer anywhere on the row underlines the order number. */
+.order-row:hover a {
+  text-decoration: underline;
 }
 
 /* An invisible layer over the whole row that belongs to the link, so a */
@@ -1332,10 +1348,6 @@ canvas {
   content: "";
   position: absolute;
   inset: 0;
-}
-
-.order-row:hover {
-  background: #f4f4f1;
 }
 
 .order-row p {

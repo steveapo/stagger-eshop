@@ -4,43 +4,46 @@
 
 {% block content %}
   <header class="page-head">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="{% url 'order_list' %}">Your orders</a></li>
+        <li aria-current="page">Order #{{ order.pk }}</li>
+      </ol>
+    </nav>
     <h1>Order #{{ order.pk }}</h1>
     <p>Placed on {{ order.created_at|date:"j M Y, H:i" }}</p>
-    <p>Status: <span class="tag">{{ order.get_status_display }}</span></p>
   </header>
 
-  <div class="table-scroll" role="region" aria-label="Products in this order" tabindex="0">
-    <table class="data-table">
-      <caption>Products in this order</caption>
-      <thead>
-        <tr>
-          <th scope="col">Product</th>
-          <th scope="col">Price</th>
-          <th scope="col">Quantity</th>
-        </tr>
-      </thead>
-      <tbody>
+  {# The products on the left, the summary with status and address on the right. #}
+  <div class="with-summary">
+    <section aria-labelledby="lines-title">
+      <h2 id="lines-title" class="visually-hidden">Products in this order</h2>
+      <ul class="line-list">
         {# The name and price are the copies saved at checkout, so the page #}
         {# still works after the product is changed or deleted.            #}
         {% for item in order.items.all %}
-          <tr>
-            <th scope="row">{{ item.name_snapshot }}</th>
-            <td>&euro;{{ item.price_snapshot }}</td>
-            <td>{{ item.quantity }}</td>
-          </tr>
+          <li class="order-line">
+            <p>{{ item.name_snapshot }}</p>
+            <p class="quiet">{{ item.quantity }} &times; &euro;{{ item.price_snapshot }}</p>
+          </li>
         {% endfor %}
-      </tbody>
-    </table>
+      </ul>
+    </section>
+
+    <aside class="panel summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">Summary</h2>
+      <dl class="summary-rows">
+        {# get_status_display gives the readable label ("Pending"). #}
+        <div><dt>Status</dt><dd><span class="tag">{{ order.get_status_display }}</span></dd></div>
+        <div class="summary-total"><dt>Total</dt><dd>&euro;{{ order.total }}</dd></div>
+      </dl>
+
+      <h3 class="summary-subhead">Shipping to</h3>
+      <p>{{ order.shipping_name }}</p>
+      {# linebreaksbr keeps the line breaks typed in the address box. #}
+      <p class="quiet">{{ order.shipping_address|linebreaksbr }}</p>
+    </aside>
   </div>
-
-  <p class="total">Total: &euro;{{ order.total }}</p>
-
-  <section class="section" aria-labelledby="shipping-title">
-    <h2 id="shipping-title">Shipping to</h2>
-    <p>{{ order.shipping_name }}</p>
-    {# linebreaksbr keeps the line breaks typed in the address box. #}
-    <p>{{ order.shipping_address|linebreaksbr }}</p>
-  </section>
 
   <p class="actions-row"><a href="{% url 'order_list' %}">All your orders</a></p>
 {% endblock %}
