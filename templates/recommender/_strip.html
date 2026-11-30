@@ -13,6 +13,10 @@
             {% include "catalog/_product_picture.html" with alt="" %}
             <h3><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
             <p class="price">&euro;{{ product.price }}</p>
+            {# The same Add to cart as a shop card (it opens the mini cart). #}
+            <div class="card-foot">
+              {% include "orders/_add_to_cart_form.html" %}
+            </div>
           </article>
         </li>
       {% endfor %}
