@@ -337,14 +337,50 @@
   // ---- Accessories --------------------------------------------------
   // Each one fits on a floor of 3 by 2 keys, so they share one view.
 
-  // A ring that stands upright and faces us on the left: an outer
-  // circle with a round hole. One path holds both circles, and the
-  // rule "evenodd" leaves the inner one empty, so you see through it.
-  function loop(cls, cx, y, cz, outer, inner) {
-    function circle(r) {
-      return 'M' + around(24, function (cos, sin) { return p(cx + r * cos, y, cz + r * sin); }).join(' L') + ' Z';
+  // The smallest outline round a set of points (x, y), in order: the
+  // shape a rubber band would take round them ("monotone chain").
+  function hull(points) {
+    var sorted = points.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    function half(list) {
+      var out = [];
+      list.forEach(function (q) {
+        while (out.length > 1) {
+          var a = out[out.length - 2], b = out[out.length - 1];
+          if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0) { break; }
+          out.pop();
+        }
+        out.push(q);
+      });
+      return out.slice(0, -1);
     }
-    return '<path class="' + cls + '" fill-rule="evenodd" d="' + circle(outer) + ' ' + circle(inner) + '"/>';
+    return half(sorted).concat(half(sorted.slice().reverse()));
+  }
+
+  // A thick ring that stands upright and faces us on the left, like a
+  // donut on its edge: its far face at y0, its near face at y1. Three
+  // shapes, drawn from the back:
+  //  - the outer wall: the outline round both outer circles, with the
+  //    far hole cut out;
+  //  - the inner wall: what shows through the near hole but is not the
+  //    far hole (the two circles with "evenodd", which keeps only the
+  //    part in one and not the other);
+  //  - the near face: the outer circle with its hole.
+  // Where the two holes overlap, nothing is drawn, so you see through.
+  function loop(cx, y0, y1, cz, outer, inner) {
+    function circle(r, y) {
+      return around(24, function (cos, sin) { return xy(cx + r * cos, y, cz + r * sin); });
+    }
+    function d(points) {
+      return 'M' + points.map(function (a) { return a[0].toFixed(1) + ',' + a[1].toFixed(1); }).join(' L') + ' Z';
+    }
+    function path(cls, shape) {
+      return '<path class="' + cls + '" fill-rule="evenodd" d="' + shape + '"/>';
+    }
+    var farHole = d(circle(inner, y0));
+    var nearHole = d(circle(inner, y1));
+    return path('face side', d(hull(circle(outer, y0).concat(circle(outer, y1)))) + ' ' + farHole) +
+      path('face side', nearHole + ' ' + farHole) +
+      path('face', d(circle(outer, y1)) + ' ' + nearHole);
   }
 
   var EXTRAS = {
@@ -382,10 +418,8 @@
           cap(0.5, 0.07) +
           block(1.01, 0.45, 0.05, 0.05, 0.1, 1.25) + // the near leg
           block(-0.06, 0.4, 1.3, 1.12, 0.2, 0.12) +
-          // The finger ring: drawn twice, a little apart, so it has
-          // thickness. The far one is drawn first.
-          group('accent', loop('face right', 0.5, 0.44, 1.7, 0.3, 0.2) +
-            loop('face left', 0.5, 0.56, 1.7, 0.3, 0.2))),
+          // The finger ring: a solid band, 0.12 thick.
+          group('accent', loop(0.5, 0.44, 0.56, 1.7, 0.3, 0.2))),
         ' transform="translate(' + middle[0].toFixed(1) + ' ' + middle[1].toFixed(1) + ')"');
     },
     // Travel case: a box, a lid and a blue latch. The lid has the class
