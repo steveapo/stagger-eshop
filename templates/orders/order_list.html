@@ -5,36 +5,26 @@
 {% block content %}
   <header class="page-head">
     <h1>Your orders</h1>
+    {% if orders %}<p>Newest first. Open an order to see what is in it.</p>{% endif %}
   </header>
 
   {% if orders %}
-    <div class="table-scroll" role="region" aria-label="Your orders" tabindex="0">
-      <table class="data-table">
-        <caption>Orders you have placed, newest first</caption>
-        <thead>
-          <tr>
-            <th scope="col">Order</th>
-            <th scope="col">Date</th>
-            <th scope="col">Status</th>
-            <th scope="col">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for order in orders %}
-            <tr>
-              <th scope="row"><a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a></th>
-              <td>{{ order.created_at|date:"j M Y, H:i" }}</td>
-              {# get_status_display gives the readable label ("Pending"), #}
-              {# not the stored value ("pending").                        #}
-              <td><span class="tag">{{ order.get_status_display }}</span></td>
-              <td>&euro;{{ order.total }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+    {# A list, not a table: on a phone each order folds into two short rows. #}
+    <ul class="line-list">
+      {% for order in orders %}
+        <li class="order-row">
+          {# The stylesheet stretches this link over the whole row. #}
+          <h2><a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a></h2>
+          <p class="order-date">{{ order.created_at|date:"j M Y, H:i" }}</p>
+          {# get_status_display gives the readable label ("Pending"), #}
+          {# not the stored value ("pending").                        #}
+          <p><span class="tag">{{ order.get_status_display }}</span></p>
+          <p class="order-total">&euro;{{ order.total }}</p>
+        </li>
+      {% endfor %}
+    </ul>
   {% else %}
-    <p>You have not placed any orders yet.</p>
+    <p class="quiet">You have not placed any orders yet. Orders you place show up here, newest first.</p>
   {% endif %}
 
   <p class="actions-row"><a href="{% url 'product_list' %}">Continue shopping</a></p>

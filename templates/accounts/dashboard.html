@@ -1,22 +1,47 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Dashboard | Stagger{% endblock %}
 
-{# The personal page: suggestions first, then four boxes with what the #}
-{# person viewed, ordered, saved and rated.                           #}
+{# The personal page: four panels with what the person viewed, ordered, #}
+{# saved and rated, then the suggestions.                              #}
 {% block content %}
   <header class="page-head">
-    <h1>Dashboard</h1>
-    <p>Hello, {{ user.first_name|default:user.username }}.</p>
+    <h1>Hello, {{ user.first_name|default:user.username }}.</h1>
+    <p>What you looked at, bought, saved and rated, in one place.</p>
   </header>
 
-  <div class="tiles">
+  <div class="dashboard-grid">
+    <section class="panel" aria-labelledby="orders-title">
+      <div class="panel-head">
+        <h2 id="orders-title">Your latest orders</h2>
+        {% if my_orders %}<a href="{% url 'order_list' %}">All orders</a>{% endif %}
+      </div>
+      {% if my_orders %}
+        <ul class="row-list">
+          {% for order in my_orders %}
+            <li>
+              <a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a>
+              <span class="meta">{{ order.created_at|date:"j M Y" }} &middot; {{ order.get_status_display }} &middot; &euro;{{ order.total }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="quiet">You have no orders yet.</p>
+      {% endif %}
+    </section>
+
     <section class="panel" aria-labelledby="recent-views-title">
-      <h2 id="recent-views-title">Recently viewed</h2>
+      <div class="panel-head">
+        <h2 id="recent-views-title">Recently viewed</h2>
+      </div>
       {% if recent_views %}
-        <ul class="plain-list">
+        <ul class="row-list">
           {% for product in recent_views %}
-            <li><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></li>
+            <li>
+              <a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a>
+              <span class="meta">&euro;{{ product.price }}</span>
+            </li>
           {% endfor %}
         </ul>
       {% else %}
@@ -24,30 +49,17 @@
       {% endif %}
     </section>
 
-    <section class="panel" aria-labelledby="orders-title">
-      <h2 id="orders-title">Your latest orders</h2>
-      {% if my_orders %}
-        <ul class="plain-list">
-          {% for order in my_orders %}
-            <li>
-              <a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a>,
-              {{ order.created_at|date:"j M Y" }}, {{ order.get_status_display }},
-              &euro;{{ order.total }}
-            </li>
-          {% endfor %}
-        </ul>
-        <p class="actions-row"><a href="{% url 'order_list' %}">All your orders</a></p>
-      {% else %}
-        <p class="quiet">You have no orders yet.</p>
-      {% endif %}
-    </section>
-
     <section class="panel" aria-labelledby="wishlist-title">
-      <h2 id="wishlist-title">Your wishlist</h2>
+      <div class="panel-head">
+        <h2 id="wishlist-title">Your wishlist</h2>
+      </div>
       {% if wishlist %}
-        <ul class="plain-list">
+        <ul class="row-list">
           {% for item in wishlist %}
-            <li><a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a></li>
+            <li>
+              <a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a>
+              <span class="meta">&euro;{{ item.product.price }}</span>
+            </li>
           {% endfor %}
         </ul>
       {% else %}
@@ -56,13 +68,15 @@
     </section>
 
     <section class="panel" aria-labelledby="ratings-title">
-      <h2 id="ratings-title">Your ratings</h2>
+      <div class="panel-head">
+        <h2 id="ratings-title">Your ratings</h2>
+      </div>
       {% if my_ratings %}
-        <ul class="plain-list">
+        <ul class="row-list">
           {% for rating in my_ratings %}
             <li>
-              <a href="{% url 'product_detail' rating.product.slug %}">{{ rating.product.name }}</a>:
-              {{ rating.stars }} out of 5
+              <a href="{% url 'product_detail' rating.product.slug %}">{{ rating.product.name }}</a>
+              <span class="meta">{{ rating.stars }} out of 5</span>
             </li>
           {% endfor %}
         </ul>
@@ -82,4 +96,10 @@
       <button class="button button-quiet" type="submit">Log out</button>
     </form>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  {# iso.js makes the drawings; pictures.js puts them on the suggestions. #}
+  <script src="{% static 'js/iso.js' %}"></script>
+  <script src="{% static 'js/pictures.js' %}"></script>
 {% endblock %}

@@ -1,0 +1,28 @@
+{# The card beside the forms of the profile pages: the person's picture, #}
+{# name and e-mail, links to the other account pages, and Log out.      #}
+<aside class="panel account-card" aria-labelledby="account-title">
+  {# The picture is decoration next to the name, so its alt is empty.  #}
+  {# Without a picture, the first letter of the name stands in for it. #}
+  {% if user.avatar %}
+    <img class="avatar" src="{{ user.avatar.url }}" alt="" width="64" height="64">
+  {% else %}
+    <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+  {% endif %}
+  <div>
+    <h2 id="account-title">{{ user.get_full_name|default:user.username }}</h2>
+    {% if user.email %}<p class="quiet">{{ user.email }}</p>{% endif %}
+  </div>
+  {# aria-current marks the page that is open, as in the main menu. #}
+  {% with here=request.resolver_match.url_name %}
+    <ul class="plain-list">
+      <li><a href="{% url 'profile' %}" {% if here == 'profile' %}aria-current="page"{% endif %}>Your details</a></li>
+      <li><a href="{% url 'password_change' %}" {% if here == 'password_change' %}aria-current="page"{% endif %}>Change password</a></li>
+      <li><a href="{% url 'order_list' %}">Your orders</a></li>
+    </ul>
+  {% endwith %}
+  {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button class="button button-quiet" type="submit">Log out</button>
+  </form>
+</aside>
