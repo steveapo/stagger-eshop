@@ -45,37 +45,29 @@
     return data;
   }
 
-  // Run `action` when the form is submitted. The button is disabled while
-  // the request is on its way, so a double click cannot send it twice.
-  // A second submit while a request is away waits, and goes out when
-  // that one is back.
+  // Run `action` when the form is submitted. A submit while the request
+  // is still on its way is ignored, so a double click cannot send it
+  // twice (or switch the heart on and straight off again). The button is
+  // not disabled for that: a disabled button loses the keyboard focus.
   function onSubmit(form, action) {
     if (!form) {
       return; // Visitors who are not logged in have no forms.
     }
     let busy = false;
-    let again = false;
     form.addEventListener("submit", async function (event) {
       event.preventDefault(); // we send the form ourselves
       if (busy) {
-        again = true;
         return;
       }
       busy = true;
       const button = form.querySelector("button[type=submit]");
-      button.disabled = true;
       try {
         await action(button);
       } catch (error) {
         // Also reached when the network is down: fetch() itself throws.
         announce(error.message);
       } finally {
-        button.disabled = false;
         busy = false;
-        if (again) {
-          again = false;
-          form.requestSubmit();
-        }
       }
     });
   }
@@ -98,9 +90,12 @@
 
   onSubmit(wishlistForm, async function (button) {
     const data = await postJson(wishlistForm, {});
-    button.textContent = data.in_wishlist
-      ? "Remove from wishlist"
-      : "Add to wishlist";
+    // The heart: aria-pressed fills it (site.css) and tells screen readers
+    // it is saved; the label and the pointer's tooltip say the next action.
+    const label = data.in_wishlist ? "Remove from wishlist" : "Save to wishlist";
+    button.setAttribute("aria-pressed", String(data.in_wishlist));
+    button.setAttribute("aria-label", label);
+    button.title = label;
     announce(data.in_wishlist ? "Added to your wishlist." : "Removed from your wishlist.");
   });
 

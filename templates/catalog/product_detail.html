@@ -97,16 +97,28 @@
 
       {# Quantity and "Add to cart" while in stock; "Out of stock" if not. #}
       {% if product.stock > 0 %}<p><span class="tag">In stock</span></p>{% endif %}
-      {% include "orders/_add_to_cart_form.html" %}
+      {# One row: quantity, Add to cart and the heart (see .buy-row). #}
+      <div class="buy-row">
+        {% include "orders/_add_to_cart_form.html" %}
 
-      {# The wishlist button. engagement.js sends the form in the background, #}
-      {# so the page does not reload.                                        #}
-      {% if user.is_authenticated %}
-        <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
-          {% csrf_token %}
-          <button class="button button-quiet" type="submit">{% include "icons/heart.html" %} {% if in_wishlist %}Remove from wishlist{% else %}Add to wishlist{% endif %}</button>
-        </form>
-      {% else %}
+        {# The wishlist heart: outlined when not saved, filled when saved.  #}
+        {# aria-pressed tells screen readers which; the label says what a  #}
+        {# press does. engagement.js sends the form in the background and  #}
+        {# flips all of these, so the page does not reload.                #}
+        {% if user.is_authenticated %}
+          <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
+            {% csrf_token %}
+            <button class="icon-button wishlist-button" type="submit"
+                    aria-pressed="{% if in_wishlist %}true{% else %}false{% endif %}"
+                    aria-label="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}"
+                    title="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}">
+              {% include "icons/heart.html" %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if not user.is_authenticated %}
         {# next= brings the visitor back to this product after logging in. #}
         <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a> to rate this product or add it to your wishlist.</p>
       {% endif %}
