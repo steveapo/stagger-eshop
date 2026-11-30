@@ -29,20 +29,34 @@ class RatingTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Rating.objects.create(user=self.user, product=self.product, stars=2)
 
-    def test_stars_must_be_between_1_and_5(self):
-        """Validation (what forms run) rejects 0 and 6 and accepts 1 and 5."""
-        for stars in (0, 6):
-            rating = Rating(user=self.user, product=self.product, stars=stars)
-            with self.assertRaises(ValidationError):
-                rating.full_clean()
-        for stars in (1, 5):
-            Rating(user=self.user, product=self.product, stars=stars).full_clean()
+    def test_stars_are_half_steps_from_half_to_5(self):
+        """Validation (what forms run) accepts 0.5 to 5 in steps of 0.5 only."""
+        for stars in ("0", "5.5", "6", "3.3"):
+            with self.subTest(stars=stars):
+                rating = Rating(user=self.user, product=self.product, stars=Decimal(stars))
+                with self.assertRaises(ValidationError):
+                    rating.full_clean()
+        for stars in ("0.5", "1", "3.5", "5"):
+            with self.subTest(stars=stars):
+                Rating(
+                    user=self.user, product=self.product, stars=Decimal(stars)
+                ).full_clean()
 
-    def test_database_refuses_stars_outside_1_to_5(self):
-        """Even a plain create(), which skips validation, cannot store 0 or 6."""
-        for stars in (0, 6):
-            with self.assertRaises(IntegrityError), transaction.atomic():
-                Rating.objects.create(user=self.user, product=self.product, stars=stars)
+    def test_database_refuses_stars_outside_half_steps(self):
+        """Even a plain create(), which skips validation, cannot store these."""
+        for stars in ("0", "5.5", "6", "3.3"):
+            with self.subTest(stars=stars):
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    Rating.objects.create(
+                        user=self.user, product=self.product, stars=Decimal(stars)
+                    )
+
+    def test_half_star_is_stored_exactly(self):
+        """3.5 comes back as 3.5, and a whole 4 comes back as 4.0."""
+        Rating.objects.create(user=self.user, product=self.product, stars=Decimal("3.5"))
+        self.assertEqual(Rating.objects.get().stars, Decimal("3.5"))
+        Rating.objects.update(stars=4)
+        self.assertEqual(Rating.objects.get().stars, Decimal("4.0"))
 
     def test_with_rating_gives_average_and_count(self):
         """with_rating() adds the average stars and the number of ratings."""
