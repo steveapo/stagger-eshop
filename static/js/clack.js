@@ -5,8 +5,8 @@
 // - A keyboard drawing with live keys (the home page's hero, the large
 //   view of a keyboard on its product page): the same click when the
 //   pointer enters a key or a key is clicked. On the home page also when
-//   a key's real key is pressed, and a soft "tink" when one of the
-//   layers stops moving (motion.js calls Clack.settle).
+//   a key's real key is pressed (motion.js calls Clack.keyClick), and a
+//   soft "tink" when one of the layers stops moving (Clack.settle).
 // - The speaker button in the menu turns the sounds on and off; the
 //   choice is kept in localStorage. Visitors who asked their system for
 //   less motion start with the sounds off.
@@ -190,18 +190,9 @@
   }
   document.querySelectorAll("[data-keys]").forEach(liveKeys);
 
-  // On the home page, a real key also clicks when the hero has it.
-  const track = document.querySelector("[data-scroll]");
-  if (track) {
-    document.addEventListener("keydown", function (event) {
-      if (event.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) {
-        return;
-      }
-      if (track.querySelector('.key[data-code="' + event.code + '"]')) {
-        keyClick();
-      }
-    });
-  }
+  // On the home page a real key also clicks when the hero has it: motion.js,
+  // which already presses that key in the drawing, calls keyClick().
+  window.Clack.keyClick = keyClick;
 
   // --- The speaker button -------------------------------------------------
   //
