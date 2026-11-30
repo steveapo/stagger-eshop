@@ -5,8 +5,6 @@ their account, and only an administrator can change a role (on
 /manage/users/). Nobody can pick their own role.
 """
 
-import unittest
-
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
@@ -251,13 +249,11 @@ class SessionTests(TestCase):
         self.client.post(reverse("login"), {"username": "ann", "password": PASSWORD})
         self.assertNotEqual(self.client.cookies["sessionid"].value, before)
 
-    @unittest.expectedFailure  # no limit on login attempts (backend, accounts)
     def test_many_wrong_passwords_lock_the_login(self):
         """Attack: brute force, trying one password after another for an account.
 
-        Expected to fail today: nothing counts the failures, so after 30
-        wrong guesses the next request is treated like the first. With a
-        limit in place even the right password would be refused for a while.
+        The failures are counted (accounts/lockout.py), so after too many
+        wrong guesses even the right password is refused for a while.
         """
         for attempt in range(30):
             self.client.post(
