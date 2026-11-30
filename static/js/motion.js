@@ -25,6 +25,9 @@
     track.style.setProperty('--p', current.toFixed(4));
     // Five layers, five captions: the stylesheet shows the one for this part.
     track.setAttribute('data-step', Math.min(4, Math.floor(current * 5)));
+    // The labels fade in from 0.82 (home.css, .notes). From then on the
+    // board slides back to the left to make room for them.
+    track.classList.toggle('notes-on', current > 0.82);
     if (current !== target) {
       requestAnimationFrame(frame);
     } else {
@@ -40,6 +43,27 @@
     var start = window.innerHeight - stage.offsetHeight;
     target = Math.min(1, Math.max(0, (start - box.top) / room));
     if (!running) { running = true; requestAnimationFrame(frame); }
+  }
+
+  // ---- The board in the middle until the labels come --------------------
+  // The drawing keeps room on its right for the labels, so on its own the
+  // board looks pushed to the left. --board-shift is how far right it
+  // must move to sit in the middle of the drawing: the middle of the view
+  // minus the middle of the board, measured with getBBox(). Both are in
+  // the drawing's own units, and a CSS translate on a shape inside an
+  // <svg> uses those same units, so the value stays right at every width
+  // and needs no new measuring on resize.
+  var board = track.querySelector('.hero-board');
+  if (board) {
+    var view = board.ownerSVGElement.viewBox.baseVal;
+    var box = board.getBBox();
+    track.style.setProperty('--board-shift',
+      (view.x + view.width / 2 - (box.x + box.width / 2)).toFixed(1) + 'px');
+    // The slide is switched on only after the first frame, so the board
+    // starts in the middle instead of sliding there when the page opens.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { track.classList.add('board-ready'); });
+    });
   }
 
   // passive: we only read the position, so scrolling stays smooth.

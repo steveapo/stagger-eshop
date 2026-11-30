@@ -193,7 +193,9 @@
       // Thin slanted lines, used to fill the shadow.
       '<defs><pattern id="iso-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">' +
       '<line class="hatch-line" x1="0" y1="0" x2="0" y2="5"/></pattern></defs>' +
-      body + board + plate + switches + caps + labels + '</svg>';
+      // The board in one group, the labels apart: on the home page the
+      // board can then slide sideways on its own (motion.js, home.css).
+      group('hero-board', body + board + plate + switches + caps) + labels + '</svg>';
   }
 
   // ---- Single keycaps -------------------------------------------------
