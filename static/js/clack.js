@@ -146,6 +146,10 @@
   const SOUNDS = {
     // A key: a padded bottom-out, 150 Hz sinking to 85 Hz, gone by 110 ms.
     key: { thump: [150, 85, 1.1, 0.006, 0.11], whisper: [700, 700, 0.35, 0.01, 0.07] },
+    // The loader's keys: the press alone. The key's low thump, shorter
+    // and almost without the falling glide, and no breath of air, so
+    // nothing sounds like the key travelling, only it landing.
+    press: { thump: [130, 115, 1.0, 0.004, 0.06] },
     // A single keycap: the same tap, lighter and a touch higher.
     cap: { thump: [190, 120, 0.7, 0.006, 0.08], whisper: [800, 600, 0.25, 0.008, 0.05] },
     // The keycap puller: a short, snappy plastic clack. Quicker in and out
@@ -199,7 +203,10 @@
   // and louder. The steps are small, so it never sounds like a tune.
   let lastDetach = 0;
   function detachSound(layer, lifting) {
-    if (!ready()) {
+    // While the loader covers the page, the only sound is its presses:
+    // layers that settle under it (a reload part-way down the page) stay
+    // silent.
+    if (!ready() || document.querySelector(".loader:not(.done)")) {
       return;
     }
     const now = audio.currentTime;
@@ -337,7 +344,7 @@
   // loader.js types STAGGER with seven keycaps; home.css's loader-press
   // animation sends each one down and back. Every time a key's press
   // starts (animationstart, then animationiteration each round), it
-  // makes the key sound at the moment it bottoms out: 13% into the
+  // makes the press sound at the moment it bottoms out: 13% into the
   // animation, where the loader-press keyframes put the lowest point.
   // Driven by the animation's own events, so it cannot drift from it.
   // No animation under reduced motion means no sound, and nothing is
@@ -353,7 +360,7 @@
     function press(event) {
       if (event.animationName === "loader-press") {
         const length = parseFloat(getComputedStyle(event.target).animationDuration);
-        voice(SOUNDS.key, length * BOTTOM);
+        voice(SOUNDS.press, length * BOTTOM);
       }
     }
     loader.addEventListener("animationstart", press);
