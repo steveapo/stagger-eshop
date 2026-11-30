@@ -96,22 +96,24 @@ Not checked locally: the 500 page under the policy (with `DEBUG=True` Django
 shows its own debug page instead), and an image served from the Blob store
 (local uploads go to `media/`). Both are in the list below.
 
-## To fill in after the production deploy
-
-Everything in this part is a placeholder. Nothing below has been measured.
-
-### Lighthouse scores
-
-Run Lighthouse in Chrome (DevTools, Lighthouse tab, mode "Navigation",
-device "Mobile") on the live site.
+## Lighthouse scores (30 November 2026)
 
 | Page | Performance | Accessibility | Best Practices | SEO |
 |---|---|---|---|---|
-| Home `/` | _to fill in after the production deploy_ | _to fill in_ | _to fill in_ | _to fill in_ |
-| Product list `/products/` | _to fill in after the production deploy_ | _to fill in_ | _to fill in_ | _to fill in_ |
-| A product page | _to fill in after the production deploy_ | _to fill in_ | _to fill in_ | _to fill in_ |
+| Home `/`, mobile | 94 | 100 | 100 | 100 |
+| Home `/`, desktop | 99 | 100 | 100 | 100 |
+| Shop `/products/`, mobile | 97 | 100 | 100 | 100 |
+| Shop `/products/`, desktop | 100 | 100 | 100 | 100 |
 
-Date measured: _to fill in after the production deploy_
+Measured with Lighthouse CLI 13.6.0 against https://stagger-eshop.vercel.app
+after PR 40 was deployed (mobile is the default settings, desktop is
+`--preset=desktop`). The first run found a missing favicon (Best Practices
+96) and a layout shift on the desktop shop page (Performance 91); both were
+fixed in PR 40.
+
+## To fill in after the production deploy
+
+Everything in this part is a placeholder. Nothing below has been measured.
 
 ### Production checks
 
