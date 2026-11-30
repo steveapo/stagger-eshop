@@ -192,6 +192,8 @@
 {% block scripts %}
   {# defer: run the script after the page has been read. #}
   <script src="{% static 'js/engagement.js' %}" defer></script>
+  {# The total beside the quantity of Add to cart. #}
+  <script src="{% static 'js/add-total.js' %}" defer></script>
   {# iso.js makes the drawings; pictures.js puts the right one on the page. #}
   <script src="{% static 'js/iso.js' %}" defer></script>
   <script src="{% static 'js/pictures.js' %}" defer></script>
