@@ -16,7 +16,17 @@ one, and the same code runs on SQLite and on PostgreSQL.
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.db.models import Avg, Count, DecimalField, Exists, F, OuterRef, Q, Sum
+from django.db.models import (
+    Avg,
+    Count,
+    DecimalField,
+    Exists,
+    F,
+    FloatField,
+    OuterRef,
+    Q,
+    Sum,
+)
 from django.db.models.functions import Lower, TruncDate
 
 from catalog.models import Product
@@ -128,9 +138,11 @@ def top_rated(start, end, category):
     ratings = Rating.objects.filter(**_in_period("created_at", start, end))
     if category is not None:
         ratings = ratings.filter(_in_category("product__category", category))
+    # Stars are a Decimal, so Avg would give a Decimal, which the dashboard's
+    # JSON writes as text; output_field=FloatField() makes it a plain number.
     return list(
         ratings.values(name=F("product__name"))
-        .annotate(average=Avg("stars"), ratings=Count("id"))
+        .annotate(average=Avg("stars", output_field=FloatField()), ratings=Count("id"))
         .order_by("-average", "-ratings", "name")[:TOP]
     )
 

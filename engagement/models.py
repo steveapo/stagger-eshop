@@ -1,9 +1,13 @@
 """What users do around products: rate, wishlist, view and search."""
 
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
+from django.db.models.functions import Round
+from django.db.models.lookups import Exact
 
 from catalog.models import Product
 
@@ -18,11 +22,16 @@ class Rating(models.Model):
     )
     # related_name="ratings" is what Product.objects.with_rating() relies on.
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="ratings")
-    # Two guards for the 1 to 5 range. Validators run in forms and
-    # full_clean() and give a friendly message; they do not run on a plain
-    # save(), so the check constraint in Meta makes the database refuse too.
-    stars = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(5)]
+    # Half stars are allowed: 0.5, 1, 1.5 ... 5. A Decimal stores 3.5
+    # exactly; max_digits=2 and decimal_places=1 means one digit before the
+    # point and one after. Two guards for the range: the validators run in
+    # forms and full_clean() and give a friendly message; they do not run on
+    # a plain save(), so the check constraint in Meta makes the database
+    # refuse too.
+    stars = models.DecimalField(
+        max_digits=2,
+        decimal_places=1,
+        validators=[MinValueValidator(Decimal("0.5")), MaxValueValidator(5)],
     )
     review = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -35,10 +44,17 @@ class Rating(models.Model):
             models.UniqueConstraint(
                 fields=["user", "product"], name="one_rating_per_user_per_product"
             ),
-            # Q objects describe a condition; "&" means both must hold.
+            # Q objects describe a condition; "&" means all must hold.
+            # The last part is the half step: doubled, the stars must be a
+            # whole number (3.5 * 2 = 7, but 3.3 * 2 = 6.6). ROUND() exists
+            # in both SQLite and PostgreSQL, so the same rule works on both.
+            # full_clean() checks constraints too, so forms see it as well.
             models.CheckConstraint(
-                condition=Q(stars__gte=1) & Q(stars__lte=5),
-                name="rating_stars_between_1_and_5",
+                condition=Q(stars__gte=Decimal("0.5"))
+                & Q(stars__lte=5)
+                & Q(Exact(F("stars") * 2, Round(F("stars") * 2))),
+                name="rating_stars_half_steps_from_half_to_5",
+                violation_error_message="Stars must be from 0.5 to 5 in steps of 0.5.",
             ),
         ]
 

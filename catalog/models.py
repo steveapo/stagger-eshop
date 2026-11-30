@@ -55,9 +55,12 @@ class ProductQuerySet(models.QuerySet):
 
         "ratings" is the related name of engagement.Rating.product. A product
         without ratings gets avg_rating None and rating_count 0.
+        Stars are a Decimal; FloatField makes the average a plain float, the
+        same on SQLite and PostgreSQL (SQLite would round a Decimal average
+        to the column's one decimal place, PostgreSQL would not).
         """
         return self.annotate(
-            avg_rating=Avg("ratings__stars"),
+            avg_rating=Avg("ratings__stars", output_field=models.FloatField()),
             rating_count=Count("ratings"),
         )
 
