@@ -5,14 +5,13 @@ is replaced by a stand-in for the length of each test.
 """
 
 import json
-import unittest
 from io import BytesIO
 from unittest import mock
 
 from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, override_settings
 
-from stagger.storage import BlobStorage
+from stagger.storage import MAX_FILE_SIZE, BlobStorage
 
 
 def fake_urlopen(request, timeout=None):
@@ -57,14 +56,18 @@ class BlobStorageTests(SimpleTestCase):
         address = fake_urlopen.requests[0].full_url
         self.assertIn("pathname=a%26access%3Dprivate%23x.png", address)
 
-    @unittest.expectedFailure  # BlobStorage has no size limit of its own (foundation)
     def test_oversized_content_is_refused_by_the_storage_itself(self):
         """Attack: a large file saved through a path that skips the form checks.
 
-        Expected to fail today. The 4 MB limit lives in the forms only, so
-        code that saves a file directly (Django's admin, a later feature)
-        uploads whatever it is given.
+        The forms have a 4 MB limit, but code that saves a file directly
+        (Django's admin, a later feature) never runs them. The storage
+        checks the size itself and sends nothing.
         """
         with self.assertRaises(Exception):
             BlobStorage()._save("big.png", ContentFile(b"\0" * (5 * 1024 * 1024)))
         self.assertEqual(fake_urlopen.requests, [])
+
+    def test_content_of_exactly_the_limit_is_still_uploaded(self):
+        """The limit refuses files above 4 MB, not the 4 MB file itself."""
+        BlobStorage()._save("edge.png", ContentFile(b"\0" * MAX_FILE_SIZE))
+        self.assertEqual(len(fake_urlopen.requests), 1)
