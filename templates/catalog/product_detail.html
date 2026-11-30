@@ -10,8 +10,7 @@
   <header class="page-head">
     <nav aria-label="Breadcrumb">
       <ol class="crumbs">
-        <li><a href="{% url 'home' %}">Home</a></li>
-        <li><a href="{% url 'product_list' %}">Products</a></li>
+        <li><a href="{% url 'product_list' %}">Shop</a></li>
         {% if product.category.parent %}
           <li><a href="{% url 'category' product.category.parent.slug %}">{{ product.category.parent.name }}</a></li>
         {% endif %}
@@ -30,8 +29,19 @@
         {% if product.iso_image %}
           <img class="product-picture panel" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
         {% elif not images %}
-          <img class="product-picture panel" src="{% static 'img/placeholder-iso.svg' %}"
-               alt="{{ product.name }} (no picture yet)" width="400" height="300">
+          {# Stand-in pictures by kind of product, as on the cards. #}
+          {# data-product: pictures.js reads it to pick the drawing. #}
+          <picture data-product="{{ product.slug }}">
+            {% if product.layout %}
+              <source srcset="{% static 'img/keyboard-60.svg' %}">
+            {% elif product.switch_type %}
+              <source srcset="{% static 'img/switch.svg' %}">
+            {% elif "cable" in product.slug %}
+              <source srcset="{% static 'img/cable.svg' %}">
+            {% endif %}
+            <img class="product-picture panel" src="{% static 'img/placeholder-iso.svg' %}"
+                 alt="{{ product.name }} (no picture yet)" width="400" height="300">
+          </picture>
         {% endif %}
         {% if images %}
           <ul class="product-gallery">
@@ -145,4 +155,7 @@
 {% block scripts %}
   {# defer: run the script after the page has been read. #}
   <script src="{% static 'js/engagement.js' %}" defer></script>
+  {# iso.js makes the drawings; pictures.js puts the right one on the page. #}
+  <script src="{% static 'js/iso.js' %}" defer></script>
+  <script src="{% static 'js/pictures.js' %}" defer></script>
 {% endblock %}
