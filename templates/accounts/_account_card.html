@@ -1,6 +1,6 @@
 {# The card beside the forms of the profile pages: the person's picture, #}
 {# name and e-mail, links to the other account pages, and Log out.      #}
-<aside class="panel account-card" aria-labelledby="account-title">
+<aside id="account-card" class="panel account-card" aria-labelledby="account-title">
   {# The picture is decoration next to the name, so its alt is empty.  #}
   {# Without a picture, the first letter of the name stands in for it. #}
   {% if user.avatar %}

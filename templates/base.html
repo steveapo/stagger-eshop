@@ -21,6 +21,10 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# Page-specific stylesheets go here, after the site styles. #}
   {% block styles %}{% endblock %}
+  {# Forms with data-autosave save themselves. No "defer": the script #}
+  {# marks <html> before the page is drawn, so the fallback buttons   #}
+  {# never flash on screen. It is small and waits for nothing.        #}
+  <script src="{% static 'js/autosave.js' %}"></script>
 </head>
 <body>
   {# Skip link: the first Tab press lets keyboard users jump past the menu. #}

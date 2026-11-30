@@ -33,7 +33,9 @@
       </select>
     </div>
 
-    <div class="actions-row"><button class="button button-primary" type="submit">Apply</button></div>
+    {# analytics.js reloads the numbers on every change, so the button is #}
+    {# hidden while it runs (data-autosave-fallback, see site.css).       #}
+    <div class="actions-row" data-autosave-fallback><button class="button button-primary" type="submit">Apply</button></div>
   </form>
 
   {# Live region: screen readers read out each change of this line. #}
