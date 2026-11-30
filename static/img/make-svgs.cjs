@@ -1,7 +1,7 @@
-// make-svgs.cjs: writes keyboard-60.svg and switch.svg from the drawings
+// make-svgs.cjs: writes keyboard-60.svg, switch.svg and cable.svg from the drawings
 // of iso.js, so each drawing is defined in one place only.
 //
-// The pages draw with iso.js. These two files are for the places where no
+// The pages draw with iso.js. These files are for the places where no
 // script runs: a visitor without JavaScript, and the mini cart, which shows
 // the plain <picture> of each product. They are the same drawings, written
 // out once as files. Run this again after a change to iso.js or to the
@@ -20,6 +20,7 @@ const vm = require('vm');
 const FILES = {
   'keyboard-60.svg': 'keyboard',
   'switch.svg': 'magswitch',
+  'cable.svg': 'cable',
 };
 
 // Run iso.js as a page would. It leaves its functions on window.Iso.
