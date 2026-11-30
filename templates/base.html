@@ -100,6 +100,20 @@
             <li><a href="{% url 'login' %}" {% if here == 'login' %}aria-current="page"{% endif %}>Log in</a></li>
           {% endif %}
         {% endwith %}
+        {# Typing sounds on or off. clack.js shows it and sets its state;  #}
+        {# without JavaScript there are no sounds, so it stays hidden.     #}
+        {# The waves show when the sounds are on, the cross when off.      #}
+        <li>
+          <button type="button" class="icon-button sound-toggle" data-sound-toggle hidden
+                  aria-pressed="true" aria-label="Turn typing sounds off" title="Turn typing sounds off">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/>
+              <path class="sound-on" d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>
+              <path class="sound-on" d="M18 7a7 7 0 0 1 0 10"/>
+              <path class="sound-off" d="M16 10l4 4M20 10l-4 4"/>
+            </svg>
+          </button>
+        </li>
       </ul>
     </nav>
   </header>
@@ -135,6 +149,8 @@
           crossorigin="anonymous"></script>
   {# The mini cart under "Cart" in the menu (it does nothing without #mini-cart). #}
   <script src="{% static 'js/minicart.js' %}"></script>
+  {# Soft keyboard sounds while typing, and the speaker button in the menu. #}
+  <script src="{% static 'js/clack.js' %}"></script>
   {# Page-specific JavaScript goes here, after Bootstrap. #}
   {% block scripts %}{% endblock %}
 </body>

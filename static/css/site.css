@@ -205,6 +205,13 @@ main:focus {
   stroke-linejoin: round;
 }
 
+/* The speaker (clack.js): sound waves while the sounds are on, a cross */
+/* while they are off.                                                  */
+.sound-toggle[aria-pressed="true"] .sound-off,
+.sound-toggle[aria-pressed="false"] .sound-on {
+  display: none;
+}
+
 /* 5. Footer --------------------------------------------------------------- */
 
 .site-footer {
@@ -2309,15 +2316,16 @@ canvas {
     padding-block: 0.25rem;  /* the 44px links bring their own space */
   }
 
-  /* Closer links, so a customer's five links and the logout icon fit  */
-  /* on one line of a 375px phone. Each link stays 44px tall.          */
+  /* Closer links, so a customer's five links, the logout icon and the */
+  /* speaker fit on one line of a 375px phone. Each stays 44px tall.   */
   .site-links {
-    gap: 0 0.75rem;
+    gap: 0 0.5rem;
   }
 
   /* The icon has empty space inside its square; this pulls it back to */
   /* the same distance from its neighbour as the links.                */
-  .site-links > li > form > .icon-button {
+  .site-links > li > form > .icon-button,
+  .site-links > li > .icon-button {
     margin-left: -0.5rem;
   }
 }
