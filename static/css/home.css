@@ -17,8 +17,6 @@
 /* 1. Colours and shared pieces -------------------------------------------- */
 
 :root {
-  --stroke: #6b6b75;  /* the lines of the drawings */
-  --tint: #e3eafc;    /* the pale blue of the accent parts */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);  /* fast start, slow soft end */
   --header: 3.5rem;   /* height of the site header, which stays on top */
 }
@@ -169,74 +167,8 @@
 
 /* 3. How the drawings look ------------------------------------------------ */
 
-/* Every drawing is made of flat faces with a thin outline. */
-.iso .face {
-  fill: var(--bg);
-  stroke: var(--stroke);
-  stroke-width: 0.8;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;  /* lines stay thin when the drawing is large */
-}
-
-/* Sides that face right are a tone darker, as if lit from the left. */
-.iso .right { fill: #f1f1ee; }
-.iso .case .right { fill: #e9e9e5; }
-
-/* The inside of a tray: the keyboard case and the travel case. */
-.iso .recess {
-  fill: #f1f1ee;
-  stroke: var(--stroke);
-  stroke-width: 0.6;
-  vector-effect: non-scaling-stroke;
-}
-
-/* The blue parts. */
-.iso .accent .face {
-  fill: var(--tint);
-  stroke: var(--accent);
-}
-
-/* The letter on a key. */
-.iso .legend {
-  font: 600 8px var(--font-text);
-  fill: var(--stroke);
-  pointer-events: none;  /* a click goes through to the key under it */
-}
-.iso .legend.small { font-size: 4.5px; }
-.iso .accent .legend { fill: var(--accent); }
-
-/* Small flat marks: the dish of a cap, a hole in the plate, a sensor. */
-.iso .dish,
-.iso .hole {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 0.6;
-  vector-effect: non-scaling-stroke;
-  pointer-events: none;
-}
-.iso .hole { stroke: var(--stroke); }
-.iso .accent .dish { stroke: #b9c8f3; }
-.iso .sensor { fill: var(--accent); }
-
-/* The shadow is filled with thin slanted lines instead of grey. */
-.iso .shadow { fill: url(#iso-hatch); }
-.iso .hatch-line { stroke: #c9c9c4; stroke-width: 1; }
-
-/* The LED: a small coloured square on the sensor board, one for each    */
-/* key. You see it when the layers are apart. hsl() builds its colour    */
-/* from --hue, which iso.js sets from the place of the key.              */
-.iso .led polygon {
-  fill: hsl(var(--hue) 95% 58%);
-  stroke: hsl(var(--hue) 80% 42%);
-  stroke-width: 0.5;
-  vector-effect: non-scaling-stroke;
-}
-
-/* Details of the single keycaps: grip dots, and the clear shell whose   */
-/* sides let the core show through.                                      */
-.iso .dot { fill: var(--accent); }
-.iso .clear .left,
-.iso .clear .right { fill-opacity: 0.35; }
+/* The lines and colours of the drawings are in site.css (Drawings),   */
+/* because the shop shows the same drawings on its cards.              */
 
 /* 4. What moves in the keyboard ------------------------------------------- */
 
