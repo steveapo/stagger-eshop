@@ -22,7 +22,7 @@
 
     {% include "_form_fields.html" %}
 
-    <div {% if object %}data-autosave-fallback{% endif %}><button class="button button-primary" type="submit">{% if object %}Save{% else %}Create{% endif %}</button></div>
+    <div {% if object %}data-autosave-fallback{% endif %}><button class="button button-primary" type="submit">{% if object %}{% include "icons/check.html" %} Save{% else %}{% include "icons/plus.html" %} Create{% endif %}</button></div>
   </form>
 
   <p class="actions-row"><a href="{{ cancel_url }}">Back to the list</a></p>

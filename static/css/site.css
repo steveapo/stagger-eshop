@@ -145,8 +145,10 @@ main:focus {
   font-size: 0.9375rem;
 }
 
-/* Each link is at least 44px tall (2.75rem), so a finger can hit it. */
-.site-links a {
+/* Each link is at least 44px tall (2.75rem), so a finger can hit it.  */
+/* "> li >": only the menu's own links, not the links inside the mini */
+/* cart panel, which also sits in this list.                          */
+.site-links > li > a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -155,8 +157,8 @@ main:focus {
 }
 
 /* The open page and the hovered link are shown in the main text colour. */
-.site-links a:hover,
-.site-links a[aria-current="page"] {
+.site-links > li > a:hover,
+.site-links > li > a[aria-current="page"] {
   color: var(--ink);
 }
 
@@ -203,6 +205,13 @@ main:focus {
   stroke-linejoin: round;
 }
 
+/* The speaker (clack.js): sound waves while the sounds are on, a cross */
+/* while they are off.                                                  */
+.sound-toggle[aria-pressed="true"] .sound-off,
+.sound-toggle[aria-pressed="false"] .sound-on {
+  display: none;
+}
+
 /* 5. Footer --------------------------------------------------------------- */
 
 .site-footer {
@@ -218,8 +227,13 @@ main:focus {
 
 /* 6. Buttons -------------------------------------------------------------- */
 
+/* inline-flex puts a button's icon and words in one centred row, with */
+/* the gap between them; a button without an icon looks the same.     */
 .button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   padding: 0.625rem 1.125rem;
   border: 1px solid var(--ink);
   border-radius: var(--radius);
@@ -267,6 +281,26 @@ main:focus {
   background: #8f1c13;
   border-color: #8f1c13;
   color: #fff;
+}
+
+/* A small icon from templates/icons/, drawn like the menu's log-out    */
+/* icon: lines in the text colour, round ends and corners. 1rem = 16px. */
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* In a plain text link (not a button) the icon sits on the line of the */
+/* words, with a little space after it.                                 */
+a:not(.button) > .icon {
+  margin-right: 0.375rem;
+  vertical-align: -0.125em;
 }
 
 /* Visitors who asked their system for less motion get no transitions. */
@@ -436,6 +470,96 @@ main input[type="file"] {
   min-height: 2.75rem;
 }
 
+/* Menus (<select>) that open as the site's own dropdown panel, not the  */
+/* system list. "appearance: base-select" lets CSS style the open list   */
+/* (::picker(select)), its options, the arrow and the tick, while it     */
+/* stays a real <select>: the keyboard, screen readers, form sending and */
+/* the scripts all work as before. Browsers that do not know it skip     */
+/* this block (@supports) and show their own list under the same closed */
+/* field, styled by the rule for inputs above.                           */
+@supports (appearance: base-select) {
+  main select,
+  main select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* The closed field: the chosen option, then the arrow on the right. */
+  main select {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+
+  /* The arrow: a chevron drawn with the icon line style, used as a mask */
+  /* so it takes the muted text colour. It turns over when open.         */
+  main select::picker-icon {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    margin-left: auto;
+    background-color: var(--muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 0.15s;
+  }
+
+  main select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  /* The open list: a white panel like the mini cart, never wider than */
+  /* the screen, scrolling inside when it is long.                     */
+  main select::picker(select) {
+    margin-block: 0.375rem;
+    padding: 0.375rem;
+    max-width: calc(100vw - 2rem);
+    max-height: min(20rem, 60vh);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(15, 15, 18, 0.12);
+  }
+
+  /* One option: 44px tall for a finger, the tick on its right. */
+  main select option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+  }
+
+  main select option:hover,
+  main select option:focus-visible {
+    background: #e3eafc;  /* the pale accent blue */
+    outline: none;
+  }
+
+  /* The chosen option: accent blue, bold, with a tick. */
+  main select option:checked {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  main select option::checkmark {
+    order: 1;  /* after the words, not before */
+    margin-left: auto;
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main select::picker-icon {
+    transition: none;
+  }
+}
+
 /* Django marks a field that failed validation with aria-invalid. */
 /* ".field" makes this rule as strong as the field rule above (both     */
 /* count two classes or attributes), and coming later it wins, so the   */
@@ -580,6 +704,55 @@ fieldset {
 
 .inline-form .field {
   width: 5.5rem;
+}
+
+/* "Total €269.70" on its own line under the quantity and the button. */
+.inline-form .add-total {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;  /* digits keep their width as they change */
+}
+
+/* A shop card has no quantity field, so no total either. */
+.product-card .add-total {
+  display: none;
+}
+
+/* The product page's row: quantity, Add to cart, then the heart, with  */
+/* the total on a line of its own under them. "display: contents" lets */
+/* the Add to cart form's fields take part in this row as if they were  */
+/* its own, while they still belong to their form.                     */
+.buy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.buy-row > .inline-form {
+  display: contents;
+}
+
+.buy-row .add-total {
+  order: 1;  /* after the heart */
+}
+
+/* The heart sits in the row like the logout icon: a 44px square, here */
+/* with a border so it reads as a button next to Add to cart.           */
+.wishlist-button {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* Saved: the heart filled in the accent blue. */
+.wishlist-button[aria-pressed="true"],
+.wishlist-button[aria-pressed="true"]:hover {
+  color: var(--accent);
+}
+
+.wishlist-button[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 
 /* 10. Tables ---------------------------------------------------------------- */
@@ -1008,6 +1181,118 @@ fieldset {
   list-style: none;
 }
 
+/* A picture that opens large (lightbox.js makes the box a button). It */
+/* shows no button look of its own: only the zoom pointer.             */
+.zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+}
+
+/* Two classes, so it beats Bootstrap's "pointer" rule for buttons. */
+.product-media .zoom {
+  cursor: zoom-in;
+}
+
+.zoom picture {
+  display: block;
+}
+
+.zoom .product-picture {
+  margin: 0;
+}
+
+/* The large view: a white tile in the middle of the screen, at most  */
+/* 90% of its width and 85% of its height. The dialog has no padding, */
+/* so a click on its edge counts as a click on the backdrop.          */
+.lightbox {
+  max-width: 90vw;
+  max-height: 85vh;
+  padding: 0;
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: 0 16px 48px rgba(15, 15, 18, 0.2);
+}
+
+.lightbox::backdrop {
+  background: rgba(15, 15, 18, 0.6);  /* the ink colour, dimmed */
+}
+
+/* The cross in the top-right corner, above the picture. */
+.lightbox-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.lightbox-frame {
+  padding: 1.5rem;
+}
+
+/* The copy of the picture: a 4:3 box (like everywhere else) as large as */
+/* fits, whether the width or the height runs out first. A photo is     */
+/* shown whole (object-fit: contain); a drawing scales with its box.     */
+.lightbox-frame .product-picture,
+.lightbox-frame img {
+  display: block;
+  width: min(calc(90vw - 3rem), calc((85vh - 3rem) * 4 / 3));
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* On a phone it takes almost the whole screen. */
+@media (max-width: 599px) {
+  .lightbox {
+    max-width: 96vw;
+    max-height: 92vh;
+  }
+
+  .lightbox-frame {
+    padding: 3.25rem 0.75rem 0.75rem;  /* room for the cross on top */
+  }
+
+  .lightbox-frame .product-picture,
+  .lightbox-frame img {
+    width: min(calc(96vw - 1.5rem), calc((92vh - 4rem) * 4 / 3));
+  }
+}
+
+/* A short fade and grow when it opens. */
+.lightbox[open] {
+  animation: lightbox-in 0.18s ease-out;
+}
+
+.lightbox[open]::backdrop {
+  animation: lightbox-fade 0.18s ease-out;
+}
+
+@keyframes lightbox-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lightbox-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox[open],
+  .lightbox[open]::backdrop {
+    animation: none;
+  }
+}
+
 /* The buying column: each part under the one before, evenly spaced. */
 .product-buy {
   display: grid;
@@ -1027,14 +1312,110 @@ fieldset {
 }
 
 /* The line the script writes "Your rating was saved." into. An empty */
-/* line takes no room.                                                 */
+/* line takes no room (not even a gap of the column's grid).          */
 .status-line {
-  margin: 1.5rem 0 0;
+  margin: 0;
   font-weight: 500;
 }
 
 .status-line:empty {
-  margin: 0;
+  display: none;
+}
+
+/* The average: small stars, then the words. */
+.rating-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Five stars, an outline row with a filled row on top (_stars.html). */
+/* flex: the stars touch, so 10% of the width is exactly half a star. */
+.stars {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  color: var(--accent);
+}
+
+.stars-row {
+  display: flex;
+}
+
+.stars .star {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* The filled row lies on the outlines and is cut at its right edge. */
+.stars-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  width: 0;
+}
+
+.stars-fill .star {
+  flex: none;  /* the cut row must not squeeze its stars */
+  fill: currentColor;
+}
+
+/* How much of the filled row shows: 10% per half star. */
+.stars[data-halves="1"] .stars-fill { width: 10%; }
+.stars[data-halves="2"] .stars-fill { width: 20%; }
+.stars[data-halves="3"] .stars-fill { width: 30%; }
+.stars[data-halves="4"] .stars-fill { width: 40%; }
+.stars[data-halves="5"] .stars-fill { width: 50%; }
+.stars[data-halves="6"] .stars-fill { width: 60%; }
+.stars[data-halves="7"] .stars-fill { width: 70%; }
+.stars[data-halves="8"] .stars-fill { width: 80%; }
+.stars[data-halves="9"] .stars-fill { width: 90%; }
+.stars[data-halves="10"] .stars-fill { width: 100%; }
+
+/* The rating form in the buying column, as wide as the column. */
+.rate-box {
+  justify-self: stretch;
+  margin-top: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.rate-box h2 {
+  font-size: 1.125rem;
+}
+
+/* The stars to click: 44px tall (2.75rem), each star 2.25rem. */
+.star-input {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.star-input .star {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* The stars need JavaScript; without it the number field is shown, */
+/* and with it the field is hidden (it still holds the value sent). */
+html:not(.js) .star-input,
+.js .stars-fallback {
+  display: none;
+}
+
+/* Description and details: side by side, half each, from 768px up. */
+@media (min-width: 768px) {
+  .product-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem;
+  }
 }
 
 /* Running text is kept narrow so the lines stay easy to read. */
@@ -1391,6 +1772,191 @@ canvas {
   }
 }
 
+/* The mini cart under "Cart" in the menu (minicart.js). ---------------- */
+
+/* The panel hangs from the Cart item of the menu. */
+.nav-cart {
+  position: relative;
+}
+
+/* minicart.js turns the Cart link into this button; it looks the same. */
+.nav-cart-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-cart-button:hover,
+.nav-cart-button[aria-expanded="true"] {
+  color: var(--ink);
+}
+
+/* A white panel, centred under the word Cart, about 360px wide. It is a */
+/* column: head, status, then the lines, which scroll inside when the   */
+/* cart is long (max-height), while the panel's edge stays in place.    */
+.mini-cart {
+  position: absolute;
+  top: calc(100% + 0.625rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 22.5rem;
+  max-height: min(70vh, 36rem);
+  padding: 0.75rem 1.25rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(15, 15, 18, 0.12);  /* soft, ink at 12% */
+  color: var(--ink);
+}
+
+/* The "hidden" attribute must win over display: flex above. */
+.mini-cart[hidden] {
+  display: none;
+}
+
+/* The small caret pointing up at Cart: a white square turned 45°, with */
+/* the panel's border on its two upper sides.                           */
+.mini-cart::before {
+  content: "";
+  position: absolute;
+  top: -0.4rem;
+  left: calc(50% - 0.375rem);
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+.mini-cart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mini-cart-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* The cross's square has empty space; this lines the cross up with the */
+/* right edge of the lines below, as on the cart page.                  */
+.mini-cart-head .icon-button {
+  margin-right: -0.75rem;
+}
+
+/* The part that scrolls. min-height: 0 lets it shrink inside the column. */
+/* The side padding (taken back by the margin) leaves room for a line's  */
+/* highlight, so nothing sticks out and no sideways scrollbar appears.   */
+.mini-cart [data-mini-cart-body] {
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+}
+
+/* Lines in the panel always use the phone layout of the cart page: two */
+/* rows beside a small picture, since the panel is narrow on any screen. */
+.mini-cart .cart-line {
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "picture info   remove"
+    "picture amount total";
+  gap: 0.5rem 0.75rem;
+}
+
+.mini-cart .line-list > li {
+  padding: 0.75rem 0.5rem;
+  margin-inline: -0.5rem;  /* room for the highlight, text stays in line */
+  border-radius: var(--radius);
+}
+
+/* The cross pulls back only as far as the line's own padding, so it */
+/* stays inside the panel.                                            */
+.mini-cart .cart-line .line-remove {
+  margin-right: -0.5rem;
+}
+
+/* The line just added: the pale accent blue, fading out (2 seconds; */
+/* minicart.js removes the class after the same time).               */
+.mini-cart .is-new {
+  animation: mini-cart-new 2s ease-out;
+}
+
+@keyframes mini-cart-new {
+  from { background-color: #e3eafc; }
+  to { background-color: transparent; }
+}
+
+/* Less motion: no fade, the blue just stays while the class is on. */
+@media (prefers-reduced-motion: reduce) {
+  .mini-cart .is-new {
+    animation: none;
+    background-color: #e3eafc;
+  }
+}
+
+/* Total, the checkout button across the panel, and "View cart". */
+.mini-cart-foot {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.mini-cart-foot .button {
+  width: 100%;
+}
+
+/* "View cart": 44px tall for a finger, centred under the button. */
+.mini-cart-foot > a:not(.button) {
+  justify-self: center;
+  padding: 0.6875rem 0;
+  margin-top: -0.75rem;  /* the padding above takes the place of the gap */
+}
+
+.mini-cart-empty p {
+  margin: 0.5rem 0 1rem;
+  color: var(--muted);
+}
+
+/* On a phone: a sheet across the whole width, fixed just under the     */
+/* header (minicart.js measures where it ends: --sheet-top), so it is   */
+/* in view even after the page has scrolled. No caret.                  */
+@media (max-width: 599px) {
+  .mini-cart {
+    position: fixed;
+    top: var(--sheet-top, 0);
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: calc(100vh - var(--sheet-top, 0px));
+    transform: none;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+
+  .mini-cart::before {
+    display: none;
+  }
+
+  /* A blur on the header would make "fixed" above mean "fixed inside   */
+  /* the header". So here the header is plain page colour, with no blur. */
+  .site-header {
+    background: var(--bg);
+    backdrop-filter: none;
+  }
+}
+
 /* One order in the list of orders: number, date, status and total in a */
 /* row from 600px up, in two rows of two on a phone. "relative" lets    */
 /* the link of the number cover the whole row (see ::after below).      */
@@ -1504,6 +2070,38 @@ canvas {
 .row-list .meta {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+/* A small square picture before a product's name. It reuses the shop   */
+/* card picture (class product-picture: the light ground and rounded    */
+/* corners), made square and 44px wide, the height of a row.            */
+.row-thumb {
+  flex: none;  /* never squeezed by a long name */
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.row-thumb picture,
+.row-thumb .product-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;  /* the box above sets the shape, not 4:3 */
+  margin: 0;
+}
+
+/* A drawing made by iso.js keeps a smaller margin in so small a box. */
+.row-thumb svg {
+  inset: 0.25rem;
+  width: calc(100% - 0.5rem);
+  height: calc(100% - 0.5rem);
+}
+
+/* After a picture, the name takes the free space, so the details stay */
+/* on the right; min-width: 0 lets a long name wrap instead of pushing. */
+.row-thumb + a {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* The personal dashboard: four panels, two by two when there is room. */
@@ -1634,6 +2232,20 @@ canvas {
     margin-inline: auto;
     border-radius: var(--radius);  /* the keycap drawing has a grey ground */
   }
+
+  /* Register: the column of three switches, in the middle of the form's */
+  /* height (align-self), so it does not need to stick.                  */
+  .auth-stack {
+    align-self: center;
+    position: static;
+    padding-top: 0;
+  }
+
+  /* A fixed 160px: at this width the drawing's 44.4-unit gaps are   */
+  /* 32px (switch-stack.svg explains the sum).                           */
+  .auth-stack img {
+    width: 160px;
+  }
 }
 
 /* Inside the form panel, so .form's own width limit is not needed. */
@@ -1718,15 +2330,16 @@ canvas {
     padding-block: 0.25rem;  /* the 44px links bring their own space */
   }
 
-  /* Closer links, so a customer's five links and the logout icon fit  */
-  /* on one line of a 375px phone. Each link stays 44px tall.          */
+  /* Closer links, so a customer's five links, the logout icon and the */
+  /* speaker fit on one line of a 375px phone. Each stays 44px tall.   */
   .site-links {
-    gap: 0 0.75rem;
+    gap: 0 0.5rem;
   }
 
   /* The icon has empty space inside its square; this pulls it back to */
   /* the same distance from its neighbour as the links.                */
-  .site-links .icon-button {
+  .site-links > li > form > .icon-button,
+  .site-links > li > .icon-button {
     margin-left: -0.5rem;
   }
 }

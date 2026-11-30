@@ -8,7 +8,7 @@
   </header>
   {% include "backoffice/_top.html" %}
 
-  <p><a class="button button-primary" href="{% url 'manage_category_create' %}">Add a category</a></p>
+  <p><a class="button button-primary" href="{% url 'manage_category_create' %}">{% include "icons/plus.html" %} Add a category</a></p>
 
   {% if categories %}
     <div class="table-scroll" role="region" aria-label="All categories" tabindex="0">

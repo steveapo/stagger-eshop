@@ -25,15 +25,16 @@
 
         {# Carries the page the person first asked for through the POST. #}
         <input type="hidden" name="next" value="{{ next }}">
-        <div><button class="button button-primary" type="submit">Log in</button></div>
+        <div><button class="button button-primary" type="submit">{% include "icons/log-in.html" %} Log in</button></div>
       </form>
 
       <p class="auth-switch">New here? <a href="{% url 'register' %}">Create an account</a></p>
     </div>
 
-    {# Decoration only, so its alt is empty. #}
+    {# Decoration only, so its alt is empty: a cable plugged into the     #}
+    {# keyboard, for "plugging back in". No background, like register's. #}
     <div class="auth-figure">
-      <img src="{% static 'img/placeholder-iso.svg' %}" alt="" width="400" height="300">
+      <img src="{% static 'img/cable-plug.svg' %}" alt="" width="400" height="300">
     </div>
   </div>
 {% endblock %}

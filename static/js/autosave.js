@@ -127,8 +127,11 @@
       // After a good save a view may send the browser to another page (the
       // back-office list, for example). fetch() follows it, and
       // response.url tells where it ended. Then we load this page again to
-      // get the fresh form.
-      if (new URL(response.url).pathname !== location.pathname) {
+      // get the fresh form. A form marked data-autosave-follow wants the
+      // page it was sent to instead: the mini cart reads the /cart/ page
+      // even when it is open on the shop.
+      const moved = new URL(response.url).pathname !== location.pathname;
+      if (moved && !form.hasAttribute("data-autosave-follow")) {
         page = await readPage(await fetch(location.href));
       }
       const regions = form.dataset.autosaveSwap.split(" ");
@@ -151,6 +154,11 @@
             form.closest("li").remove();
           }
         }
+        // Tell other scripts the new page arrived, so they can read more
+        // from it: the mini cart (minicart.js) takes its new total.
+        document.dispatchEvent(new CustomEvent("autosave:saved", {
+          detail: { form: form, page: page },
+        }));
       }
 
       if (notice) {

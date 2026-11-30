@@ -8,7 +8,7 @@
   </header>
   {% include "backoffice/_top.html" %}
 
-  <p><a class="button button-primary" href="{% url 'manage_product_create' %}">Add a product</a></p>
+  <p><a class="button button-primary" href="{% url 'manage_product_create' %}">{% include "icons/plus.html" %} Add a product</a></p>
 
   {% if products %}
     <div class="table-scroll" role="region" aria-label="All products" tabindex="0">

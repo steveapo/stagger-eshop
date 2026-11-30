@@ -24,13 +24,18 @@
 
   <div class="product">
     {# Pictures: the main one, then the gallery. With neither, the placeholder. #}
+    {# Each sits in a data-zoom box: lightbox.js turns the box into a button  #}
+    {# that shows the picture large. data-zoom holds the words for its name.  #}
     <div class="product-media">
       {% with images=product.images.all %}
         {% if product.iso_image %}
-          <img class="product-picture panel" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
+          <div class="zoom" data-zoom="{{ product.name }}">
+            <img class="product-picture panel" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
+          </div>
         {% elif not images %}
           {# Stand-in pictures by kind of product, as on the cards. #}
           {# data-product: pictures.js reads it to pick the drawing. #}
+          <div class="zoom" data-zoom="{{ product.name }}">
           <picture data-product="{{ product.slug }}">
             {% if product.layout %}
               <source srcset="{% static 'img/keyboard-60.svg' %}">
@@ -42,13 +47,18 @@
             <img class="product-picture panel" src="{% static 'img/placeholder-iso.svg' %}"
                  alt="{{ product.name }} (no picture yet)" width="400" height="300">
           </picture>
+          </div>
         {% endif %}
         {% if images %}
           <ul class="product-gallery">
             {% for picture in images %}
               {# A gallery row may exist before its file is uploaded. #}
               {% if picture.image %}
-                <li><img class="product-picture" src="{{ picture.image.url }}" alt="{{ picture.alt_text }}"></li>
+                <li>
+                  <div class="zoom" data-zoom="{{ picture.alt_text|default:product.name }}">
+                    <img class="product-picture" src="{{ picture.image.url }}" alt="{{ picture.alt_text }}">
+                  </div>
+                </li>
               {% endif %}
             {% endfor %}
           </ul>
@@ -56,67 +66,105 @@
       {% endwith %}
     </div>
 
+    {# The large view of a picture. A native <dialog> opened with           #}
+    {# showModal() dims the page behind it, keeps the keyboard inside and   #}
+    {# closes on Escape by itself. lightbox.js puts a copy of the clicked   #}
+    {# picture in the frame. method="dialog" lets the cross close it.       #}
+    <dialog id="lightbox" class="lightbox">
+      <form method="dialog">
+        <button class="icon-button lightbox-close" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </form>
+      <div class="lightbox-frame" data-lightbox-frame></div>
+    </dialog>
+
     <div class="product-buy">
       <p class="product-price">&euro;{{ product.price }}</p>
-      {# engagement.js rewrites this line after a rating is saved. #}
-      <p id="rating-summary">
+      {# The average as stars and words. widthratio turns the average into  #}
+      {# half stars (4.3 × 2 = 8.6, rounded to 9 = four and a half stars).  #}
+      {# engagement.js rewrites both after a rating is saved.               #}
+      <p id="rating-summary" class="rating-summary">
         {% if product.rating_count %}
-          Rated {{ product.avg_rating|floatformat:1 }} out of 5 ({{ product.rating_count }})
+          {% widthratio product.avg_rating 1 2 as average_halves %}
+          {% include "catalog/_stars.html" with halves=average_halves %}
+          <span class="rating-words">Rated {{ product.avg_rating|floatformat:1 }} out of 5 ({{ product.rating_count }})</span>
         {% else %}
-          No ratings yet
+          {% include "catalog/_stars.html" with halves=0 %}
+          <span class="rating-words">No ratings yet</span>
         {% endif %}
       </p>
 
       {# Quantity and "Add to cart" while in stock; "Out of stock" if not. #}
       {% if product.stock > 0 %}<p><span class="tag">In stock</span></p>{% endif %}
-      {% include "orders/_add_to_cart_form.html" %}
+      {# One row: quantity, Add to cart and the heart (see .buy-row). #}
+      <div class="buy-row">
+        {% include "orders/_add_to_cart_form.html" %}
 
-      {# The wishlist button. engagement.js sends the form in the background, #}
-      {# so the page does not reload.                                        #}
-      {% if user.is_authenticated %}
-        <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
-          {% csrf_token %}
-          <button class="button button-quiet" type="submit">{% if in_wishlist %}Remove from wishlist{% else %}Add to wishlist{% endif %}</button>
-        </form>
-      {% else %}
+        {# The wishlist heart: outlined when not saved, filled when saved.  #}
+        {# aria-pressed tells screen readers which; the label says what a  #}
+        {# press does. engagement.js sends the form in the background and  #}
+        {# flips all of these, so the page does not reload.                #}
+        {% if user.is_authenticated %}
+          <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
+            {% csrf_token %}
+            <button class="icon-button wishlist-button" type="submit"
+                    aria-pressed="{% if in_wishlist %}true{% else %}false{% endif %}"
+                    aria-label="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}"
+                    title="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}">
+              {% include "icons/heart.html" %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if not user.is_authenticated %}
         {# next= brings the visitor back to this product after logging in. #}
         <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a> to rate this product or add it to your wishlist.</p>
+      {% endif %}
+
+      {# A live region: screen readers read new text placed here aloud,  #}
+      {# without moving the focus. The script writes "Your rating was    #}
+      {# saved." and the like here, for the wishlist and the rating.     #}
+      <p id="engagement-status" class="status-line" role="status" aria-live="polite"></p>
+
+      {# The rating, in this column beside the pictures. engagement.js   #}
+      {# sends it in the background when "Submit rating" is pressed.     #}
+      {% if user.is_authenticated %}
+        <section class="rate-box" aria-labelledby="rate-title">
+          <h2 id="rate-title">Rate this product</h2>
+          <form id="rating-form" class="form" method="post" action="{% url 'rate_product' product.slug %}">
+            {# The hidden token field; the script copies it into a request header. #}
+            {% csrf_token %}
+            <div class="field">
+              <label id="rating-label" for="rating-stars">Your rating</label>
+              {# The stars: a slider for the keyboard and screen readers, #}
+              {# shown only with JavaScript (engagement.js drives it).    #}
+              {# A click on the left half of a star gives x.5, on the     #}
+              {# right half the whole star.                               #}
+              {% if user_rating %}{% widthratio user_rating.stars 1 2 as my_halves %}{% endif %}
+              <div class="star-input" role="slider" tabindex="0" aria-labelledby="rating-label"
+                   aria-valuemin="0.5" aria-valuemax="5">
+                {% include "catalog/_stars.html" with halves=my_halves %}
+              </div>
+              {# The value that is sent. Without JavaScript it is the field #}
+              {# to type in; with it, it is hidden and the stars fill it.  #}
+              <input class="stars-fallback" type="number" id="rating-stars" name="stars"
+                     min="0.5" max="5" step="0.5" value="{{ user_rating.stars|default:'' }}" required>
+            </div>
+            <div class="field">
+              <label for="rating-review">Your review (optional)</label>
+              <textarea id="rating-review" name="review" rows="3" maxlength="2000">{{ user_rating.review }}</textarea>
+            </div>
+            <div><button class="button button-primary" type="submit">{% include "icons/star.html" %} Submit rating</button></div>
+          </form>
+        </section>
       {% endif %}
     </div>
   </div>
 
-  {# A live region: screen readers read new text placed here aloud, without #}
-  {# moving the focus. The script writes "Rating saved" and the like here.  #}
-  {# It sits between the wishlist button and the rating form, the two      #}
-  {# forms that write to it.                                               #}
-  <p id="engagement-status" class="status-line" role="status" aria-live="polite"></p>
-
-  {# The rating form. engagement.js sends it in the background as well. #}
-  {% if user.is_authenticated %}
-    <section class="section" aria-labelledby="rate-title">
-      <h2 id="rate-title">Rate this product</h2>
-      <form id="rating-form" class="form" method="post" action="{% url 'rate_product' product.slug %}">
-        {# The hidden token field; the script copies it into a request header. #}
-        {% csrf_token %}
-        <div class="field">
-          <label for="rating-stars">Your rating</label>
-          <select id="rating-stars" name="stars" required>
-            <option value="">Choose</option>
-            {# "54321" gives the five options without a list from the view. #}
-            {% for value in "54321" %}
-              <option value="{{ value }}"{% if user_rating.stars|stringformat:"s" == value %} selected{% endif %}>{{ value }} out of 5</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="field">
-          <label for="rating-review">Your review (optional)</label>
-          <textarea id="rating-review" name="review" rows="3" maxlength="2000">{{ user_rating.review }}</textarea>
-        </div>
-        <div data-autosave-fallback><button class="button button-primary" type="submit">Save rating</button></div>
-      </form>
-    </section>
-  {% endif %}
-
+  {# Description and details side by side from 768px, one under the other on a phone. #}
+  <div class="product-info">
   <section class="section" aria-labelledby="about-title">
     <h2 id="about-title">About this product</h2>
     <div class="product-text">
@@ -148,6 +196,7 @@
       {% endif %}
     </dl>
   </section>
+  </div>
 
   {% include "recommender/_strip.html" with strip_title="Builders also viewed" %}
 {% endblock %}
@@ -155,7 +204,11 @@
 {% block scripts %}
   {# defer: run the script after the page has been read. #}
   <script src="{% static 'js/engagement.js' %}" defer></script>
+  {# The total beside the quantity of Add to cart. #}
+  <script src="{% static 'js/add-total.js' %}" defer></script>
   {# iso.js makes the drawings; pictures.js puts the right one on the page. #}
   <script src="{% static 'js/iso.js' %}" defer></script>
   <script src="{% static 'js/pictures.js' %}" defer></script>
+  {# After pictures.js, so the drawings are in place before they are copied. #}
+  <script src="{% static 'js/lightbox.js' %}" defer></script>
 {% endblock %}
