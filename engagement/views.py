@@ -57,10 +57,12 @@ def rate_product(request, slug):
         return refusal
 
     # The body is whatever the browser sent. json.loads raises ValueError
-    # for text that is not JSON and for bytes that are not text.
+    # for text that is not JSON and for bytes that are not text. It raises
+    # RecursionError for a body nested too deep to read, such as 100,000
+    # opening brackets: each bracket is one more nested call in the reader.
     try:
         data = json.loads(request.body)
-    except ValueError:
+    except (ValueError, RecursionError):
         return error("The request body must be JSON.", 400)
     # Valid JSON can still be a list or a number; we need an object.
     if not isinstance(data, dict):
@@ -77,6 +79,11 @@ def rate_product(request, slug):
         return error(
             f"The review must be text of at most {MAX_REVIEW_LENGTH} characters.", 400
         )
+    # The null byte (written "\u0000" in JSON) is not something a person
+    # types. PostgreSQL refuses to store text holding it, so the save below
+    # would end in a 500; we refuse it here with a clear answer instead.
+    if "\x00" in review:
+        return error("The review holds a character that is not allowed.", 400)
 
     # One rating per user per product: change the existing row if there is
     # one, otherwise create it. The first two arguments find the row, the

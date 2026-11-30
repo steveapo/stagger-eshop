@@ -54,7 +54,13 @@ def read_filters(params):
     Returns (start, end, category).
     """
     end = parse_date(params.get("to", "")) or timezone.localdate()
-    start = parse_date(params.get("from", "")) or end - timedelta(days=DEFAULT_DAYS)
+    try:
+        start = parse_date(params.get("from", "")) or end - timedelta(days=DEFAULT_DAYS)
+    except OverflowError:
+        # "to" was a real date within 30 days of year 1 (?to=0001-01-05), so
+        # the subtraction left the calendar. Use the default period instead.
+        end = timezone.localdate()
+        start = end - timedelta(days=DEFAULT_DAYS)
     if start > end:
         start, end = end, start
     # first() gives None when no category has that slug.
