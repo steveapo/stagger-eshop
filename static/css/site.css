@@ -982,7 +982,7 @@ fieldset {
   transition: background-color 0.15s;
 }
 
-/* A drawing made by iso.js, put on the card by shop.js. The drawing is */
+/* A drawing made by iso.js, put on the card by pictures.js. It is    */
 /* placed inside the box, 1rem from each edge, so a tall drawing cannot */
 /* stretch the box out of its 4:3 shape.                                */
 .product-picture {
@@ -1105,8 +1105,8 @@ fieldset {
 .iso .dot { fill: var(--accent); }
 .iso .clear .left,
 .iso .clear .right { fill-opacity: 0.35; }
-/* End of drawings. (static/img/make-svgs.cjs copies the rules from      */
-/* "Drawings:" down to here into the picture files it writes.)          */
+/* End of drawings. (static/img/make-svgs.cjs copies the rules from   */
+/* "Drawings:" down to here into the picture files it writes.)        */
 
 .product-card h2,
 .product-card h3 {
@@ -1732,8 +1732,10 @@ canvas {
   margin: 0;
 }
 
-/* A drawing made by iso.js keeps a smaller margin in so small a box. */
-.line-media svg {
+/* A drawing made by iso.js keeps a smaller margin in so small a box:  */
+/* the lines of the cart and the rows of the dashboard (.row-thumb).    */
+.line-media svg,
+.row-thumb svg {
   inset: 0.25rem;
   width: calc(100% - 0.5rem);
   height: calc(100% - 0.5rem);
@@ -2117,13 +2119,6 @@ canvas {
   height: 100%;
   aspect-ratio: auto;  /* the box above sets the shape, not 4:3 */
   margin: 0;
-}
-
-/* A drawing made by iso.js keeps a smaller margin in so small a box. */
-.row-thumb svg {
-  inset: 0.25rem;
-  width: calc(100% - 0.5rem);
-  height: calc(100% - 0.5rem);
 }
 
 /* After a picture, the name takes the free space, so the details stay */
