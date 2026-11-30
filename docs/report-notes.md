@@ -33,22 +33,23 @@ python manage.py test
 ```
 
 ```
-Found 327 test(s).
-OK (expected failures=6)
+Found 344 test(s).
+Ran 344 tests
+OK
 ```
 
-The 6 expected failures are known weaknesses from the security review, each
-kept as a test with its reason:
+No test is marked as an expected failure any more. The security review
+first wrote each weakness it found as a failing test; these five now pass:
 
-| Test file | Weakness |
+| Test file | Weakness that is now refused |
 |---|---|
-| `backoffice/tests/test_security.py` | an image with extra bytes after the picture is accepted |
-| `stagger/tests/test_security_input.py` | a null byte in the search text reaches the database |
-| `stagger/tests/test_security_input.py` | a review holding a null byte is saved |
-| `stagger/tests/test_security_input.py` | deeply nested JSON gives a 500 instead of a 400 |
-| `analytics/tests/test_security.py` | a date at the edge of the calendar crashes the statistics page |
+| `backoffice/tests/test_security.py` | an image with extra bytes after the picture |
+| `stagger/tests/test_security_input.py` | a null byte in the search text |
+| `stagger/tests/test_security_input.py` | a review holding a null byte |
+| `stagger/tests/test_security_input.py` | deeply nested JSON (answers 400, not 500) |
+| `analytics/tests/test_security.py` | a date at the edge of the calendar on the statistics page |
 
-Fixed on this branch, and no longer expected failures:
+Also fixed, and no longer expected failures:
 
 | Weakness | Fix |
 |---|---|
