@@ -47,8 +47,8 @@
 
   // Run `action` when the form is submitted. The button is disabled while
   // the request is on its way, so a double click cannot send it twice.
-  // The rating also sends itself (see the end of this file); a change made
-  // while a request is away waits, and goes out when that one is back.
+  // A second submit while a request is away waits, and goes out when
+  // that one is back.
   function onSubmit(form, action) {
     if (!form) {
       return; // Visitors who are not logged in have no forms.
@@ -83,12 +83,15 @@
   onSubmit(ratingForm, async function () {
     announce("Saving your rating…");
     const data = await postJson(ratingForm, {
-      // The select holds text ("4"); the server wants the number 4.
+      // The field holds text ("3.5"); the server wants the number 3.5.
       stars: Number(ratingForm.elements.stars.value),
       review: ratingForm.elements.review.value,
     });
+    // The average as stars (rounded to the nearest half) and as words.
     // toFixed(1) shows one decimal, like the page does: 4 becomes "4.0".
-    document.getElementById("rating-summary").textContent =
+    const summary = document.getElementById("rating-summary");
+    summary.querySelector(".stars").dataset.halves = Math.round(data.average * 2);
+    summary.querySelector(".rating-words").textContent =
       "Rated " + data.average.toFixed(1) + " out of 5 (" + data.count + ")";
     announce("Your rating was saved.");
   });
@@ -101,27 +104,72 @@
     announce(data.in_wishlist ? "Added to your wishlist." : "Removed from your wishlist.");
   });
 
-  // The rating saves itself, with no click on Save rating: a new score is
-  // sent at once, the review once the typing has stopped for 600 ms (or
-  // when the box is left). requestSubmit() runs the submit handler above.
+  // --- The stars -----------------------------------------------------------
+  //
+  // The score is counted in half stars, 1 to 10 (3.5 stars = 7), so every
+  // step is a whole number. The stars only choose a score; "Submit rating"
+  // sends it together with the review.
   if (ratingForm) {
-    const stars = ratingForm.elements.stars;
-    const review = ratingForm.elements.review;
-    let timer = null;
+    const slider = ratingForm.querySelector(".star-input");
+    const stars = slider.querySelector(".stars");
+    const field = ratingForm.elements.stars;  // the value that is sent
+    const submit = ratingForm.querySelector("button[type=submit]");
+    let chosen = Math.round(Number(field.value) * 2);  // 0: nothing yet
 
-    function sendRating() {
-      clearTimeout(timer);
-      // The server needs a score. Without one, the review waits for it.
-      if (stars.value) {
-        ratingForm.requestSubmit();
-      }
+    // Fill the stars to a number of half stars (CSS does the drawing).
+    function show(halves) {
+      stars.dataset.halves = halves;
     }
 
-    stars.addEventListener("change", sendRating);
-    review.addEventListener("change", sendRating);
-    review.addEventListener("input", function () {
-      clearTimeout(timer);
-      timer = setTimeout(sendRating, 600);
+    // Choose a score: fill the field, the stars and what screen readers say.
+    function choose(halves) {
+      chosen = Math.min(10, Math.max(1, halves));
+      field.value = chosen / 2;
+      show(chosen);
+      slider.setAttribute("aria-valuenow", chosen / 2);
+      slider.setAttribute("aria-valuetext", chosen / 2 + " out of 5 stars");
+      submit.disabled = false;
+    }
+
+    // The half star under the pointer: the stars row is 5 stars wide, so
+    // the share of its width times 10 is a count of half stars. Math.ceil
+    // makes the left half of the third star 5 (2.5) and its right half 6.
+    function halvesAt(event) {
+      const box = stars.getBoundingClientRect();
+      return Math.ceil(((event.clientX - box.left) / box.width) * 10);
+    }
+
+    if (chosen) {
+      choose(chosen);
+    } else {
+      submit.disabled = true;  // nothing to send until a star is chosen
+    }
+
+    // Pointer: a preview while hovering, the choice on click.
+    slider.addEventListener("pointermove", function (event) {
+      show(Math.min(10, Math.max(1, halvesAt(event))));
+    });
+    slider.addEventListener("pointerleave", function () {
+      show(chosen);
+    });
+    slider.addEventListener("click", function (event) {
+      choose(halvesAt(event));
+    });
+
+    // Keyboard, as for any slider: the arrows move half a star, Home and
+    // End jump to the ends.
+    slider.addEventListener("keydown", function (event) {
+      const steps = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
+      if (event.key in steps) {
+        choose((chosen || 0) + steps[event.key]);
+      } else if (event.key === "Home") {
+        choose(1);
+      } else if (event.key === "End") {
+        choose(10);
+      } else {
+        return;  // any other key keeps its usual job (Tab, for example)
+      }
+      event.preventDefault();  // the arrows would scroll the page
     });
   }
 })();

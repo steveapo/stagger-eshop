@@ -1166,14 +1166,110 @@ fieldset {
 }
 
 /* The line the script writes "Your rating was saved." into. An empty */
-/* line takes no room.                                                 */
+/* line takes no room (not even a gap of the column's grid).          */
 .status-line {
-  margin: 1.5rem 0 0;
+  margin: 0;
   font-weight: 500;
 }
 
 .status-line:empty {
-  margin: 0;
+  display: none;
+}
+
+/* The average: small stars, then the words. */
+.rating-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Five stars, an outline row with a filled row on top (_stars.html). */
+/* flex: the stars touch, so 10% of the width is exactly half a star. */
+.stars {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  color: var(--accent);
+}
+
+.stars-row {
+  display: flex;
+}
+
+.stars .star {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* The filled row lies on the outlines and is cut at its right edge. */
+.stars-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  width: 0;
+}
+
+.stars-fill .star {
+  flex: none;  /* the cut row must not squeeze its stars */
+  fill: currentColor;
+}
+
+/* How much of the filled row shows: 10% per half star. */
+.stars[data-halves="1"] .stars-fill { width: 10%; }
+.stars[data-halves="2"] .stars-fill { width: 20%; }
+.stars[data-halves="3"] .stars-fill { width: 30%; }
+.stars[data-halves="4"] .stars-fill { width: 40%; }
+.stars[data-halves="5"] .stars-fill { width: 50%; }
+.stars[data-halves="6"] .stars-fill { width: 60%; }
+.stars[data-halves="7"] .stars-fill { width: 70%; }
+.stars[data-halves="8"] .stars-fill { width: 80%; }
+.stars[data-halves="9"] .stars-fill { width: 90%; }
+.stars[data-halves="10"] .stars-fill { width: 100%; }
+
+/* The rating form in the buying column, as wide as the column. */
+.rate-box {
+  justify-self: stretch;
+  margin-top: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.rate-box h2 {
+  font-size: 1.125rem;
+}
+
+/* The stars to click: 44px tall (2.75rem), each star 2.25rem. */
+.star-input {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.star-input .star {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* The stars need JavaScript; without it the number field is shown, */
+/* and with it the field is hidden (it still holds the value sent). */
+html:not(.js) .star-input,
+.js .stars-fallback {
+  display: none;
+}
+
+/* Description and details: side by side, half each, from 768px up. */
+@media (min-width: 768px) {
+  .product-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem;
+  }
 }
 
 /* Running text is kept narrow so the lines stay easy to read. */
