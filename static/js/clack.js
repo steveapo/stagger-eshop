@@ -1,7 +1,9 @@
 // clack.js: soft keyboard sounds, made on the spot (no sound files).
 //
-// - Typing in a text field: one soft click per key. Never in a password
-//   field: the sound would tell people nearby how long it is.
+// - Typing in a text field, password fields included: one soft key sound
+//   per key. It never depends on which key was pressed, so it gives away
+//   nothing about the text but its length, which a real keyboard's own
+//   clatter gives away anyway.
 // - A keyboard drawing with live keys (the home page's hero, the large
 //   view of a keyboard on its product page): the same click when the
 //   pointer enters a key or a key is clicked. On the home page also when
@@ -13,13 +15,17 @@
 //   choice is kept in localStorage. Visitors who asked their system for
 //   less motion start with the sounds off.
 //
-// How the click is made (the Web Audio API):
-//   noise -> band-pass filter -> volume envelope -> master volume -> speakers
-// White noise is every pitch at once, a hiss. The band-pass filter keeps
-// only the pitches around 1.8 kHz, a dull, muted tick. The envelope turns
-// the volume up in 5 ms and down again by 22 ms: that very short burst is
-// what makes it a click, not a hiss. Every click is exactly the same, like
-// a quiet, well-oiled key.
+// - The home page's single pieces (the keycaps, switches, desk mat...):
+//   one soft sound of their own when the pointer comes onto them.
+//
+// How the key sound is made (the Web Audio API), two quiet layers:
+//   1. the thump: a low sine, 150 Hz falling to 85 Hz -> envelope -> master
+//   2. the whisper: white noise -> low-pass at 700 Hz -> envelope -> master
+// There is no bright tick at all: nothing above about 1 kHz, and both
+// layers rise over 6 to 10 ms instead of starting at full volume, so the
+// key sounds felt more than heard, like a padded key bottoming out.
+// Each press moves the pitch and level by a few percent, so a run of
+// typing sounds like fingers, not a machine.
 
 (function () {
   "use strict";
@@ -41,7 +47,9 @@
   let master = null;  // the master volume every sound goes through
   let noise = null;   // a short piece of white noise, reused by every click
 
-  function wake() {
+  // Make the AudioContext (once). Until the visitor clicks or presses a
+  // key it usually stays "suspended", and every sound is skipped.
+  function make() {
     if (!audio) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) {
@@ -52,15 +60,19 @@
       master.gain.value = MASTER_VOLUME;
       master.connect(audio.destination);
       // White noise: random values between -1 and 1, one per sample.
-      // 0.05 s is plenty: a click uses only the first 30 ms of it.
-      const length = Math.round(audio.sampleRate * 0.05);
+      // 0.3 s is plenty: the longest whisper (the swish) uses 0.25 s.
+      const length = Math.round(audio.sampleRate * 0.3);
       noise = audio.createBuffer(1, length, audio.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) {
         samples[i] = Math.random() * 2 - 1;
       }
     }
-    if (audio.state === "suspended") {
+  }
+
+  function wake() {
+    make();
+    if (audio && audio.state === "suspended") {
       audio.resume();
     }
   }
@@ -73,28 +85,83 @@
     return on && audio && audio.state === "running";
   }
 
-  // The click: the same short, soft burst every time.
-  function click() {
+  // A number near 1: at most "spread" above or below it (0.05 is ±5%).
+  function nudge(spread) {
+    return 1 + (Math.random() * 2 - 1) * spread;
+  }
+
+  // A swell: silent, up to "peak" in "rise" seconds, silent again by
+  // "length". An exponential ramp sounds natural; it cannot start from
+  // or reach 0, hence 0.0001.
+  function swell(now, peak, rise, length) {
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + rise);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+    return gain;
+  }
+
+  // The one soft voice every key and hover sound is made with, from a
+  // recipe of two optional layers (all times in seconds, pitches in Hz):
+  //   thump:   [from, to, peak, rise, length] a low sine gliding from
+  //            one pitch to the other as it swells and fades
+  //   whisper: [from, to, peak, rise, length] noise through a low-pass
+  //            whose cut-off glides the same way: a soft "fff", no hiss
+  // Each play moves the level by up to 8% and the pitch by up to 5%.
+  // "delay" (seconds, optional) starts it a moment from now.
+  function voice(recipe, delay) {
     if (!ready()) {
       return;
     }
-    const now = audio.currentTime;
+    const now = audio.currentTime + (delay || 0);
+    const level = nudge(0.08);
+    const pitch = nudge(0.05);
 
-    const source = audio.createBufferSource();
-    source.buffer = noise;
-    const filter = audio.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = 1800;  // the middle of the kept pitches, in Hz
-    filter.Q.value = 0.9;           // how narrow the band is: low is wide and soft
-    // The envelope: from silence to full in 5 ms (no hard edge at the
-    // start), then a fade to silence by 22 ms. An exponential fade sounds
-    // natural; it cannot start from or reach 0, hence 0.0001.
-    const envelope = audio.createGain();
-    envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime(1, now + 0.005);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
-    source.connect(filter).connect(envelope).connect(master);
-    source.start(now, 0, 0.03);  // always the same 30 ms of the noise
+    if (recipe.thump) {
+      const [from, to, peak, rise, length] = recipe.thump;
+      const body = audio.createOscillator();
+      body.type = "sine";
+      body.frequency.setValueAtTime(from * pitch, now);
+      body.frequency.exponentialRampToValueAtTime(to * pitch, now + length * 0.6);
+      body.connect(swell(now, peak * level, rise, length)).connect(master);
+      body.start(now);
+      body.stop(now + length + 0.01);
+    }
+    if (recipe.whisper) {
+      const [from, to, peak, rise, length] = recipe.whisper;
+      const air = audio.createBufferSource();
+      air.buffer = noise;
+      const filter = audio.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.Q.value = 0.5;  // no bump at the cut-off: a gentle slope
+      filter.frequency.setValueAtTime(from * pitch, now);
+      filter.frequency.exponentialRampToValueAtTime(to * pitch, now + length);
+      air.connect(filter).connect(swell(now, peak * level, rise, length)).connect(master);
+      air.start(now, 0, length + 0.01);
+    }
+  }
+
+  // The recipes. Nothing reaches far above 1 kHz and nothing starts at
+  // full volume, so they all sit in the same deep, soft family.
+  const SOUNDS = {
+    // A key: a padded bottom-out, 150 Hz sinking to 85 Hz, gone by 110 ms.
+    key: { thump: [150, 85, 1.1, 0.006, 0.11], whisper: [700, 700, 0.35, 0.01, 0.07] },
+    // A single keycap: the same tap, lighter and a touch higher.
+    cap: { thump: [190, 120, 0.7, 0.006, 0.08], whisper: [800, 600, 0.25, 0.008, 0.05] },
+    // The keycap puller: a short, snappy plastic clack. Quicker in and out
+    // than a key, a little higher, with a brighter (still below 1.2 kHz)
+    // edge of air, but nothing like a high click.
+    clack: { thump: [240, 150, 0.9, 0.002, 0.05], whisper: [1200, 600, 0.35, 0.002, 0.035] },
+    // A switch: a stem sliding up, the pitch rising slowly.
+    slide: { thump: [80, 130, 0.6, 0.03, 0.16], whisper: [350, 800, 0.2, 0.04, 0.15] },
+    // Cloth (the desk mat, the wrist rest): an air-only swish that opens up.
+    swish: { whisper: [250, 1000, 0.45, 0.06, 0.24] },
+    // A hard case: a short, low wooden knock.
+    knock: { thump: [210, 170, 0.9, 0.003, 0.07], whisper: [900, 500, 0.2, 0.003, 0.04] },
+  };
+
+  function click() {
+    voice(SOUNDS.key);
   }
 
   // A very short burst of filtered noise: the "tack" of two hard parts
@@ -167,8 +234,8 @@
 
   // --- Typing in text fields ----------------------------------------------
 
-  // Fields that take typed text. A password field is not in the list.
-  const TEXT_TYPES = ["text", "search", "email", "tel", "url", "number"];
+  // Fields that take typed text.
+  const TEXT_TYPES = ["text", "search", "email", "tel", "url", "number", "password"];
 
   function isTextField(element) {
     if (element.tagName === "TEXTAREA") {
@@ -234,6 +301,64 @@
   // On the home page a real key also clicks when the hero has it: motion.js,
   // which already presses that key in the drawing, calls keyClick().
   window.Clack.keyClick = keyClick;
+
+  // --- The home page's single pieces ----------------------------------------
+  //
+  // Each small drawing (a keycap, a switch, the desk mat...) makes its own
+  // soft sound once when the pointer comes onto it. Its data-iso name,
+  // already there for iso.js, picks the sound; a name not listed is silent.
+  const PIECE_SOUNDS = {
+    grip: "cap", bar: "cap", step: "cap", arc: "cap",
+    reach: "cap", shell: "cap", front: "cap",
+    magswitch: "slide", puller: "clack",
+    mat: "swish", rest: "swish",
+    travelcase: "knock",
+  };
+  // One piece sounds at most once every 400 ms, so wobbling the pointer
+  // on its edge does not stutter.
+  const PIECE_GAP = 400;
+  document.querySelectorAll(".piece[data-iso]").forEach(function (piece) {
+    const sound = SOUNDS[PIECE_SOUNDS[piece.getAttribute("data-iso")]];
+    if (!sound) {
+      return;
+    }
+    let lastPiece = -PIECE_GAP;
+    piece.addEventListener("pointerenter", function (event) {
+      const now = performance.now();
+      if (event.pointerType !== "touch" && now - lastPiece >= PIECE_GAP) {
+        lastPiece = now;
+        voice(sound);
+      }
+    });
+  });
+
+  // --- The home page's loader -----------------------------------------------
+  //
+  // loader.js types STAGGER with seven keycaps; home.css's loader-press
+  // animation sends each one down and back. Every time a key's press
+  // starts (animationstart, then animationiteration each round), it
+  // makes the key sound at the moment it bottoms out: 13% into the
+  // animation, where the loader-press keyframes put the lowest point.
+  // Driven by the animation's own events, so it cannot drift from it.
+  // No animation under reduced motion means no sound, and nothing is
+  // ever saved for later: a press the browser will not let us sound is
+  // simply skipped.
+  const loader = document.querySelector(".loader");
+  if (loader && on) {
+    // Browsers that remember the visitor has used this site before may
+    // let the context run before any click; most leave it suspended
+    // until the first click or key, and the loader stays silent.
+    make();
+    const BOTTOM = 0.13;  // the 13% keyframe in home.css's loader-press
+    function press(event) {
+      if (event.animationName === "loader-press") {
+        const length = parseFloat(getComputedStyle(event.target).animationDuration);
+        voice(SOUNDS.key, length * BOTTOM);
+      }
+    }
+    loader.addEventListener("animationstart", press);
+    loader.addEventListener("animationiteration", press);
+  }
 
   // --- The speaker button -------------------------------------------------
   //
