@@ -474,7 +474,29 @@
       } else if (EXTRAS[name]) {
         el.innerHTML = '<svg class="iso" viewBox="' + (VIEWS[name] || '-58 -50 142 132') + '" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
       }
+      // A product picture (shop card, product page, dashboard, suggestions)
+      // shows its drawing in the middle of its tile. The home page keeps
+      // its views: there the room above a keycap is for its hover lift.
+      if (el.classList.contains('product-picture')) {
+        centre(el.querySelector('svg'));
+      }
     });
+  }
+
+  // Move a drawing's view so the drawing sits in its middle. The views
+  // above are hand-set and leave more room above a drawing than below it
+  // (a keycap sat about a fifth of the tile too low). getBBox() measures
+  // the box the drawn shapes really fill, in view units; the view keeps
+  // its width and height (so every drawing keeps its size) and only its
+  // corner moves, until both middles are the same point.
+  function centre(svg) {
+    var box = svg.getBBox();
+    if (!box.width) {
+      return; // not on screen (inside something hidden): nothing to measure
+    }
+    var view = svg.viewBox.baseVal;
+    view.x = box.x + box.width / 2 - view.width / 2;
+    view.y = box.y + box.height / 2 - view.height / 2;
   }
 
   // The few things the other scripts need.
