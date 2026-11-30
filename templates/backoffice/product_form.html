@@ -9,7 +9,12 @@
   {% include "backoffice/_top.html" %}
 
   {# enctype="multipart/form-data" is needed for the browser to send files. #}
-  <form class="form" method="post" enctype="multipart/form-data" novalidate>
+  {# Editing saves itself (autosave.js). Adding keeps its Create button: #}
+  {# saving on the first key would create a half-filled product.        #}
+  {# The line above the form says "Saving…" / "Saved" (aria-live).       #}
+  {% if object %}<p id="edit-status" class="autosave-status" aria-live="polite"></p>{% endif %}
+  <form id="edit-form" class="form" method="post" enctype="multipart/form-data" novalidate
+        {% if object %}data-autosave data-autosave-status="edit-status" data-autosave-swap="edit-form"{% endif %}>
     {% csrf_token %}
     {{ form.non_field_errors }}
 
@@ -37,7 +42,7 @@
       </fieldset>
     {% endfor %}
 
-    <div><button class="button button-primary" type="submit">Save product</button></div>
+    <div {% if object %}data-autosave-fallback{% endif %}><button class="button button-primary" type="submit">{% if object %}Save product{% else %}Create product{% endif %}</button></div>
   </form>
 
   <p class="actions-row"><a href="{% url 'manage_product_list' %}">Back to products</a></p>
