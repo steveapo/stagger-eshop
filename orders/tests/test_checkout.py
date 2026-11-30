@@ -1,18 +1,23 @@
 """Tests for checkout: turning a cart into an order, all or nothing."""
 
+from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
 
 from catalog.models import Product
 from catalog.tests.test_models import make_product
+from orders.forms import CheckoutForm, luhn_ok
 from orders.models import CartItem, Order
 from orders.services import (
     EmptyCartError,
     InsufficientStockError,
     add_to_cart,
+    card_brand,
     checkout,
 )
 
@@ -100,8 +105,74 @@ class CheckoutServiceTests(TestCase):
         self.assertEqual(order.items.get().price_snapshot, Decimal("129.90"))
 
 
+# A complete, valid checkout form: the address and the accepted test card.
+CHECKOUT_FORM = {
+    "shipping_name": "Maria Kosta",
+    "shipping_line1": "1 Example Street",
+    "shipping_line2": "Flat 3",
+    "shipping_city": "Athens",
+    "shipping_postcode": "10431",
+    "shipping_country": "GR",
+    "shipping_phone": "+30 210 000 0000",
+    "card_name": "Maria Kosta",
+    "card_number": "4242 4242 4242 4242",
+    "card_expiry": "12/99",
+    "card_cvc": "123",
+}
+
+
+class CardFormTests(TestCase):
+    """The card checks of CheckoutForm, without a request."""
+
+    def form(self, **changes):
+        """A checkout form with some fields changed."""
+        return CheckoutForm({**CHECKOUT_FORM, **changes})
+
+    def test_luhn(self):
+        """Known good numbers pass; one changed digit fails."""
+        self.assertTrue(luhn_ok("4242424242424242"))
+        self.assertTrue(luhn_ok("5555555555554444"))
+        self.assertTrue(luhn_ok("378282246310005"))
+        self.assertFalse(luhn_ok("4242424242424241"))
+
+    def test_bad_card_number_is_refused(self):
+        """A Luhn failure, letters and a too short number are all errors."""
+        for number in ("4242 4242 4242 4241", "4242-abcd-4242-4242", "4242"):
+            with self.subTest(number=number):
+                self.assertIn("card_number", self.form(card_number=number).errors)
+
+    def test_spaces_and_dashes_are_allowed(self):
+        """The number is kept as digits only."""
+        form = self.form(card_number="4242-4242-4242-4242")
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["card_number"], "4242424242424242")
+
+    @patch("orders.forms.timezone.localdate", return_value=date(2026, 12, 1))
+    def test_expiry(self, _today):
+        """This month is still good; last month and nonsense are not."""
+        self.assertTrue(self.form(card_expiry="12/26").is_valid())
+        for expiry in ("11/26", "12/25", "13/30", "1230", "00/30"):
+            with self.subTest(expiry=expiry):
+                self.assertIn("card_expiry", self.form(card_expiry=expiry).errors)
+
+    def test_cvc(self):
+        """3 or 4 digits only."""
+        self.assertTrue(self.form(card_cvc="1234").is_valid())
+        for cvc in ("12", "12345", "abc"):
+            with self.subTest(cvc=cvc):
+                self.assertIn("card_cvc", self.form(card_cvc=cvc).errors)
+
+    def test_brand(self):
+        """The scheme is named from the first digits."""
+        self.assertEqual(card_brand("4242424242424242"), "Visa")
+        self.assertEqual(card_brand("5555555555554444"), "Mastercard")
+        self.assertEqual(card_brand("2223003122003222"), "Mastercard")
+        self.assertEqual(card_brand("378282246310005"), "Amex")
+        self.assertEqual(card_brand("6011111111111117"), "Card")
+
+
 class CheckoutViewTests(TestCase):
-    """The checkout page collects a shipping name and address, nothing else."""
+    """The checkout page: address, simulated payment, then the confirmation."""
 
     def setUp(self):
         """Every test needs a user with an address and a product."""
@@ -113,9 +184,16 @@ class CheckoutViewTests(TestCase):
             address_line="1 Example Street",
             city="Athens",
             postcode="10431",
+            phone="2100000000",
         )
         self.product = make_product(stock=5)
         self.url = reverse("checkout")
+
+    def pay(self, **changes):
+        """Log in, put two of the product in the cart and send the form."""
+        self.client.force_login(self.user)
+        add_to_cart(self.user, self.product, 2)
+        return self.client.post(self.url, {**CHECKOUT_FORM, **changes})
 
     def test_url_and_login(self):
         """The page lives at /checkout/ and needs a login."""
@@ -123,41 +201,120 @@ class CheckoutViewTests(TestCase):
         self.assertRedirects(
             self.client.get(self.url), f"{reverse('login')}?next=/checkout/"
         )
-        response = self.client.post(self.url, SHIPPING)
+        response = self.client.post(self.url, CHECKOUT_FORM)
         self.assertRedirects(response, f"{reverse('login')}?next=/checkout/")
         self.assertFalse(Order.objects.exists())
 
     def test_form_is_prefilled_from_the_profile(self):
-        """Name and address come from the account, ready to be edited."""
+        """Name, address and phone come from the account, ready to be edited."""
         self.client.force_login(self.user)
         add_to_cart(self.user, self.product, 1)
         response = self.client.get(self.url)
-        self.assertContains(response, "Maria Kosta")
-        self.assertContains(response, "1 Example Street")
+        self.assertContains(response, 'value="Maria Kosta"')
+        self.assertContains(response, 'value="1 Example Street"')
+        self.assertContains(response, 'value="2100000000"')
+        self.assertContains(response, "4242 4242 4242 4242")  # the test card note
+        self.assertEqual(response["Cache-Control"].count("no-store"), 1)
 
-    def test_post_creates_the_order_and_shows_it(self):
-        """A valid form places the order and opens its page."""
-        self.client.force_login(self.user)
-        add_to_cart(self.user, self.product, 2)
-        response = self.client.post(self.url, SHIPPING)
+    def test_form_is_prefilled_from_the_last_order(self):
+        """After one order, the next checkout offers the same address."""
+        self.pay()
+        add_to_cart(self.user, self.product, 1)
+        response = self.client.get(self.url)
+        self.assertContains(response, 'value="Flat 3"')
+        self.assertContains(response, '<option value="GR" selected>')
+        # The card is never filled in.
+        self.assertNotContains(response, 'value="4242')
+
+    def test_happy_path(self):
+        """A valid form pays, places the order and opens the confirmation."""
+        response = self.pay()
         order = Order.objects.get()
-        self.assertRedirects(response, reverse("order_detail", args=[order.pk]))
+        self.assertRedirects(response, reverse("order_confirmation", args=[order.pk]))
         self.assertEqual(order.total, Decimal("259.80"))
+        self.assertEqual(order.shipping_line1, "1 Example Street")
+        self.assertEqual(order.shipping_country, "GR")
+        self.assertEqual(order.shipping_address, "1 Example Street\nFlat 3\n10431 Athens\nGreece")
+        self.assertEqual(order.card_brand, "Visa")
+        self.assertEqual(order.card_last4, "4242")
+        self.assertRegex(order.payment_reference, r"^SIM-[0-9A-F]{12}$")
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 3)
+
+        page = self.client.get(response.url)
+        self.assertContains(page, "Payment received")
+        self.assertContains(page, f"Order #{order.pk}")
+        self.assertContains(page, "Visa &bull;&bull;&bull;&bull; 4242")
+        self.assertContains(page, "10431 Athens")
+        self.assertContains(page, "&euro;259.80")
+        self.assertContains(page, reverse("order_detail", args=[order.pk]))
+        self.assertContains(page, reverse("product_list"))
+
+    def test_cart_is_emptied(self):
+        """Paying turns the cart into the order."""
+        self.pay()
+        self.assertFalse(CartItem.objects.filter(cart__user=self.user).exists())
+
+    def test_card_number_and_cvc_are_never_stored(self):
+        """No column of any table holds the full number or the CVC."""
+        self.pay(card_number="5555 5555 5555 4444", card_cvc="9876")
+        order = Order.objects.get()
+        self.assertEqual((order.card_brand, order.card_last4), ("Mastercard", "4444"))
+        with connection.cursor() as cursor:
+            for table in connection.introspection.table_names(cursor):
+                cursor.execute(f'SELECT * FROM "{table}"')  # noqa: S608 (table names from the db)
+                cells = [str(cell) for row in cursor.fetchall() for cell in row]
+                with self.subTest(table=table):
+                    # The long number may not appear inside any text; the
+                    # short CVC may not be a value of its own (as part of a
+                    # hash or a date it would be chance).
+                    self.assertFalse([c for c in cells if "5555555555554444" in c
+                                      or "5555 5555 5555 4444" in c])
+                    self.assertNotIn("9876", cells)
+
+    def test_luhn_and_expiry_errors_place_no_order(self):
+        """A bad number or an expired card shows the form again."""
+        for changes in ({"card_number": "4242 4242 4242 4241"}, {"card_expiry": "01/20"}):
+            with self.subTest(changes=changes):
+                response = self.pay(**changes)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["form"].errors)
+                self.assertFalse(Order.objects.exists())
+
+    def test_declined_card(self):
+        """The decline test card: a friendly error, no order, stock and cart kept."""
+        response = self.pay(card_number="4000 0000 0000 0002")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "declined")
+        self.assertNotContains(response, 'value="123"')  # the CVC is not shown again
+        self.assertFalse(Order.objects.exists())
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 5)
+        self.assertEqual(CartItem.objects.get(cart__user=self.user).quantity, 2)
 
     def test_missing_address_shows_the_form_again(self):
-        """An empty address is a form error, not an order."""
-        self.client.force_login(self.user)
-        add_to_cart(self.user, self.product, 1)
-        response = self.client.post(self.url, {"shipping_name": "Maria", "shipping_address": ""})
+        """An empty address line is a form error, not an order."""
+        response = self.pay(shipping_line1="")
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Order.objects.exists())
+
+    def test_confirmation_is_only_for_the_owner(self):
+        """Somebody else's confirmation page is a 404."""
+        self.pay()
+        order = Order.objects.get()
+        other = User.objects.create_user(username="nikos", password="pw-for-tests")
+        self.client.force_login(other)
+        url = reverse("order_confirmation", args=[order.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
     def test_empty_cart_goes_back_to_the_cart_with_a_message(self):
         """EmptyCartError becomes a message, never a 500."""
         self.client.force_login(self.user)
         for response in (
             self.client.get(self.url, follow=True),
-            self.client.post(self.url, SHIPPING, follow=True),
+            self.client.post(self.url, CHECKOUT_FORM, follow=True),
         ):
             self.assertRedirects(response, reverse("cart"))
             self.assertContains(response, "cart is empty")
@@ -168,7 +325,9 @@ class CheckoutViewTests(TestCase):
         self.client.force_login(self.user)
         add_to_cart(self.user, self.product, 4)
         Product.objects.filter(pk=self.product.pk).update(stock=1)
-        response = self.client.post(self.url, SHIPPING, follow=True)
+        response = self.client.post(self.url, CHECKOUT_FORM, follow=True)
         self.assertRedirects(response, reverse("cart"))
         self.assertContains(response, "in stock")
         self.assertFalse(Order.objects.exists())
+
+

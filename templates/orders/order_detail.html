@@ -35,6 +35,9 @@
       <dl class="summary-rows">
         {# get_status_display gives the readable label ("Pending"). #}
         <div><dt>Status</dt><dd><span class="tag">{{ order.get_status_display }}</span></dd></div>
+        {% if order.card_last4 %}
+          <div><dt>Paid with</dt><dd>{{ order.card_brand }} &bull;&bull;&bull;&bull; {{ order.card_last4 }}</dd></div>
+        {% endif %}
         <div class="summary-total"><dt>Total</dt><dd>&euro;{{ order.total }}</dd></div>
       </dl>
 

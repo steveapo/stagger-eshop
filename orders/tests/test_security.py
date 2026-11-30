@@ -14,8 +14,10 @@ from accounts.models import User
 from catalog.tests.test_models import make_product
 from orders.models import CartItem, Order
 from orders.services import add_to_cart, checkout
+from orders.tests.test_checkout import CHECKOUT_FORM
 
 SHIPPING = {"shipping_name": "Ann Smith", "shipping_address": "1 Secret Lane"}
+FORM = {**CHECKOUT_FORM, "shipping_name": "Ann Smith", "shipping_line1": "1 Secret Lane"}
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
@@ -104,7 +106,7 @@ class OrderOwnershipTests(TestCase):
         order belongs to Bob.
         """
         add_to_cart(self.bob, self.product, 1)
-        self.client.post(reverse("checkout"), SHIPPING)
+        self.client.post(reverse("checkout"), FORM)
         self.assertEqual(CartItem.objects.get(cart__user=self.ann).quantity, 2)
         order = Order.objects.get(user=self.bob)
         self.assertEqual(order.items.get().quantity, 1)
@@ -120,7 +122,7 @@ class OrderOwnershipTests(TestCase):
         self.client.post(
             reverse("checkout"),
             {
-                **SHIPPING,
+                **FORM,
                 "total": "0.01",
                 "price": "0.01",
                 "price_snapshot": "0.01",

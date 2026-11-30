@@ -3,7 +3,8 @@
 {# Django gives each input aria-describedby pointing at its help text      #}
 {# ("<input id>_helptext") and at its error list ("<input id>_error"), so  #}
 {# screen readers read both out together with the label.                   #}
-{% for field in form %}
+{# Optionally "fields": a list of bound fields, to show only part of the form. #}
+{% for field in fields|default:form %}
   <div class="field">
     {{ field.label_tag }}
     {{ field }}
