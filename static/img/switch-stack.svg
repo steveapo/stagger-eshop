@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -40 420 380" width="420" height="380">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="89 25.5 222 835.8" width="222" height="835.8">
 <!--
-  Three keyboard switches in a diagonal row, one for each classic feel:
+  Three keyboard switches in a column, one for each classic feel:
   red stem = linear (smooth), amber = tactile (a bump), blue = clicky.
   The switch is the same drawing as switch.svg, written once in <defs>
-  and placed three times with <use>. Each copy is moved 110 units along
-  the isometric x axis (95.3 right, 55 down), so it stands in front of
-  the one before it and covers part of it. Each <use> sets two colour
+  and placed three times with <use>. Each <use> sets two colour
   variables (stem fill and line) that the stem's .stem rule reads.
-  The three shadows are drawn first, so no switch is ever hatched over.
+  Each switch, with its shadow, fills a 222 x 249 box (x 89 to 311,
+  y 25.5 to 274.5). The copies are 293.4 units apart, so 44.4 units stay
+  empty between one shadow and the next top. The page shows the picture
+  160px wide (site.css, .auth-stack img): one unit is then 160 / 222 px,
+  and 44.4 units are exactly 32px.
 -->
 <defs>
   <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
@@ -70,12 +72,11 @@
   .amber { --stem-fill: #f9ebd7; --stem-line: #9a5b13; }  /* tactile: a warm brown-amber */
   .blue  { --stem-fill: #e3eafc; --stem-line: #1d4ed8; }  /* clicky: the site's accent blue */
 </style>
-<!-- The three shadows. -->
-<use href="#shadow" x="-95.3" y="-55"/>
+<!-- The three switches with their shadows, one under the other. -->
 <use href="#shadow"/>
-<use href="#shadow" x="95.3" y="55"/>
-<!-- The three switches, the furthest first. -->
-<use class="red" href="#switch" x="-95.3" y="-55"/>
-<use class="amber" href="#switch"/>
-<use class="blue" href="#switch" x="95.3" y="55"/>
+<use href="#shadow" y="293.4"/>
+<use href="#shadow" y="586.8"/>
+<use class="red" href="#switch"/>
+<use class="amber" href="#switch" y="293.4"/>
+<use class="blue" href="#switch" y="586.8"/>
 </svg>

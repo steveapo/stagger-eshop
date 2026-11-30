@@ -29,9 +29,10 @@
       <p class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
     </div>
 
-    {# Decoration only, so its alt is empty: three switches, one per feel. #}
-    <div class="auth-figure">
-      <img src="{% static 'img/switch-stack.svg' %}" alt="" width="420" height="380">
+    {# Decoration only, so its alt is empty: three switches, one per feel, #}
+    {# in a column 32px apart (see switch-stack.svg and .auth-stack).       #}
+    <div class="auth-figure auth-stack">
+      <img src="{% static 'img/switch-stack.svg' %}" alt="" width="222" height="836">
     </div>
   </div>
 {% endblock %}
