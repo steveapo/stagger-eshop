@@ -3,7 +3,7 @@
   An empty cart, drawn as an open shipping box with nothing inside. Its
   four flaps are folded open, and one keycap (blue) lies on the desk in
   front of it, as if it had fallen out.
-  Isometric line drawing in the style of keyboard-60.svg: a point (x, y, z)
+  Isometric line drawing in the style of iso.js: a point (x, y, z)
   is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
   listed back to front and filled with the page colour, so a nearer shape
   hides the lines of the ones behind it. Faces that look right are a tone
