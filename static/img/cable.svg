@@ -70,6 +70,10 @@
   stroke: var(--accent);
 }
 
+/* The rounded wall of a blue part (the puller's finger ring), a tone */
+/* darker than its face.                                              */
+.iso .accent .side { fill: #c9d6f7; }
+
 /* The letter on a key. */
 .iso .legend {
   font: 600 8px var(--font-text);
