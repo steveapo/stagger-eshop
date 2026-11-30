@@ -262,6 +262,61 @@
 /* Open: a little past upright, so it leans back and stays there. */
 .pieces li:hover .hinge { --turn: 100deg; }
 
+/* 5b. Idle sway ------------------------------------------------------------ */
+/* The drawings float a few pixels up and down, as if breathing. It uses   */
+/* the separate translate and rotate properties, never transform: the      */
+/* browser adds those on top of transform, so the scroll lift (--p), the   */
+/* board's slide and the hover lift keep working as before.                */
+/*  - rise: up and down, slow at the top and bottom (sine easing);         */
+/*  - lean: a small tilt a quarter breath later, so the path is an arc,    */
+/*    not a straight line;                                                 */
+/*  - each drawing breathes at its own pace (--half, half a breath) and    */
+/*    starts at its own point (--lag), so no two move in step;             */
+/*  - in the keyboard the switches and caps start a little later than the  */
+/*    case, so they trail it; its shadow on the desk shrinks and fades     */
+/*    while the board is up.                                               */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-board > *,
+  .hero-figure > img,
+  .piece svg {
+    --half: 2.3s;
+    --lag: 0s;
+    --rise: -3px;
+    --lean: 0.6deg;
+    transform-origin: 50% 100%;
+    animation:
+      sway-rise var(--half) cubic-bezier(0.37, 0, 0.63, 1) var(--lag) infinite alternate,
+      sway-lean var(--half) cubic-bezier(0.37, 0, 0.63, 1) calc(var(--lag) - var(--half) / 2) infinite alternate;
+  }
+
+  /* The keyboard's layers are separate shapes: they all turn around one  */
+  /* point, the bottom middle of the drawing, so they stay stacked. The   */
+  /* drawing is large, so a smaller tilt is enough.                       */
+  .hero-board > * {
+    --rise: -4px;
+    --lean: 0.2deg;
+    transform-box: view-box;
+  }
+  .hero-board > .lift-switch { --lag: 0.12s; }
+  .hero-board > .lift-cap { --lag: 0.25s; }
+  .hero-board > .shadow {
+    transform-box: fill-box;
+    transform-origin: 40% 50%;
+    animation: sway-shadow var(--half) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  }
+
+  .pieces li:nth-child(2n) svg { --half: 2.05s; --lag: -0.8s; }
+  .pieces li:nth-child(3n) svg { --half: 2.5s; --lag: -1.6s; }
+  .pieces li:nth-child(5n) svg { --half: 1.95s; --lag: -0.4s; }
+}
+
+@keyframes sway-rise { to { translate: 0 var(--rise); } }
+@keyframes sway-lean {
+  from { rotate: calc(-1 * var(--lean)); }
+  to { rotate: var(--lean); }
+}
+@keyframes sway-shadow { to { scale: 0.96; opacity: 0.6; } }
+
 /* 6. Press depth ---------------------------------------------------------- */
 
 /* One column on a phone; two columns side by side from 768px up. */
