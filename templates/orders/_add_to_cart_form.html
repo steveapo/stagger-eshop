@@ -5,7 +5,9 @@
 {# to the login page first. The price is not in the form on purpose: the  #}
 {# server reads it from the database.                                     #}
 {% if product.stock > 0 %}
-  <form class="inline-form" method="post" action="{% url 'cart_add' product.slug %}">
+  {# data-cart-add: minicart.js sends this form in the background and #}
+  {# opens the mini cart, so the page stays where it is.             #}
+  <form class="inline-form" method="post" action="{% url 'cart_add' product.slug %}" data-cart-add>
     {% csrf_token %}
     {# The id contains the product id so that several of these forms on #}
     {# one page (a grid of cards) keep each label tied to its own field. #}

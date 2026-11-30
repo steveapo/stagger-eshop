@@ -41,7 +41,28 @@
         {# simply prints nothing there.                                     #}
         {% with here=request.resolver_match.url_name %}
           <li><a href="{% url 'product_list' %}" {% if here == 'product_list' %}aria-current="page"{% endif %}>Shop</a></li>
-          <li><a href="{% url 'cart' %}" {% if here == 'cart' %}aria-current="page"{% endif %}>Cart</a></li>
+          {# The mini cart: minicart.js turns the link into a button that   #}
+          {# opens the panel below it. The panel is empty here and filled   #}
+          {# from the /cart/ page when it opens, so no page pays a query    #}
+          {# for it. Only for a logged-in visitor away from the cart page:  #}
+          {# for anyone else the link simply goes to /cart/ (or to login).  #}
+          <li class="nav-cart">
+            <a href="{% url 'cart' %}" {% if here == 'cart' %}aria-current="page"{% endif %}>Cart</a>
+            {% if user.is_authenticated and here != 'cart' %}
+              <div id="mini-cart" class="mini-cart" role="region" aria-labelledby="mini-cart-title" hidden>
+                <div class="mini-cart-head">
+                  {# tabindex="-1": focus moves here when the panel opens. #}
+                  <h2 id="mini-cart-title" tabindex="-1">Your cart</h2>
+                  <button type="button" class="icon-button" data-mini-cart-close aria-label="Close the cart" title="Close">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                  </button>
+                </div>
+                {# "Added to cart", "Saving…", "Saved": read out by screen readers. #}
+                <p id="mini-cart-status" class="autosave-status" aria-live="polite"></p>
+                <div data-mini-cart-body></div>
+              </div>
+            {% endif %}
+          </li>
           {# Account links depend on whether the visitor is logged in. #}
           {% if user.is_authenticated %}
             <li><a href="{% url 'dashboard' %}" {% if here == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>
@@ -112,6 +133,8 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
           integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
           crossorigin="anonymous"></script>
+  {# The mini cart under "Cart" in the menu (it does nothing without #mini-cart). #}
+  <script src="{% static 'js/minicart.js' %}"></script>
   {# Page-specific JavaScript goes here, after Bootstrap. #}
   {% block scripts %}{% endblock %}
 </body>
