@@ -28,25 +28,10 @@
     {# that shows the picture large. data-zoom holds the words for its name.  #}
     <div class="product-media">
       {% with images=product.images.all %}
-        {% if product.iso_image %}
+        {# The main picture, or the stand-in drawing when there is no gallery. #}
+        {% if product.iso_image or not images %}
           <div class="zoom" data-zoom="{{ product.name }}">
-            <img class="product-picture panel" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
-          </div>
-        {% elif not images %}
-          {# Stand-in pictures by kind of product, as on the cards. #}
-          {# data-product: pictures.js reads it to pick the drawing. #}
-          <div class="zoom" data-zoom="{{ product.name }}">
-          <picture data-product="{{ product.slug }}">
-            {% if product.layout %}
-              <source srcset="{% static 'img/keyboard-60.svg' %}">
-            {% elif product.switch_type %}
-              <source srcset="{% static 'img/switch.svg' %}">
-            {% elif "cable" in product.slug %}
-              <source srcset="{% static 'img/cable.svg' %}">
-            {% endif %}
-            <img class="product-picture panel" src="{% static 'img/placeholder-iso.svg' %}"
-                 alt="{{ product.name }} (no picture yet)" width="400" height="300">
-          </picture>
+            {% include "catalog/_product_picture.html" with picture_class="product-picture panel" alt=product.name %}
           </div>
         {% endif %}
         {% if images %}
@@ -74,7 +59,7 @@
     <dialog id="lightbox" class="lightbox">
       <form method="dialog">
         <button class="icon-button lightbox-close" aria-label="Close" title="Close">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          {% include "icons/close.html" %}
         </button>
       </form>
       <div class="lightbox-frame" data-lightbox-frame data-keys></div>

@@ -172,12 +172,9 @@
 
 /* 4. What moves in the keyboard ------------------------------------------- */
 
-/* Scrolling lifts the layers one after the other, from the top down.    */
-/* clamp() keeps each movement between "not started" (0) and "done" (1). */
-.lift-cap { transform: translateY(calc(clamp(0, var(--p) * 5, 1) * -150px)); }
-.lift-switch { transform: translateY(calc(clamp(0, (var(--p) - 0.2) * 5, 1) * -106px)); }
-.lift-plate { transform: translateY(calc(clamp(0, (var(--p) - 0.4) * 5, 1) * -68px)); }
-.lift-board { transform: translateY(calc(clamp(0, (var(--p) - 0.6) * 5, 1) * -34px)); }
+/* Scrolling lifts the layers one after the other, from the top down:  */
+/* motion.js writes --p and site.css ("Layers that come apart") moves   */
+/* each layer, the same way as a product picture under the pointer.     */
 
 /* The whole board sits in the middle of the drawing (motion.js measures */
 /* --board-shift) and slides back to its place on the left when the      */
@@ -259,33 +256,8 @@
 .pieces li:hover .lift1 { transform: translateY(-5px); }
 .pieces li:hover .lift2 { transform: translateY(-11px); }
 
-/* The lid of the travel case swings open around its back edge.          */
-/* transform-origin is a point on that edge, so the edge stays still.    */
-/* --turn is the angle of the lid: 0 is shut. @property tells the        */
-/* browser it is an angle, so it can change smoothly over time.          */
-@property --turn {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
-/* The picture is flat, so the browser cannot turn the lid in 3D. The    */
-/* matrix does it instead: it is the isometric formula of iso.js,        */
-/* worked out for a flat lid turned by --turn around its back edge.      */
-/* 26, 15 and 30 are the pixels of that formula (30 for one key, times   */
-/* cos 30 and sin 30 degrees).                                           */
-.hinge {
-  --k: calc(1 - cos(var(--turn)));  /* 0 when shut, grows as it opens */
-  --s: sin(var(--turn));
-  transform-origin: -7.8px -6px;
-  transform: matrix(
-    calc(1 - var(--k) / 2),
-    calc((15 * var(--k) + 30 * var(--s)) / 52),
-    calc(26 * var(--k) / 30),
-    calc(1 - var(--k) / 2 - var(--s)),
-    0, 0);
-  transition: --turn 0.8s var(--ease);
-}
+/* The lid of the travel case (.hinge, in site.css) swings open over 0.8s. */
+.hinge { transition: --turn 0.8s var(--ease); }
 
 /* Open: a little past upright, so it leans back and stays there. */
 .pieces li:hover .hinge { --turn: 100deg; }

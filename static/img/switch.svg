@@ -1,73 +1,125 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
-<!--
-  A keyboard switch, the part under every key. From the bottom: two thin
-  metal pins and a round post that go into the board, the lower housing
-  with a clip on each near side and a rim around its top, the upper housing
-  that narrows, and the cross-shaped stem a keycap pushes onto (blue).
-  Isometric line drawing in the style of keyboard-60.svg: a point (x, y, z)
-  is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
-  listed back to front and filled with the page colour, so a nearer shape
-  hides the lines of the ones behind it. One part is blue.
--->
-<defs>
-  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
-    <line x1="0" y1="0" x2="0" y2="6" stroke="#b9b9c0" stroke-width="1"/>
-  </pattern>
-</defs>
+<!-- Written by make-svgs.cjs from the "magswitch" drawing of iso.js. Do not edit it by hand. -->
+<svg class="iso" xmlns="http://www.w3.org/2000/svg" viewBox="-28 -10 82 73" width="82" height="73" aria-hidden="true">
 <style>
-  path, circle { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-  .shadow { fill: url(#hatch); stroke: none; }
-  .line { fill: none; }
-  .accent { fill: #e3eafc; stroke: #1d4ed8; }
-  .tube { fill: none; stroke-width: 9; }           /* a cable: a thick grey line ... */
-  .tube-in { fill: none; stroke: #fcfcfb; stroke-width: 6; }  /* ... with a thinner page-colour line on top */
-  .tube.blue { stroke: #1d4ed8; }  .tube-in.blue { stroke: #e3eafc; }  /* the same, in blue */
+:root {
+  --bg: #fcfcfb;       /* page background */
+  --surface: #ffffff;  /* cards and panels */
+  --ink: #0f0f12;      /* main text: 18.6:1 on bg */
+  --muted: #5c5c66;    /* secondary text: 6.5:1 on bg */
+  --line: #e7e7e4;     /* borders and dividers (decorative) */
+  --accent: #1d4ed8;   /* links and the main button: 6.5:1 on bg */
+  --danger: #b42318;   /* errors and delete buttons: 6.4:1 on bg */
+  --field-line: #85858f;  /* edge of form fields: 3.6:1 on bg */
+
+  /* Fonts already on the visitor's device: nothing to download. */
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius: 0.625rem;  /* rounded corners of cards and buttons */
+
+  /* Bootstrap reads these variables, so its own parts follow our colours. */
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: var(--font-text);
+  --bs-border-color: var(--line);
+}
+/* Drawings: the lines and colours of the pictures iso.js makes, on the */
+/* home page and on the cards of the shop.                              */
+:root {
+  --stroke: #6b6b75;  /* the lines of the drawings */
+  --tint: #e3eafc;    /* the pale blue of the accent parts */
+}
+
+/* A drawing is a picture, not text: its letters can never be selected. */
+/* Without this, a double click or a fast run of clicks on the keys     */
+/* paints their legends in the blue of a text selection, and Select All */
+/* (Cmd+A) does too. Every drawing iso.js makes is an svg.iso, so this  */
+/* one rule covers the hero, the loader, the cards, the product page,   */
+/* the large view, the dashboard and the suggestions. Page text stays   */
+/* selectable. (The legends already let clicks through to their key:   */
+/* see "pointer-events: none" on .legend below.)                       */
+.iso {
+  -webkit-user-select: none;  /* Safari */
+  user-select: none;
+}
+
+/* Every drawing is made of flat faces with a thin outline. */
+.iso .face {
+  fill: var(--bg);
+  stroke: var(--stroke);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;  /* lines stay thin when the drawing is large */
+}
+
+/* Sides that face right are a tone darker, as if lit from the left. */
+.iso .right { fill: #f1f1ee; }
+.iso .case .right { fill: #e9e9e5; }
+
+/* The inside of a tray: the keyboard case and the travel case. */
+.iso .recess {
+  fill: #f1f1ee;
+  stroke: var(--stroke);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The blue parts. */
+.iso .accent .face {
+  fill: var(--tint);
+  stroke: var(--accent);
+}
+
+/* The letter on a key. */
+.iso .legend {
+  font: 600 8px var(--font-text);
+  fill: var(--stroke);
+  pointer-events: none;  /* a click goes through to the key under it */
+}
+.iso .legend.small { font-size: 4.5px; }
+.iso .accent .legend { fill: var(--accent); }
+
+/* Small flat marks: the dish of a cap, a hole in the plate, a sensor. */
+.iso .dish,
+.iso .hole {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.iso .hole { stroke: var(--stroke); }
+.iso .accent .dish { stroke: #b9c8f3; }
+.iso .sensor { fill: var(--accent); }
+
+/* The cable of the split keyboard: a line, never filled. */
+.iso .cable {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The shadow is filled with thin slanted lines instead of grey. */
+.iso .shadow { fill: url(#iso-hatch); }
+.iso .hatch-line { stroke: #c9c9c4; stroke-width: 1; }
+
+/* The LED: a small coloured square on the sensor board, one for each    */
+/* key. You see it when the layers are apart. hsl() builds its colour    */
+/* from --hue, which iso.js sets from the place of the key.              */
+.iso .led polygon {
+  fill: hsl(var(--hue) 95% 58%);
+  stroke: hsl(var(--hue) 80% 42%);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Details of the single keycaps: grip dots, and the clear shell whose   */
+/* sides let the core show through.                                      */
+.iso .dot { fill: var(--accent); }
+.iso .clear .left,
+.iso .clear .right { fill-opacity: 0.35; }
+.notes { display: none; }
 </style>
-<!-- Hatched shadow on the ground. -->
-<path class="shadow" d="M200.0,146.4L310.9,210.4L200.0,274.4L89.1,210.4Z"/>
-<!-- Two thin metal pins and the round centre post. -->
-<path d="M137.6,178.4L141.8,180.8L141.8,148.8L137.6,146.4Z"/>
-<path d="M148.7,176.8L141.8,180.8L141.8,148.8L148.7,144.8Z"/>
-<path d="M144.6,142.4L148.7,144.8L141.8,148.8L137.6,146.4Z"/>
-<path d="M170.9,211.2L175.1,213.6L175.1,181.6L170.9,179.2Z"/>
-<path d="M182.0,209.6L175.1,213.6L175.1,181.6L182.0,177.6Z"/>
-<path d="M177.8,175.2L182.0,177.6L175.1,181.6L170.9,179.2Z"/>
-<path d="M179.2,170.4L200.0,182.4L200.0,158.4L179.2,146.4Z"/>
-<path d="M220.8,170.4L200.0,182.4L200.0,158.4L220.8,146.4Z"/>
-<path d="M200.0,134.4L220.8,146.4L200.0,158.4L179.2,146.4Z"/>
-<!-- Lower housing. -->
-<path d="M103.0,146.4L200.0,202.4L200.0,170.4L103.0,114.4Z"/>
-<path d="M297.0,146.4L200.0,202.4L200.0,170.4L297.0,114.4Z"/>
-<path d="M200.0,58.4L297.0,114.4L200.0,170.4L103.0,114.4Z"/>
-<!-- A clip on each near side: it holds the two halves together. -->
-<path d="M130.0,157.2L164.7,177.2L164.7,154.8L130.0,134.8Z"/>
-<path d="M168.8,174.8L164.7,177.2L164.7,154.8L168.8,152.4Z"/>
-<path d="M134.2,132.4L168.8,152.4L164.7,154.8L130.0,134.8Z"/>
-<path d="M231.2,174.8L235.3,177.2L235.3,154.8L231.2,152.4Z"/>
-<path d="M270.0,157.2L235.3,177.2L235.3,154.8L270.0,134.8Z"/>
-<path d="M265.8,132.4L270.0,134.8L235.3,154.8L231.2,152.4Z"/>
-<path class="line" d="M140.4,163.2L140.4,140.8"/>
-<path class="line" d="M154.3,171.2L154.3,148.8"/>
-<!-- The rim around the top of the lower housing. -->
-<path d="M93.3,114.4L200.0,176.0L200.0,168.8L93.3,107.2Z"/>
-<path d="M306.7,114.4L200.0,176.0L200.0,168.8L306.7,107.2Z"/>
-<path d="M200.0,45.6L306.7,107.2L200.0,168.8L93.3,107.2Z"/>
-<!-- Upper housing: narrower at the top. -->
-<path d="M107.2,107.2L200.0,160.8L200.0,108.8L133.5,70.4Z"/>
-<path d="M292.8,107.2L200.0,160.8L200.0,108.8L266.5,70.4Z"/>
-<path d="M200.0,32.0L266.5,70.4L200.0,108.8L133.5,70.4Z"/>
-<!-- The square opening the stem moves in. -->
-<path class="line" d="M200.0,46.4L241.6,70.4L200.0,94.4L158.4,70.4Z"/>
-<!-- The stem, in blue: a cross made of a far arm, the long arm, a near arm. -->
-<path class="accent" d="M200.0,64.0L211.1,70.4L211.1,38.4L200.0,32.0Z"/>
-<path class="accent" d="M222.2,64.0L211.1,70.4L211.1,38.4L222.2,32.0Z"/>
-<path class="accent" d="M211.1,25.6L222.2,32.0L211.1,38.4L200.0,32.0Z"/>
-<path class="accent" d="M177.8,64.0L211.1,83.2L211.1,51.2L177.8,32.0Z"/>
-<path class="accent" d="M222.2,76.8L211.1,83.2L211.1,51.2L222.2,44.8Z"/>
-<path class="accent" d="M188.9,25.6L222.2,44.8L211.1,51.2L177.8,32.0Z"/>
-<path class="accent" d="M177.8,76.8L188.9,83.2L188.9,51.2L177.8,44.8Z"/>
-<path class="accent" d="M200.0,76.8L188.9,83.2L188.9,51.2L200.0,44.8Z"/>
-<path class="accent" d="M188.9,38.4L200.0,44.8L188.9,51.2L177.8,44.8Z"/>
-<!-- The top of the cross, drawn as one shape so the arms join cleanly. -->
-<path class="accent" d="M211.1,25.6L222.2,32.0L211.1,38.4L222.2,44.8L211.1,51.2L200.0,44.8L188.9,51.2L177.8,44.8L188.9,38.4L177.8,32.0L188.9,25.6L200.0,32.0Z"/>
-</svg>
+<polygon class="face left" points="-23.4,37.5 13.0,58.5 13.0,43.5 -23.4,22.5"/><polygon class="face right" points="49.4,37.5 13.0,58.5 13.0,43.5 49.4,22.5"/><polygon class="face top" points="13.0,1.5 49.4,22.5 13.0,43.5 -23.4,22.5"/><g class="lift1"><polygon class="face left" points="-18.2,22.5 13.0,40.5 13.0,24.9 -12.0,10.5"/><polygon class="face right" points="44.2,22.5 13.0,40.5 13.0,24.9 37.9,10.5"/><polygon class="face top" points="13.0,-3.9 37.9,10.5 13.0,24.9 -12.0,10.5"/></g><g class="accent lift2"><polygon class="face left" points="13.0,7.5 18.2,10.5 18.2,0.0 13.0,-3.0"/><polygon class="face right" points="23.4,7.5 18.2,10.5 18.2,0.0 23.4,-3.0"/><polygon class="face top" points="18.2,-6.0 23.4,-3.0 18.2,0.0 13.0,-3.0"/><polygon class="face left" points="2.6,7.5 18.2,16.5 18.2,6.0 2.6,-3.0"/><polygon class="face right" points="23.4,13.5 18.2,16.5 18.2,6.0 23.4,3.0"/><polygon class="face top" points="7.8,-6.0 23.4,3.0 18.2,6.0 2.6,-3.0"/><polygon class="face left" points="2.6,13.5 7.8,16.5 7.8,6.0 2.6,3.0"/><polygon class="face right" points="13.0,13.5 7.8,16.5 7.8,6.0 13.0,3.0"/><polygon class="face top" points="7.8,0.0 13.0,3.0 7.8,6.0 2.6,3.0"/></g></svg>
