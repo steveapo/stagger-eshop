@@ -392,7 +392,9 @@
 /*               the line to the moment it starts to rise               */
 @media (prefers-reduced-motion: no-preference) {
   .depth-set { animation: depth-set 12s var(--ease) infinite; }
-  .depth-move { animation: depth-key 12s var(--ease) infinite; }
+  /* linear: the key moves at one steady speed, with no slowing down */
+  /* before it stops.                                                */
+  .depth-move { animation: depth-key 12s linear infinite; }
   /* step-end: no fading. The cap is fully on or fully off. */
   .cap-on { animation: depth-on 12s step-end infinite; }
 }
