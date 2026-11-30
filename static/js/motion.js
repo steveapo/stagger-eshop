@@ -38,21 +38,14 @@
   // ---- A tone when a layer stops ------------------------------------------
   // The four layers that lift (keycaps, switches, plate, sensor board)
   // use the same sum as home.css: layer k moves while --p goes from k/5
-  // to (k+1)/5, so its progress is (p - k/5) * 5, kept between 0 and 1.
-  // rest[k] is where layer k last stood still: 0 (home) or 1 (lifted).
-  // When it reaches the other end, its movement has just finished, so
-  // clack.js plays one soft tone. With "reduce motion" nothing moves,
-  // so nothing plays.
+  // to (k+1)/5 (Iso.stages). When one reaches the end of its movement,
+  // clack.js plays one soft sound (Iso.settle finds the moment). With
+  // "reduce motion" nothing moves, so nothing plays.
   var rest = [];
   function settle() {
-    for (var k = 0; k < 4; k++) {
-      var t = Math.min(1, Math.max(0, (current - k / 5) * 5));
-      if (t !== 0 && t !== 1) { continue; } // still on its way
-      if (rest[k] !== undefined && rest[k] !== t && !calm && window.Clack) {
-        window.Clack.settle(k, t === 1);
-      }
-      rest[k] = t;
-    }
+    window.Iso.settle(window.Iso.stages(current, 4, 5), rest, function (k, apart) {
+      if (!calm && window.Clack) { window.Clack.settle(k, apart); }
+    });
   }
 
   function measure() {

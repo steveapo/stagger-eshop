@@ -1,163 +1,125 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
-<!--
-  A coiled keyboard cable lying on the desk: a plug, a straight run, a
-  coil like a spring, a bend, and the second plug (blue). The cable is cut
-  into short pieces listed from far to near, so each loop of the coil is
-  drawn over the loop behind it.
-  Isometric line drawing in the style of iso.js: a point (x, y, z)
-  is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
-  listed back to front and filled with the page colour, so a nearer shape
-  hides the lines of the ones behind it. One part is blue.
--->
-<defs>
-  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
-    <line x1="0" y1="0" x2="0" y2="6" stroke="#b9b9c0" stroke-width="1"/>
-  </pattern>
-</defs>
+<!-- Written by make-svgs.cjs from the "cable" drawing of iso.js. Do not edit it by hand. -->
+<svg class="iso" xmlns="http://www.w3.org/2000/svg" viewBox="-29 9 84 54" width="84" height="54" aria-hidden="true">
 <style>
-  path, circle { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-  .shadow { fill: url(#hatch); stroke: none; }
-  .line { fill: none; }
-  .accent { fill: #e3eafc; stroke: #1d4ed8; }
-  .tube { fill: none; stroke-width: 8; stroke-linecap: butt; }           /* a cable: a thick grey line ... */
-  .tube-in { fill: none; stroke: #fcfcfb; stroke-width: 5.2; stroke-linecap: butt; }  /* ... with a thinner page-colour line on top */
-  .tube.blue { stroke: #1d4ed8; }  .tube-in.blue { stroke: #e3eafc; }  /* the same, in blue */
+:root {
+  --bg: #fcfcfb;       /* page background */
+  --surface: #ffffff;  /* cards and panels */
+  --ink: #0f0f12;      /* main text: 18.6:1 on bg */
+  --muted: #5c5c66;    /* secondary text: 6.5:1 on bg */
+  --line: #e7e7e4;     /* borders and dividers (decorative) */
+  --accent: #1d4ed8;   /* links and the main button: 6.5:1 on bg */
+  --danger: #b42318;   /* errors and delete buttons: 6.4:1 on bg */
+  --field-line: #85858f;  /* edge of form fields: 3.6:1 on bg */
+
+  /* Fonts already on the visitor's device: nothing to download. */
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius: 0.625rem;  /* rounded corners of cards and buttons */
+
+  /* Bootstrap reads these variables, so its own parts follow our colours. */
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: var(--font-text);
+  --bs-border-color: var(--line);
+}
+/* Drawings: the lines and colours of the pictures iso.js makes, on the */
+/* home page and on the cards of the shop.                              */
+:root {
+  --stroke: #6b6b75;  /* the lines of the drawings */
+  --tint: #e3eafc;    /* the pale blue of the accent parts */
+}
+
+/* A drawing is a picture, not text: its letters can never be selected. */
+/* Without this, a double click or a fast run of clicks on the keys     */
+/* paints their legends in the blue of a text selection, and Select All */
+/* (Cmd+A) does too. Every drawing iso.js makes is an svg.iso, so this  */
+/* one rule covers the hero, the loader, the cards, the product page,   */
+/* the large view, the dashboard and the suggestions. Page text stays   */
+/* selectable. (The legends already let clicks through to their key:   */
+/* see "pointer-events: none" on .legend below.)                       */
+.iso {
+  -webkit-user-select: none;  /* Safari */
+  user-select: none;
+}
+
+/* Every drawing is made of flat faces with a thin outline. */
+.iso .face {
+  fill: var(--bg);
+  stroke: var(--stroke);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;  /* lines stay thin when the drawing is large */
+}
+
+/* Sides that face right are a tone darker, as if lit from the left. */
+.iso .right { fill: #f1f1ee; }
+.iso .case .right { fill: #e9e9e5; }
+
+/* The inside of a tray: the keyboard case and the travel case. */
+.iso .recess {
+  fill: #f1f1ee;
+  stroke: var(--stroke);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The blue parts. */
+.iso .accent .face {
+  fill: var(--tint);
+  stroke: var(--accent);
+}
+
+/* The letter on a key. */
+.iso .legend {
+  font: 600 8px var(--font-text);
+  fill: var(--stroke);
+  pointer-events: none;  /* a click goes through to the key under it */
+}
+.iso .legend.small { font-size: 4.5px; }
+.iso .accent .legend { fill: var(--accent); }
+
+/* Small flat marks: the dish of a cap, a hole in the plate, a sensor. */
+.iso .dish,
+.iso .hole {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.iso .hole { stroke: var(--stroke); }
+.iso .accent .dish { stroke: #b9c8f3; }
+.iso .sensor { fill: var(--accent); }
+
+/* The cable of the split keyboard: a line, never filled. */
+.iso .cable {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The shadow is filled with thin slanted lines instead of grey. */
+.iso .shadow { fill: url(#iso-hatch); }
+.iso .hatch-line { stroke: #c9c9c4; stroke-width: 1; }
+
+/* The LED: a small coloured square on the sensor board, one for each    */
+/* key. You see it when the layers are apart. hsl() builds its colour    */
+/* from --hue, which iso.js sets from the place of the key.              */
+.iso .led polygon {
+  fill: hsl(var(--hue) 95% 58%);
+  stroke: hsl(var(--hue) 80% 42%);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Details of the single keycaps: grip dots, and the clear shell whose   */
+/* sides let the core show through.                                      */
+.iso .dot { fill: var(--accent); }
+.iso .clear .left,
+.iso .clear .right { fill-opacity: 0.35; }
+.notes { display: none; }
 </style>
-<!-- Hatched shadow: under the far plug, the coil, and the rest of the cable. -->
-<path class="shadow" d="M73.1,31.1L136.8,67.8L173.2,88.8L151.4,101.4L115.0,80.4L51.3,43.7Z"/>
-<path class="shadow" d="M184.1,82.5L311.4,156.0L267.7,181.2L140.4,107.7Z"/>
-<path class="shadow" d="M304.1,159.2L340.5,180.2L351.4,224.3L241.4,292.0L219.6,279.4L311.4,222.2L309.6,187.5L282.3,171.8Z"/>
-<!-- Far plug: the metal tip, the grip, and the collar the cable leaves from. -->
-<path d="M48.6,24.8L72.2,38.4L72.2,31.1L48.6,17.4Z"/>
-<path d="M88.6,29.0L72.2,38.4L72.2,31.1L88.6,21.6Z"/>
-<path d="M65.0,8.0L88.6,21.6L72.2,31.1L48.6,17.4Z"/>
-<path d="M67.7,43.7L104.1,64.7L104.1,48.9L67.7,27.9Z"/>
-<path d="M129.5,50.0L104.1,64.7L104.1,48.9L129.5,34.2Z"/>
-<path d="M93.2,13.2L129.5,34.2L104.1,48.9L67.7,27.9Z"/>
-<path d="M109.5,61.0L118.6,66.3L118.6,55.2L109.5,50.0Z"/>
-<path d="M133.2,57.9L118.6,66.3L118.6,55.2L133.2,46.8Z"/>
-<path d="M124.1,41.6L133.2,46.8L118.6,55.2L109.5,50.0Z"/>
-<!-- The cable, in short pieces from far to near. -->
-<path class="tube" d="M125.9,57.9L128.2,59.2L130.4,60.5L132.7,61.8L135.0,63.1"/>
-<path class="tube-in" d="M125.9,57.9L128.2,59.2L130.4,60.5L132.7,61.8L135.0,63.1"/>
-<path class="tube" d="M132.7,61.8L135.0,63.1L137.3,64.4L139.5,65.7L141.8,67.0"/>
-<path class="tube-in" d="M132.7,61.8L135.0,63.1L137.3,64.4L139.5,65.7L141.8,67.0"/>
-<path class="tube" d="M139.5,65.7L141.8,67.0L144.1,68.4L146.3,69.7L148.6,71.0"/>
-<path class="tube-in" d="M139.5,65.7L141.8,67.0L144.1,68.4L146.3,69.7L148.6,71.0"/>
-<path class="tube" d="M146.3,69.7L148.6,71.0L150.9,72.3L153.2,73.6L155.4,74.9"/>
-<path class="tube-in" d="M146.3,69.7L148.6,71.0L150.9,72.3L153.2,73.6L155.4,74.9"/>
-<path class="tube" d="M153.2,73.6L155.4,74.9L157.7,76.2L160.0,77.5L162.3,78.9"/>
-<path class="tube-in" d="M153.2,73.6L155.4,74.9L157.7,76.2L160.0,77.5L162.3,78.9"/>
-<path class="tube" d="M160.0,77.5L162.3,78.9L162.3,78.9L156.8,81.8L152.3,81.4"/>
-<path class="tube-in" d="M160.0,77.5L162.3,78.9L162.3,78.9L156.8,81.8L152.3,81.4"/>
-<path class="tube" d="M156.8,81.8L152.3,81.4L149.7,77.7L149.5,71.5L152.0,63.8"/>
-<path class="tube-in" d="M156.8,81.8L152.3,81.4L149.7,77.7L149.5,71.5L152.0,63.8"/>
-<path class="tube" d="M149.5,71.5L152.0,63.8L156.9,55.8L163.6,48.9L171.4,44.2"/>
-<path class="tube-in" d="M149.5,71.5L152.0,63.8L156.9,55.8L163.6,48.9L171.4,44.2"/>
-<path class="tube" d="M163.6,48.9L171.4,44.2L179.1,42.6L185.8,44.3L190.7,49.3"/>
-<path class="tube-in" d="M163.6,48.9L171.4,44.2L179.1,42.6L185.8,44.3L190.7,49.3"/>
-<path class="tube" d="M185.8,44.3L190.7,49.3L193.2,56.8L193.0,65.9L190.4,75.2"/>
-<path class="tube-in" d="M185.8,44.3L190.7,49.3L193.2,56.8L193.0,65.9L190.4,75.2"/>
-<path class="tube" d="M193.0,65.9L190.4,75.2L185.9,83.4L180.4,89.4L175.0,92.3"/>
-<path class="tube-in" d="M193.0,65.9L190.4,75.2L185.9,83.4L180.4,89.4L175.0,92.3"/>
-<path class="tube" d="M180.4,89.4L175.0,92.3L170.5,91.9L167.9,88.2L167.7,82.0"/>
-<path class="tube-in" d="M180.4,89.4L175.0,92.3L170.5,91.9L167.9,88.2L167.7,82.0"/>
-<path class="tube" d="M167.9,88.2L167.7,82.0L170.2,74.3L175.1,66.3L181.8,59.4"/>
-<path class="tube-in" d="M167.9,88.2L167.7,82.0L170.2,74.3L175.1,66.3L181.8,59.4"/>
-<path class="tube" d="M175.1,66.3L181.8,59.4L189.5,54.7L197.3,53.1L204.0,54.8"/>
-<path class="tube-in" d="M175.1,66.3L181.8,59.4L189.5,54.7L197.3,53.1L204.0,54.8"/>
-<path class="tube" d="M197.3,53.1L204.0,54.8L208.9,59.8L211.4,67.3L211.2,76.4"/>
-<path class="tube-in" d="M197.3,53.1L204.0,54.8L208.9,59.8L211.4,67.3L211.2,76.4"/>
-<path class="tube" d="M211.4,67.3L211.2,76.4L208.6,85.7L204.1,93.9L198.6,99.9"/>
-<path class="tube-in" d="M211.4,67.3L211.2,76.4L208.6,85.7L204.1,93.9L198.6,99.9"/>
-<path class="tube" d="M204.1,93.9L198.6,99.9L193.2,102.8L188.7,102.4L186.1,98.7"/>
-<path class="tube-in" d="M204.1,93.9L198.6,99.9L193.2,102.8L188.7,102.4L186.1,98.7"/>
-<path class="tube" d="M188.7,102.4L186.1,98.7L185.9,92.5L188.4,84.8L193.2,76.8"/>
-<path class="tube-in" d="M188.7,102.4L186.1,98.7L185.9,92.5L188.4,84.8L193.2,76.8"/>
-<path class="tube" d="M188.4,84.8L193.2,76.8L200.0,69.9L207.7,65.2L215.5,63.6"/>
-<path class="tube-in" d="M188.4,84.8L193.2,76.8L200.0,69.9L207.7,65.2L215.5,63.6"/>
-<path class="tube" d="M207.7,65.2L215.5,63.6L222.2,65.3L227.1,70.3L229.6,77.8"/>
-<path class="tube-in" d="M207.7,65.2L215.5,63.6L222.2,65.3L227.1,70.3L229.6,77.8"/>
-<path class="tube" d="M227.1,70.3L229.6,77.8L229.4,86.9L226.8,96.2L222.3,104.4"/>
-<path class="tube-in" d="M227.1,70.3L229.6,77.8L229.4,86.9L226.8,96.2L222.3,104.4"/>
-<path class="tube" d="M226.8,96.2L222.3,104.4L216.8,110.4L211.3,113.3L206.9,112.9"/>
-<path class="tube-in" d="M226.8,96.2L222.3,104.4L216.8,110.4L211.3,113.3L206.9,112.9"/>
-<path class="tube" d="M211.3,113.3L206.9,112.9L204.3,109.2L204.1,103.0L206.5,95.3"/>
-<path class="tube-in" d="M211.3,113.3L206.9,112.9L204.3,109.2L204.1,103.0L206.5,95.3"/>
-<path class="tube" d="M204.1,103.0L206.5,95.3L211.4,87.3L218.2,80.4L225.9,75.7"/>
-<path class="tube-in" d="M204.1,103.0L206.5,95.3L211.4,87.3L218.2,80.4L225.9,75.7"/>
-<path class="tube" d="M218.2,80.4L225.9,75.7L233.7,74.1L240.4,75.8L245.3,80.8"/>
-<path class="tube-in" d="M218.2,80.4L225.9,75.7L233.7,74.1L240.4,75.8L245.3,80.8"/>
-<path class="tube" d="M240.4,75.8L245.3,80.8L247.7,88.3L247.6,97.4L245.0,106.7"/>
-<path class="tube-in" d="M240.4,75.8L245.3,80.8L247.7,88.3L247.6,97.4L245.0,106.7"/>
-<path class="tube" d="M247.6,97.4L245.0,106.7L240.5,114.9L235.0,120.9L229.5,123.8"/>
-<path class="tube-in" d="M247.6,97.4L245.0,106.7L240.5,114.9L235.0,120.9L229.5,123.8"/>
-<path class="tube" d="M235.0,120.9L229.5,123.8L225.1,123.4L222.5,119.7L222.3,113.5"/>
-<path class="tube-in" d="M235.0,120.9L229.5,123.8L225.1,123.4L222.5,119.7L222.3,113.5"/>
-<path class="tube" d="M222.5,119.7L222.3,113.5L224.7,105.8L229.6,97.8L236.4,90.9"/>
-<path class="tube-in" d="M222.5,119.7L222.3,113.5L224.7,105.8L229.6,97.8L236.4,90.9"/>
-<path class="tube" d="M229.6,97.8L236.4,90.9L244.1,86.2L251.9,84.6L258.6,86.3"/>
-<path class="tube-in" d="M229.6,97.8L236.4,90.9L244.1,86.2L251.9,84.6L258.6,86.3"/>
-<path class="tube" d="M251.9,84.6L258.6,86.3L263.5,91.3L265.9,98.8L265.7,107.9"/>
-<path class="tube-in" d="M251.9,84.6L258.6,86.3L263.5,91.3L265.9,98.8L265.7,107.9"/>
-<path class="tube" d="M265.9,98.8L265.7,107.9L263.1,117.2L258.7,125.4L253.2,131.4"/>
-<path class="tube-in" d="M265.9,98.8L265.7,107.9L263.1,117.2L258.7,125.4L253.2,131.4"/>
-<path class="tube" d="M258.7,125.4L253.2,131.4L247.7,134.3L243.3,133.9L240.6,130.2"/>
-<path class="tube-in" d="M258.7,125.4L253.2,131.4L247.7,134.3L243.3,133.9L240.6,130.2"/>
-<path class="tube" d="M243.3,133.9L240.6,130.2L240.5,124.0L242.9,116.3L247.8,108.3"/>
-<path class="tube-in" d="M243.3,133.9L240.6,130.2L240.5,124.0L242.9,116.3L247.8,108.3"/>
-<path class="tube" d="M242.9,116.3L247.8,108.3L254.5,101.4L262.3,96.7L270.0,95.1"/>
-<path class="tube-in" d="M242.9,116.3L247.8,108.3L254.5,101.4L262.3,96.7L270.0,95.1"/>
-<path class="tube" d="M262.3,96.7L270.0,95.1L276.8,96.8L281.7,101.8L284.1,109.3"/>
-<path class="tube-in" d="M262.3,96.7L270.0,95.1L276.8,96.8L281.7,101.8L284.1,109.3"/>
-<path class="tube" d="M281.7,101.8L284.1,109.3L283.9,118.4L281.3,127.7L276.9,135.9"/>
-<path class="tube-in" d="M281.7,101.8L284.1,109.3L283.9,118.4L281.3,127.7L276.9,135.9"/>
-<path class="tube" d="M281.3,127.7L276.9,135.9L271.4,141.9L265.9,144.8L261.4,144.4"/>
-<path class="tube-in" d="M281.3,127.7L276.9,135.9L271.4,141.9L265.9,144.8L261.4,144.4"/>
-<path class="tube" d="M265.9,144.8L261.4,144.4L258.8,140.7L258.7,134.5L261.1,126.8"/>
-<path class="tube-in" d="M265.9,144.8L261.4,144.4L258.8,140.7L258.7,134.5L261.1,126.8"/>
-<path class="tube" d="M258.7,134.5L261.1,126.8L266.0,118.8L272.7,111.9L280.5,107.2"/>
-<path class="tube-in" d="M258.7,134.5L261.1,126.8L266.0,118.8L272.7,111.9L280.5,107.2"/>
-<path class="tube" d="M272.7,111.9L280.5,107.2L288.2,105.6L295.0,107.3L299.8,112.3"/>
-<path class="tube-in" d="M272.7,111.9L280.5,107.2L288.2,105.6L295.0,107.3L299.8,112.3"/>
-<path class="tube" d="M295.0,107.3L299.8,112.3L302.3,119.8L302.1,128.9L299.5,138.2"/>
-<path class="tube-in" d="M295.0,107.3L299.8,112.3L302.3,119.8L302.1,128.9L299.5,138.2"/>
-<path class="tube" d="M302.1,128.9L299.5,138.2L295.0,146.4L289.6,152.4L291.8,153.7"/>
-<path class="tube-in" d="M302.1,128.9L299.5,138.2L295.0,146.4L289.6,152.4L291.8,153.7"/>
-<path class="tube" d="M289.6,152.4L291.8,153.7L294.1,155.0L296.4,156.3L298.7,157.6"/>
-<path class="tube-in" d="M289.6,152.4L291.8,153.7L294.1,155.0L296.4,156.3L298.7,157.6"/>
-<path class="tube" d="M296.4,156.3L298.7,157.6L300.9,158.9L303.2,160.2L305.5,161.6"/>
-<path class="tube-in" d="M296.4,156.3L298.7,157.6L300.9,158.9L303.2,160.2L305.5,161.6"/>
-<path class="tube" d="M303.2,160.2L305.5,161.6L307.8,162.9L310.0,164.2L312.3,165.5"/>
-<path class="tube-in" d="M303.2,160.2L305.5,161.6L307.8,162.9L310.0,164.2L312.3,165.5"/>
-<path class="tube" d="M310.0,164.2L312.3,165.5L314.6,166.8L316.8,168.1L319.1,169.4"/>
-<path class="tube-in" d="M310.0,164.2L312.3,165.5L314.6,166.8L316.8,168.1L319.1,169.4"/>
-<path class="tube" d="M316.8,168.1L319.1,169.4L321.4,170.7L323.7,172.1L325.9,173.4"/>
-<path class="tube-in" d="M316.8,168.1L319.1,169.4L321.4,170.7L323.7,172.1L325.9,173.4"/>
-<path class="tube" d="M323.7,172.1L325.9,173.4L330.4,176.3L334.1,179.5L337.1,183.0"/>
-<path class="tube-in" d="M323.7,172.1L325.9,173.4L330.4,176.3L334.1,179.5L337.1,183.0"/>
-<path class="tube" d="M334.1,179.5L337.1,183.0L339.3,186.7L340.6,190.5L341.0,194.4"/>
-<path class="tube-in" d="M334.1,179.5L337.1,183.0L339.3,186.7L340.6,190.5L341.0,194.4"/>
-<path class="tube" d="M340.6,190.5L341.0,194.4L340.6,198.2L339.3,202.0L337.1,205.7"/>
-<path class="tube-in" d="M340.6,190.5L341.0,194.4L340.6,198.2L339.3,202.0L337.1,205.7"/>
-<path class="tube" d="M339.3,202.0L337.1,205.7L334.1,209.2L330.4,212.4L325.9,215.4"/>
-<path class="tube-in" d="M339.3,202.0L337.1,205.7L334.1,209.2L330.4,212.4L325.9,215.4"/>
-<path class="tube" d="M330.4,212.4L325.9,215.4L323.7,216.7L321.4,218.0L319.1,219.3"/>
-<path class="tube-in" d="M330.4,212.4L325.9,215.4L323.7,216.7L321.4,218.0L319.1,219.3"/>
-<path class="tube" d="M321.4,218.0L319.1,219.3L316.8,220.6L314.6,221.9L312.3,223.2"/>
-<path class="tube-in" d="M321.4,218.0L319.1,219.3L316.8,220.6L314.6,221.9L312.3,223.2"/>
-<path class="tube" d="M314.6,221.9L312.3,223.2L310.0,224.6L307.8,225.9L305.5,227.2"/>
-<path class="tube-in" d="M314.6,221.9L312.3,223.2L310.0,224.6L307.8,225.9L305.5,227.2"/>
-<path class="tube" d="M307.8,225.9L305.5,227.2L303.2,228.5L300.9,229.8L298.7,231.1"/>
-<path class="tube-in" d="M307.8,225.9L305.5,227.2L303.2,228.5L300.9,229.8L298.7,231.1"/>
-<!-- Near plug, in blue: the collar, the grip, and the metal tip. -->
-<path class="accent" d="M282.3,236.4L296.8,244.8L296.8,233.7L282.3,225.3Z"/>
-<path class="accent" d="M305.9,239.5L296.8,244.8L296.8,233.7L305.9,228.5Z"/>
-<path class="accent" d="M291.4,220.1L305.9,228.5L296.8,233.7L282.3,225.3Z"/>
-<path class="accent" d="M240.5,254.7L265.9,269.4L265.9,253.7L240.5,239.0Z"/>
-<path class="accent" d="M302.3,248.4L265.9,269.4L265.9,253.7L302.3,232.7Z"/>
-<path class="accent" d="M276.8,218.0L302.3,232.7L265.9,253.7L240.5,239.0Z"/>
-<path class="accent" d="M221.4,268.4L237.7,277.8L237.7,270.5L221.4,261.0Z"/>
-<path class="accent" d="M261.4,264.2L237.7,277.8L237.7,270.5L261.4,256.8Z"/>
-<path class="accent" d="M245.0,247.4L261.4,256.8L237.7,270.5L221.4,261.0Z"/>
-</svg>
+<polygon class="face left" points="-24.2,18.4 -12.5,25.2 -12.5,22.2 -24.2,15.5"/><polygon class="face right" points="-8.3,22.8 -12.5,25.2 -12.5,22.2 -8.3,19.8"/><polygon class="face top" points="-20.0,13.1 -8.3,19.8 -12.5,22.2 -24.2,15.5"/><path class="cable" d="M-10.4,22.5 Q-5.2,25.5 -4.4,25.1 L-4.4,25.1 L-3.6,23.2 L-2.1,21.5 L-0.1,20.3 L1.8,20.1 L3.4,21.0 L4.2,22.8 L4.2,25.1 L3.4,27.3 L2.3,28.9 L1.1,29.6 L0.4,29.1 L0.3,27.8 L1.2,26.0 L2.7,24.2 L4.7,23.1 L6.6,22.9 L8.1,23.8 L9.0,25.6 L8.9,27.8 L8.2,30.1 L7.0,31.7 L5.9,32.3 L5.1,31.9 L5.1,30.6 L5.9,28.7 L7.5,27.0 L9.4,25.8 L11.4,25.6 L12.9,26.5 L13.7,28.3 L13.7,30.6 L13.0,32.8 L11.8,34.4 L10.6,35.1 L9.9,34.6 L9.9,33.3 L10.7,31.5 L12.2,29.7 L14.2,28.6 L16.1,28.4 L17.7,29.3 L18.5,31.1 L18.5,33.3 L17.7,35.6 L16.6,37.2 L15.4,37.8 L14.7,37.4 L14.6,36.1 L15.4,34.2 L17.0,32.5 L18.9,31.3 L20.9,31.1 L22.4,32.0 L23.3,33.8 L23.2,36.1 L22.5,38.3 L21.3,39.9 L20.2,40.6 L19.4,40.1 L19.4,38.8 L20.2,37.0 L21.8,35.2 L23.7,34.1 L25.7,33.9 L27.2,34.8 L28.0,36.6 L28.0,38.8 L27.3,41.1 L26.1,42.7 L24.9,43.3 L24.2,42.9 L24.2,41.6 Q32.5,47.3 36.4,49.5"/><g class="accent lift2"><polygon class="face left" points="34.3,52.2 46.0,59.0 46.0,56.0 34.3,49.2"/><polygon class="face right" points="50.1,56.5 46.0,59.0 46.0,56.0 50.1,53.5"/><polygon class="face top" points="38.5,46.8 50.1,53.5 46.0,56.0 34.3,49.2"/></g></svg>

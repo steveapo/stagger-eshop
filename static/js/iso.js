@@ -262,6 +262,20 @@
     return poly(cls, around(12, function (cos, sin) { return p(cx + r * cos, cy + r * sin, z); }));
   }
 
+  // The stem of a switch: a cross of three boxes, h high, with its
+  // middle at (cx, cy). The far box first, so they cover correctly.
+  function stem(cx, cy, z, h) {
+    return block(cx - 0.1, cy - 0.3, z, 0.2, 0.2, h) +
+      block(cx - 0.3, cy - 0.1, z, 0.6, 0.2, h) +
+      block(cx - 0.1, cy + 0.1, z, 0.2, 0.2, h);
+  }
+
+  // A single keycap sits on a blue stem, hidden under it until the cap
+  // lifts off (the large view pulls it up: lift1). "cls" adds classes.
+  function onStem(inner, cls) {
+    return group('accent', stem(0.5, 0.5, 0, 0.3)) + group((cls ? cls + ' ' : '') + 'lift1', inner);
+  }
+
   var REAL = {
     // Grip: small raised dots on the top, which hold the fingertip.
     grip: function () {
@@ -272,12 +286,12 @@
           dots += ring('dot', x, 0.26 + row * 0.12, dishAt(x, 0.5, 0.07), 0.028);
         }
       }
-      return group('accent lift1', cap(0.5, 0.07) + dots);
+      return onStem(cap(0.5, 0.07) + dots, 'accent');
     },
     // Bar: a small raised line near the front edge, like the one on F
     // and J. A finger finds the key again without a look at the board.
     bar: function () {
-      return group('lift1', cap(0.5, 0.07) +
+      return onStem(cap(0.5, 0.07) +
         group('accent', block(0.36, 0.7, dishAt(0.5, 0.5, 0.07), 0.28, 0.05, 0.03)));
     },
     // Step: only part of the top is high. A finger that slides off the
@@ -292,16 +306,16 @@
         // number under the root from going a hair below zero by rounding.
         return 0.3 + Math.sqrt(Math.max(0, 0.04 - far * far));
       }
-      return group('lift1', shaped(top) + legend(0.32, 0.5, 0.5, 'caps'));
+      return onStem(shaped(top) + legend(0.32, 0.5, 0.5, 'caps'));
     },
     // Arc: for the thumb. A dish with a minus sign is the opposite of a
     // dish: the top is highest in the middle, a low round hill.
     arc: function () {
-      return group('lift1', cap(0.4, -0.1));
+      return onStem(cap(0.4, -0.1));
     },
     // Reach: a taller cap, so the little finger meets it sooner.
     reach: function () {
-      return group('lift1', cap(0.74, 0.07) + legend(0.5, 0.5, 0.67, 'shift'));
+      return onStem(cap(0.74, 0.07) + legend(0.5, 0.5, 0.67, 'shift'));
     },
     // Shell: made in two shots of plastic. The clear outer shell lets
     // you see the blue core inside it.
@@ -314,7 +328,7 @@
     // on that wall instead of laying it flat.
     front: function () {
       var c = xy(0.5, 0.93, 0.25);
-      return group('lift1', cap(0.5, 0.07) +
+      return onStem(cap(0.5, 0.07) +
         group('accent', '<text class="legend" text-anchor="middle" dy="0.35em" transform="matrix(0.866 0.5 0 1 ' +
           c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')">E</text>'));
     }
@@ -341,12 +355,19 @@
     },
     // One magnetic switch, drawn large: lower housing, upper housing,
     // and the blue stem in the shape of a cross that holds the keycap.
-    // The cross is three boxes, far one first, so they cover correctly.
     magswitch: function () {
       return block(0.8, 0.3, 0, 1.4, 1.4, 0.5) +
         group('lift1', block(0.9, 0.4, 0.5, 1.2, 1.2, 0.4, 0.12)) +
-        group('accent lift2', block(1.4, 0.7, 0.9, 0.2, 0.2, 0.35) +
-          block(1.2, 0.9, 0.9, 0.6, 0.2, 0.35) + block(1.4, 1.1, 0.9, 0.2, 0.2, 0.35));
+        group('accent lift2', stem(1.5, 1, 0.9, 0.35));
+    },
+    // USB-C cable: a plug at each end and a coil in the middle, lying on
+    // the desk. The near plug (blue) is the part that lifts off.
+    cable: function () {
+      var points = coil(0.95, 1, 0.2, 0.12, 1.1, 6);
+      return block(0.15, 0.92, 0, 0.45, 0.16, 0.1) + // the far plug
+        '<path class="cable" d="M' + p(0.6, 1, 0.05) + ' Q' + p(0.8, 1, 0.05) + ' ' + points[0] +
+        ' L' + points.join(' L') + ' Q' + p(2.25, 1, 0.05) + ' ' + p(2.4, 1, 0.05) + '"/>' +
+        group('accent lift2', block(2.4, 0.92, 0, 0.45, 0.16, 0.1));
     },
     // Keycap puller: two legs go down beside a keycap, a bar joins
     // them, and a ring on the bar takes one finger. The outer group moves the
@@ -393,10 +414,12 @@
       function rightRest(x) { return rightTop(x) - 0.15; }
 
       // Far things first: the cable, then the left half, then the right.
+      // The keys of each half form one layer (lift-cap), as on the Field
+      // 60, so the large view can lift them off their case.
       return cable() +
-        group('case', wedge(-0.3, 8.7, -0.3, 5.3, leftTop)) + keys(LEFT, 0, false, leftTop) +
+        group('case', wedge(-0.3, 8.7, -0.3, 5.3, leftTop)) + group('lift-cap', keys(LEFT, 0, false, leftTop)) +
         wedge(-0.3, 8.7, 5.45, 8.6, leftRest) +
-        group('case', wedge(9.7, 19.05, -0.3, 5.3, rightTop)) + keys(RIGHT, 10, true, rightTop) +
+        group('case', wedge(9.7, 19.05, -0.3, 5.3, rightTop)) + group('lift-cap', keys(RIGHT, 10, true, rightTop)) +
         wedge(9.7, 19.05, 5.45, 8.6, rightRest);
     }
   };
@@ -453,15 +476,22 @@
     return out;
   }
 
-  // The cable behind the two halves. Its middle is a coil: a point that
-  // goes round a circle 14 times while it moves from left to right.
-  function cable() {
+  // A coiled cable: a point that goes round a circle of radius r "turns"
+  // times while it moves "length" to the right from (x, y, z). Twelve
+  // points for each turn.
+  function coil(x, y, z, r, length, turns) {
     var points = [];
-    for (var n = 0; n <= 14 * 12; n++) {
-      var t = n / (14 * 12);            // from 0 to 1 along the coil
-      var angle = 2 * Math.PI * 14 * t; // 14 full turns
-      points.push(p(7.2 + 4.8 * t, -1.6 + 0.3 * Math.cos(angle), 0.7 + 0.3 * Math.sin(angle)));
+    for (var n = 0; n <= turns * 12; n++) {
+      var t = n / (turns * 12);            // from 0 to 1 along the coil
+      var angle = 2 * Math.PI * turns * t; // the full turns
+      points.push(p(x + length * t, y + r * Math.cos(angle), z + r * Math.sin(angle)));
     }
+    return points;
+  }
+
+  // The cable behind the two halves, with a coil of 14 turns in it.
+  function cable() {
+    var points = coil(7.2, -1.6, 0.7, 0.3, 4.8, 14);
     // Q draws a soft bend from each case to its end of the coil.
     return '<path class="cable" d="M' + p(6.2, -0.3, 0.6) + ' Q' + p(6.2, -1.6, 0.9) + ' ' + points[0] +
       ' L' + points.join(' L') +
@@ -478,8 +508,11 @@
       return keyboard(view);
     }
     if (REAL[name]) {
-      // A keycap is small, so the view is close.
-      return '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' + REAL[name]() + '</svg>';
+      // A keycap is small, so the view is close. It is a key like those of
+      // the keyboards (.key, .press), so in a [data-keys] box (the large
+      // view) it sinks and clicks under the pointer.
+      return '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' +
+        group('key', group('press', REAL[name]())) + '</svg>';
     }
     if (EXTRAS[name]) {
       return '<svg class="iso" viewBox="' + (VIEWS[name] || '-58 -50 142 132') + '" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
@@ -487,20 +520,26 @@
     return '';
   }
 
+  // Put the drawing named by el's data-iso (and data-view) into el.
+  // mount() uses it for the page, lightbox.js for the large view.
+  function place(el) {
+    var svg = draw(el.getAttribute('data-iso'), el.getAttribute('data-view'));
+    if (svg) {
+      el.innerHTML = svg;
+    }
+    // Give each LED of the keyboard its colour. The site's security
+    // policy refuses a style="" attribute written in HTML, but allows a
+    // script to set the same value this way.
+    Array.prototype.forEach.call(el.querySelectorAll('.led'), function (led) {
+      led.style.setProperty('--hue', led.getAttribute('data-hue'));
+    });
+  }
+
   // Put a drawing into every element that asks for one with data-iso.
   function mount() {
     var list = document.querySelectorAll('[data-iso]');
     Array.prototype.forEach.call(list, function (el) {
-      var svg = draw(el.getAttribute('data-iso'), el.getAttribute('data-view'));
-      if (svg) {
-        el.innerHTML = svg;
-      }
-      // Give each LED of the keyboard its colour. The site's security
-      // policy refuses a style="" attribute written in HTML, but allows a
-      // script to set the same value this way.
-      Array.prototype.forEach.call(el.querySelectorAll('.led'), function (led) {
-        led.style.setProperty('--hue', led.getAttribute('data-hue'));
-      });
+      place(el);
       // A product picture (shop card, product page, dashboard, suggestions)
       // shows its drawing in the middle of its tile. The home page keeps
       // its views: there the room above a keycap is for its hover lift.
@@ -526,6 +565,44 @@
     view.y = box.y + box.height / 2 - view.height / 2;
   }
 
+  // ---- Layers that come apart ------------------------------------------
+  // The parts of a drawing that lift carry a class. LAYERS lists them
+  // from the top down, so the top layer lifts first: the keycaps of a
+  // keyboard (or the part on top of a small drawing, or a lid), then the
+  // switches (or the part under it), then the plate, then the board.
+  var LAYERS = ['.lift-cap, .lift2, .hinge', '.lift-switch, .lift1', '.lift-plate', '.lift-board'];
+
+  // Where each of "count" layers stands when the whole movement is at p
+  // (0 together, 1 apart). The layers move one after the other: layer k
+  // moves while p goes from k / slots to (k + 1) / slots. Each answer is
+  // between 0 (home) and 1 (lifted).
+  function stages(p, count, slots) {
+    var out = [];
+    for (var k = 0; k < count; k++) {
+      out.push(Math.min(1, Math.max(0, (p - k / slots) * slots)));
+    }
+    return out;
+  }
+
+  // Call landed(k, apart) for each layer that has just reached one end
+  // of its movement. "rest" remembers where each layer last stood still.
+  // A layer seen for the first time only sets its place: no sound when
+  // a page opens.
+  function settle(now, rest, landed) {
+    now.forEach(function (t, k) {
+      if (t !== 0 && t !== 1) {
+        return; // still on its way
+      }
+      if (rest[k] !== undefined && rest[k] !== t) {
+        landed(k, t === 1);
+      }
+      rest[k] = t;
+    });
+  }
+
   // The few things the other scripts need.
-  window.Iso = { block: block, legend: legend, group: group, draw: draw, mount: mount };
+  window.Iso = {
+    block: block, legend: legend, group: group, draw: draw, place: place, mount: mount,
+    LAYERS: LAYERS, stages: stages, settle: settle
+  };
 }());
