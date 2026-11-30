@@ -499,6 +499,54 @@ legend {
   content: "Error: ";
 }
 
+/* Forms that save themselves (autosave.js). The script puts the class  */
+/* "js" on <html>; only then are the Save and Apply buttons hidden.      */
+/* Without JavaScript they stay, and the forms work the usual way.       */
+.js [data-autosave-fallback] {
+  display: none;
+}
+
+/* When autosave.js has removed the last cart line, the empty list and */
+/* summary column go too, so only the empty-cart message is left.       */
+.with-summary:not(:has(.cart-line)) {
+  display: none;
+}
+
+/* The line that says "Saving…", "Saved" or what went wrong. */
+.autosave-status {
+  min-height: 1.5rem;  /* keeps its place, so the page does not jump */
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.autosave-status[data-kind="saved"] {
+  color: var(--accent);
+  animation: autosave-in 0.3s ease-out;  /* a short fade-in */
+}
+
+.autosave-status[data-kind="error"] {
+  color: var(--danger);
+}
+
+/* The Try again button sits in the line of text. */
+.autosave-status .button {
+  min-height: 2.75rem;
+  margin-left: 0.25rem;
+}
+
+@keyframes autosave-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* No fade for visitors who asked their system for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .autosave-status[data-kind="saved"] {
+    animation: none;
+  }
+}
+
 fieldset {
   display: grid;
   gap: 1rem;

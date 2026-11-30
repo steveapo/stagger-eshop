@@ -11,13 +11,18 @@
   </header>
   {% include "backoffice/_top.html" %}
 
-  <form class="form panel" method="post" novalidate>
+  {# Editing saves itself (autosave.js), like the profile. Adding keeps  #}
+  {# its button: saving on the first key would create a half-filled row. #}
+  {# The line above the form says "Saving…" / "Saved" (aria-live).       #}
+  {% if object %}<p id="edit-status" class="autosave-status" aria-live="polite"></p>{% endif %}
+  <form id="edit-form" class="form panel" method="post" novalidate
+        {% if object %}data-autosave data-autosave-status="edit-status" data-autosave-swap="edit-form"{% endif %}>
     {% csrf_token %}
     {{ form.non_field_errors }}
 
     {% include "_form_fields.html" %}
 
-    <div><button class="button button-primary" type="submit">Save</button></div>
+    <div {% if object %}data-autosave-fallback{% endif %}><button class="button button-primary" type="submit">{% if object %}Save{% else %}Create{% endif %}</button></div>
   </form>
 
   <p class="actions-row"><a href="{{ cancel_url }}">Back to the list</a></p>
