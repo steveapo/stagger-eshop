@@ -632,7 +632,7 @@ legend {
 
 /* When autosave.js has removed the last cart line, the empty list and */
 /* summary column go too, so only the empty-cart message is left.       */
-.with-summary:not(:has(.cart-line)) {
+.with-summary.cart-body:not(:has(.cart-line)) {
   display: none;
 }
 
@@ -2121,6 +2121,161 @@ canvas {
 
 .order-line p {
   margin: 0;
+}
+
+/* Checkout: the address box and the payment box, one under the other. */
+.checkout-form {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* The heading inside each box's legend, sized like a panel heading. */
+.checkout-form legend {
+  float: left;          /* puts the legend inside the box, not on its edge */
+  width: 100%;
+  margin-bottom: 1.25rem;
+}
+
+.checkout-form legend h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+/* Fields in one column; from 600px up the short ones go two in a row  */
+/* (postal code and city, expiry and CVC), the others keep a full row. */
+.field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  clear: both;
+}
+
+@media (min-width: 600px) {
+  .field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .field-grid > .field {
+    grid-column: 1 / -1;
+  }
+
+  .field-grid > .field:has(#id_shipping_postcode, #id_shipping_city, #id_card_expiry, #id_card_cvc) {
+    grid-column: auto;
+  }
+}
+
+/* The test cards, in a dashed box so it reads as a note, not a field. */
+.test-cards {
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px dashed var(--field-line);
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+}
+
+.test-cards p {
+  margin: 0 0 0.5rem;
+}
+
+.test-cards ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.test-cards code {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.checkout-safe {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  font-size: 0.875rem;
+}
+
+/* After paying: the drawing of a product with a tick, then the heading. */
+.paid-head {
+  display: grid;
+  gap: 1rem 2rem;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+@media (min-width: 600px) {
+  .paid-head {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
+
+.paid-head .page-head {
+  margin: 0;
+}
+
+.paid-figure {
+  position: relative;
+  max-width: 12rem;
+}
+
+.paid-figure .product-picture {
+  margin: 0;
+}
+
+/* The round tick in the corner of the drawing, in the accent blue. */
+.paid-badge {
+  position: absolute;
+  right: -0.625rem;
+  bottom: -0.625rem;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  color: #fff;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  animation: paid-pop 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+
+.paid-badge .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke-width: 2.5;
+}
+
+@keyframes paid-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paid-badge { animation: none; }
+}
+
+/* A product that was bought: small picture, then name and quantity. */
+.paid-line {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+/* .line-media names a cart grid cell; here the cells simply follow. */
+.paid-line .line-media {
+  grid-area: auto;
+}
+
+.paid-line .line-info p {
+  margin: 0;
+}
+
+/* The payment reference, in the text colour (not the code pink). */
+.summary-rows code {
+  color: inherit;
+  font-size: 0.875rem;
 }
 
 /* 15. Account pages and dashboards ------------------------------------------ */
