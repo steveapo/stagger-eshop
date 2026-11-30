@@ -81,10 +81,31 @@ class RatingTests(EngagementData):
         self.assertEqual(response.json(), {"average": 4.0, "count": 1})
         self.assertEqual(Rating.objects.filter(user=self.user).count(), 1)
 
+    def test_half_and_whole_stars_accepted(self):
+        self.client.force_login(self.user)
+        # 4.0 is how some browsers write a whole number; it is still 4.
+        for stars, expected in ((0.5, "0.5"), (3.5, "3.5"), (5, "5"), (4.0, "4")):
+            with self.subTest(stars=stars):
+                response = self.post_json("rate_product", self.alto, {"stars": stars})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json(), {"average": stars, "count": 1})
+                self.assertEqual(Rating.objects.get().stars, Decimal(expected))
+
+    def test_average_is_rounded_to_one_decimal(self):
+        # 3.5 + 4 + 4 = 11.5, divided by 3 is 3.8333...
+        Rating.objects.create(user=self.other, product=self.alto, stars=4)
+        third = User.objects.create_user("eleni", password="test-pass-123")
+        Rating.objects.create(user=third, product=self.alto, stars=4)
+        self.client.force_login(self.user)
+        response = self.post_json("rate_product", self.alto, {"stars": 3.5})
+        self.assertEqual(response.json(), {"average": 3.8, "count": 3})
+
     def test_invalid_stars_rejected(self):
         self.client.force_login(self.user)
         # True is checked too: Python counts it as the number 1.
-        for stars in (0, 6, "abc", 4.5, "4", None, True):
+        # NaN and Infinity are not standard JSON, but Python's reader takes them.
+        for stars in (0, 6, 5.5, 3.3, 0.25, -1, "abc", "4", "3.5", None, True,
+                      [4], float("nan"), float("inf")):
             with self.subTest(stars=stars):
                 response = self.post_json("rate_product", self.alto, {"stars": stars})
                 self.assertEqual(response.status_code, 400)
@@ -228,3 +249,20 @@ class RatingFilterTests(EngagementData):
         for bad in ("abc", "0", "6", "4.5", "-1", ""):
             with self.subTest(min_rating=bad):
                 self.assertEqual(len(self.names(f"min_rating={bad}")), 3)
+
+    def test_min_rating_filter_with_half_stars(self):
+        # Alto averages 3.75, Meridian exactly 4.0, a single 4.5 for the cable.
+        cable = self.make("Coiled Cable")
+        Rating.objects.create(user=self.user, product=self.alto, stars=Decimal("3.5"))
+        Rating.objects.create(user=self.other, product=self.alto, stars=4)
+        Rating.objects.create(user=self.user, product=self.meridian, stars=Decimal("4.5"))
+        Rating.objects.create(user=self.other, product=self.meridian, stars=Decimal("3.5"))
+        Rating.objects.create(user=self.user, product=cable, stars=Decimal("4.5"))
+
+        self.assertEqual(self.names("min_rating=4"), [cable.name, "Meridian TKL"])
+        self.assertEqual(
+            self.names("min_rating=3"), ["Alto 60", cable.name, "Meridian TKL"]
+        )
+        self.assertEqual(
+            self.names("sort=rating"), [cable.name, "Meridian TKL", "Alto 60"]
+        )
