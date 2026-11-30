@@ -43,7 +43,9 @@
     {# method="get": the choices go into the address (?q=...&colour=...), so a #}
     {# filtered list can be bookmarked or shared. No action: the form submits  #}
     {# to the page it is on, which keeps the category.                         #}
-    <form id="shop-filters" method="get" role="search" aria-label="Search and filter products" class="shop-filters">
+    {# data-autosave: autosave.js sends the form on every change, and once the #}
+    {# typing stops in the search box, so the Apply button is hidden.           #}
+    <form id="shop-filters" method="get" data-autosave role="search" aria-label="Search and filter products" class="shop-filters">
       <div class="field">
         <label for="id_q">Search</label>
         <input type="search" id="id_q" name="q" value="{{ request.GET.q }}" maxlength="200" placeholder="Name or brand">
@@ -118,7 +120,7 @@
             <label for="id_in_stock">In stock only</label>
           </div>
           <div class="actions-row">
-            <button class="button button-primary" type="submit">Apply</button>
+            <button class="button button-primary" type="submit" data-autosave-fallback>Apply</button>
             {# The bare path drops every filter. #}
             <a href="{{ request.path }}">Reset</a>
           </div>
@@ -134,7 +136,7 @@
         </p>
         {# This menu stands outside the form but still belongs to it:  #}
         {# form="shop-filters" sends its value with the other fields.  #}
-        {# shop.js sends the form as soon as a sort order is chosen;   #}
+        {# autosave.js sends the form as soon as a sort order is chosen; #}
         {# without it, the Apply button does.                          #}
         <div class="shop-sort">
           <label for="id_sort">Sort by</label>
@@ -180,8 +182,8 @@
 
 {% block scripts %}
   {# iso.js makes the drawings and pictures.js puts them on the cards.   #}
-  {# shop.js opens the filters on a wide screen and sends the form on a #}
-  {# new sort.                                                          #}
+  {# shop.js opens the filters on a wide screen. (base.html loads       #}
+  {# autosave.js, which sends the filters when they change.)            #}
   <script src="{% static 'js/iso.js' %}"></script>
   <script src="{% static 'js/pictures.js' %}"></script>
   <script src="{% static 'js/shop.js' %}"></script>
