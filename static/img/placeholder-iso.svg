@@ -5,7 +5,7 @@
   From the bottom: the hatched shadow, three short lines that show the cap
   is in the air, the lip around its base, the sloped sides, and the top
   with its legend (blue).
-  Isometric line drawing in the style of keyboard-60.svg: a point (x, y, z)
+  Isometric line drawing in the style of iso.js: a point (x, y, z)
   is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
   listed back to front and filled with the page colour, so a nearer shape
   hides the lines of the ones behind it. One part is blue.

@@ -4,7 +4,7 @@
   coil like a spring, a bend, and the second plug (blue). The cable is cut
   into short pieces listed from far to near, so each loop of the coil is
   drawn over the loop behind it.
-  Isometric line drawing in the style of keyboard-60.svg: a point (x, y, z)
+  Isometric line drawing in the style of iso.js: a point (x, y, z)
   is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
   listed back to front and filled with the page colour, so a nearer shape
   hides the lines of the ones behind it. One part is blue.

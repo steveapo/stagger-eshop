@@ -2,7 +2,7 @@
 <!--
   Three keyboard switches in a column, one for each classic feel:
   red stem = linear (smooth), amber = tactile (a bump), blue = clicky.
-  The switch is the same drawing as switch.svg, written once in <defs>
+  The switch is drawn only here, written once in <defs>
   and placed three times with <use>. Each <use> sets two colour
   variables (stem fill and line) that the stem's .stem rule reads.
   Each switch, with its shadow, fills a 222 x 249 box (x 89 to 311,
