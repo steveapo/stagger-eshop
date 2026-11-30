@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -40 420 380" width="420" height="380">
+<!--
+  Three keyboard switches in a diagonal row, one for each classic feel:
+  red stem = linear (smooth), amber = tactile (a bump), blue = clicky.
+  The switch is the same drawing as switch.svg, written once in <defs>
+  and placed three times with <use>. Each copy is moved 110 units along
+  the isometric x axis (95.3 right, 55 down), so it stands in front of
+  the one before it and covers part of it. Each <use> sets two colour
+  variables (stem fill and line) that the stem's .stem rule reads.
+  The three shadows are drawn first, so no switch is ever hatched over.
+-->
+<defs>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+    <line x1="0" y1="0" x2="0" y2="6" stroke="#b9b9c0" stroke-width="1"/>
+  </pattern>
+
+  <!-- Hatched shadow on the ground under one switch. -->
+  <path id="shadow" class="shadow" d="M200.0,146.4L310.9,210.4L200.0,274.4L89.1,210.4Z"/>
+
+  <!-- One switch, back to front: pins and post, lower housing, clips,
+       rim, upper housing, the opening, then the cross-shaped stem. -->
+  <g id="switch">
+    <path d="M137.6,178.4L141.8,180.8L141.8,148.8L137.6,146.4Z"/>
+    <path d="M148.7,176.8L141.8,180.8L141.8,148.8L148.7,144.8Z"/>
+    <path d="M144.6,142.4L148.7,144.8L141.8,148.8L137.6,146.4Z"/>
+    <path d="M170.9,211.2L175.1,213.6L175.1,181.6L170.9,179.2Z"/>
+    <path d="M182.0,209.6L175.1,213.6L175.1,181.6L182.0,177.6Z"/>
+    <path d="M177.8,175.2L182.0,177.6L175.1,181.6L170.9,179.2Z"/>
+    <path d="M179.2,170.4L200.0,182.4L200.0,158.4L179.2,146.4Z"/>
+    <path d="M220.8,170.4L200.0,182.4L200.0,158.4L220.8,146.4Z"/>
+    <path d="M200.0,134.4L220.8,146.4L200.0,158.4L179.2,146.4Z"/>
+    <path d="M103.0,146.4L200.0,202.4L200.0,170.4L103.0,114.4Z"/>
+    <path d="M297.0,146.4L200.0,202.4L200.0,170.4L297.0,114.4Z"/>
+    <path d="M200.0,58.4L297.0,114.4L200.0,170.4L103.0,114.4Z"/>
+    <path d="M130.0,157.2L164.7,177.2L164.7,154.8L130.0,134.8Z"/>
+    <path d="M168.8,174.8L164.7,177.2L164.7,154.8L168.8,152.4Z"/>
+    <path d="M134.2,132.4L168.8,152.4L164.7,154.8L130.0,134.8Z"/>
+    <path d="M231.2,174.8L235.3,177.2L235.3,154.8L231.2,152.4Z"/>
+    <path d="M270.0,157.2L235.3,177.2L235.3,154.8L270.0,134.8Z"/>
+    <path d="M265.8,132.4L270.0,134.8L235.3,154.8L231.2,152.4Z"/>
+    <path class="line" d="M140.4,163.2L140.4,140.8"/>
+    <path class="line" d="M154.3,171.2L154.3,148.8"/>
+    <path d="M93.3,114.4L200.0,176.0L200.0,168.8L93.3,107.2Z"/>
+    <path d="M306.7,114.4L200.0,176.0L200.0,168.8L306.7,107.2Z"/>
+    <path d="M200.0,45.6L306.7,107.2L200.0,168.8L93.3,107.2Z"/>
+    <path d="M107.2,107.2L200.0,160.8L200.0,108.8L133.5,70.4Z"/>
+    <path d="M292.8,107.2L200.0,160.8L200.0,108.8L266.5,70.4Z"/>
+    <path d="M200.0,32.0L266.5,70.4L200.0,108.8L133.5,70.4Z"/>
+    <path class="line" d="M200.0,46.4L241.6,70.4L200.0,94.4L158.4,70.4Z"/>
+    <path class="stem" d="M200.0,64.0L211.1,70.4L211.1,38.4L200.0,32.0Z"/>
+    <path class="stem" d="M222.2,64.0L211.1,70.4L211.1,38.4L222.2,32.0Z"/>
+    <path class="stem" d="M211.1,25.6L222.2,32.0L211.1,38.4L200.0,32.0Z"/>
+    <path class="stem" d="M177.8,64.0L211.1,83.2L211.1,51.2L177.8,32.0Z"/>
+    <path class="stem" d="M222.2,76.8L211.1,83.2L211.1,51.2L222.2,44.8Z"/>
+    <path class="stem" d="M188.9,25.6L222.2,44.8L211.1,51.2L177.8,32.0Z"/>
+    <path class="stem" d="M177.8,76.8L188.9,83.2L188.9,51.2L177.8,44.8Z"/>
+    <path class="stem" d="M200.0,76.8L188.9,83.2L188.9,51.2L200.0,44.8Z"/>
+    <path class="stem" d="M188.9,38.4L200.0,44.8L188.9,51.2L177.8,44.8Z"/>
+    <path class="stem" d="M211.1,25.6L222.2,32.0L211.1,38.4L222.2,44.8L211.1,51.2L200.0,44.8L188.9,51.2L177.8,44.8L188.9,38.4L177.8,32.0L188.9,25.6L200.0,32.0Z"/>
+  </g>
+</defs>
+<style>
+  path { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .shadow { fill: url(#hatch); stroke: none; }
+  .line { fill: none; }
+  /* The stem takes the colours its use element sets. Each line is at   */
+  /* least 4.5:1 on the off-white housing, so the stem stands out.      */
+  .stem { fill: var(--stem-fill); stroke: var(--stem-line); }
+  .red   { --stem-fill: #fbe4e1; --stem-line: #b42318; }  /* linear: the site's danger red */
+  .amber { --stem-fill: #f9ebd7; --stem-line: #9a5b13; }  /* tactile: a warm brown-amber */
+  .blue  { --stem-fill: #e3eafc; --stem-line: #1d4ed8; }  /* clicky: the site's accent blue */
+</style>
+<!-- The three shadows. -->
+<use href="#shadow" x="-95.3" y="-55"/>
+<use href="#shadow"/>
+<use href="#shadow" x="95.3" y="55"/>
+<!-- The three switches, the furthest first. -->
+<use class="red" href="#switch" x="-95.3" y="-55"/>
+<use class="amber" href="#switch"/>
+<use class="blue" href="#switch" x="95.3" y="55"/>
+</svg>
