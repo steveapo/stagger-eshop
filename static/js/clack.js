@@ -6,8 +6,9 @@
 //   view of a keyboard on its product page): the same click when the
 //   pointer enters a key or a key is clicked. On the home page also when
 //   a key's real key is pressed (motion.js calls Clack.keyClick).
-// - A soft, tactile "thunk" when a layer of a drawing lands: on the home
-//   page as you scroll, and in the large view of a product (Clack.settle).
+// - A soft, tactile "thunk" the moment a layer of a drawing comes loose
+//   (softer as it seats again): on the home page as you scroll, and in
+//   the large view of a product (Clack.detachSound).
 // - The speaker button in the menu turns the sounds on and off; the
 //   choice is kept in localStorage. Visitors who asked their system for
 //   less motion start with the sounds off.
@@ -114,33 +115,34 @@
     source.start(when, 0.02, length + 0.01);  // a different piece of the noise than the click's
   }
 
-  // The settle sound: a soft "thunk" when a layer of a drawing lands,
-  // like a keycap snapping onto its stem or a plate seating in its case.
-  // It is used everywhere layers land: the home page's keyboard as you
-  // scroll, and the large view of a product (lightbox.js).
+  // The detach sound: a soft, sticky "thunk" played the moment a layer
+  // of a drawing comes loose, like a keycap pulled off its stem. When a
+  // layer seats back in its place, the same sound, a little softer,
+  // plays the moment it locks in. It is used wherever layers move: the
+  // home page's keyboard as you scroll, and the large view of a product
+  // (lightbox.js); Iso.detaches finds both moments.
   // layer: 0 (keycaps, the top) to 3 (sensor board, the bottom).
-  // opening: true when the layer has reached its lifted place, false
-  // when it is back home (then it sounds a little softer).
+  // lifting: true when the layer comes loose, false when it seats again.
   //
   // Three parts, all over in about 90 ms, with no ringing tail:
   //   1. the body: a low sine that drops quickly in pitch (a thump),
   //   2. the contact: a 12 ms tick of noise at the start (the "tack"),
-  //   3. a quieter second tick 16 ms later: the latch catching.
+  //   3. a quieter second tick 16 ms later: the latch letting go.
   // Lower layers are heavier parts, so their thump is a little deeper
   // and louder. The steps are small, so it never sounds like a tune.
-  let lastSettle = 0;
-  function settle(layer, opening) {
+  let lastDetach = 0;
+  function detachSound(layer, lifting) {
     if (!ready()) {
       return;
     }
     const now = audio.currentTime;
-    // Two layers that land in the same moment (a fast scroll) make one
+    // Two layers that move in the same moment (a fast scroll) make one
     // sound, not a pile of them.
-    if (now - lastSettle < 0.06) {
+    if (now - lastDetach < 0.06) {
       return;
     }
-    lastSettle = now;
-    const soft = opening ? 1 : 0.7;
+    lastDetach = now;
+    const soft = lifting ? 1 : 0.7;
     const weight = 1 + layer * 0.1;  // 1 for the keycaps, 1.3 for the board
 
     // 1. The body: from 180 Hz down to 90 Hz in 40 ms (deeper for the
@@ -161,7 +163,7 @@
     tack(now, 0.012, 1200, 0.5 * soft);
     tack(now + 0.016, 0.008, 1500, 0.2 * soft);
   }
-  window.Clack = { settle: settle };
+  window.Clack = { detachSound: detachSound };
 
   // --- Typing in text fields ----------------------------------------------
 

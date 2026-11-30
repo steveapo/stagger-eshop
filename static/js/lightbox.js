@@ -9,9 +9,10 @@
 //
 // A drawing (made by iso.js) opens live: it is drawn again from its one
 // definition, then its layers come apart one after the other, as on the
-// home page, each with a soft sound when it lands (clack.js). A click on
-// the drawing, away from its keys, puts it back together, and the next
-// one pulls it apart again. An uploaded photo opens as a plain picture.
+// home page, each with a soft sound the moment it comes loose (clack.js).
+// A click on the drawing, away from its keys, puts it back together, each
+// layer sounding softly as it seats, and the next click pulls it apart
+// again. An uploaded photo opens as a plain picture.
 
 (function () {
   "use strict";
@@ -28,22 +29,23 @@
   const STEP = 450;    // milliseconds for one layer to lift
   let drawing = null;  // the <svg> in the large view, while there is one
   let layers = [];     // which of Iso.LAYERS it has, from the top down
-  let rest = [];       // where each layer last stood still (Iso.settle)
+  let home = [];       // whether each layer was home (Iso.detaches)
   let p = 0;           // how far apart it is now: 0 together, 1 apart
   let target = 0;      // where it is going: 0 or 1
   let before = null;   // the time of the last frame
 
   // Write how far each layer has gone on the drawing, as --t0 to --t3
-  // (site.css turns them into movements), and sound the layers that land.
+  // (site.css turns them into movements), and sound the layers that have
+  // just come loose or seated again.
   function show() {
     const now = window.Iso.stages(p, layers.length, layers.length);
     now.forEach(function (t, i) {
       // t * t * (3 - 2 * t) starts and ends each lift softly.
       drawing.style.setProperty("--t" + layers[i], (t * t * (3 - 2 * t)).toFixed(3));
     });
-    window.Iso.settle(now, rest, function (i, apart) {
+    window.Iso.detaches(now, home, function (i, lifting) {
       if (!calm && window.Clack) {
-        window.Clack.settle(layers[i], apart);
+        window.Clack.detachSound(layers[i], lifting);
       }
     });
   }
@@ -111,7 +113,7 @@
     fit();
     p = 0;
     target = 0;
-    rest = [];
+    home = [];
     show();  // together, and each layer's place noted without a sound
     moveTo(1);
   }
@@ -158,8 +160,13 @@
   });
 
   // However it closed (cross, Escape, backdrop), the drawing stops and
-  // the keyboard goes back to the picture that opened it.
+  // the keyboard goes back to the picture that opened it. A drawing that
+  // was apart snaps back together as it goes: one soft sound of it
+  // seating (several at once would be cut to one by clack.js anyway).
   dialog.addEventListener("close", function () {
+    if (drawing && p > 0 && !calm && window.Clack) {
+      window.Clack.detachSound(layers[layers.length - 1], false);
+    }
     drawing = null;
     p = 0;
     target = 0;
