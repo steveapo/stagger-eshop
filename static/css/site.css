@@ -218,8 +218,13 @@ main:focus {
 
 /* 6. Buttons -------------------------------------------------------------- */
 
+/* inline-flex puts a button's icon and words in one centred row, with */
+/* the gap between them; a button without an icon looks the same.     */
 .button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   padding: 0.625rem 1.125rem;
   border: 1px solid var(--ink);
   border-radius: var(--radius);
@@ -267,6 +272,26 @@ main:focus {
   background: #8f1c13;
   border-color: #8f1c13;
   color: #fff;
+}
+
+/* A small icon from templates/icons/, drawn like the menu's log-out    */
+/* icon: lines in the text colour, round ends and corners. 1rem = 16px. */
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* In a plain text link (not a button) the icon sits on the line of the */
+/* words, with a little space after it.                                 */
+a:not(.button) > .icon {
+  margin-right: 0.375rem;
+  vertical-align: -0.125em;
 }
 
 /* Visitors who asked their system for less motion get no transitions. */
