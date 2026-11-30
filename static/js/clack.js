@@ -2,10 +2,11 @@
 //
 // - Typing in a text field: one soft click per key. Never in a password
 //   field: the sound would tell people nearby how long it is.
-// - The keyboard drawing on the home page: the same click when the
-//   pointer enters a key, when a key is clicked, or when its real key is
-//   pressed. And a soft "tink" when one of its layers stops moving
-//   (motion.js calls Clack.settle).
+// - A keyboard drawing with live keys (the home page's hero, the large
+//   view of a keyboard on its product page): the same click when the
+//   pointer enters a key or a key is clicked. On the home page also when
+//   a key's real key is pressed, and a soft "tink" when one of the
+//   layers stops moving (motion.js calls Clack.settle).
 // - The speaker button in the menu turns the sounds on and off; the
 //   choice is kept in localStorage. Visitors who asked their system for
 //   less motion start with the sounds off.
@@ -148,25 +149,30 @@
     }
   });
 
-  // --- The keyboard drawing on the home page ------------------------------
+  // --- Keyboard drawings with live keys ------------------------------------
+  //
+  // A box marked data-keys (the home page's hero, the large view on a
+  // keyboard's product page) clicks when the pointer enters one of its
+  // keys or presses it. The listeners sit on the box, not on each key, so
+  // a drawing put into it later (the large view) works too. site.css
+  // makes the same keys sink.
 
-  const track = document.querySelector("[data-scroll]");
-  if (track) {
-    // At most one click every 90 ms, so a fast sweep across the keys
-    // cannot pile clicks on top of each other.
-    const GAP = 90;
-    let last = 0;
-    function keyClick() {
-      const now = performance.now();
-      if (now - last >= GAP) {
-        last = now;
-        click();
-      }
+  // At most one click every 90 ms, so a fast sweep across the keys
+  // cannot pile clicks on top of each other.
+  const GAP = 90;
+  let last = 0;
+  function keyClick() {
+    const now = performance.now();
+    if (now - last >= GAP) {
+      last = now;
+      click();
     }
+  }
 
+  function liveKeys(box) {
     // pointerover fires when the pointer enters any shape. relatedTarget
     // is where it came from: still the same key means no new click.
-    track.addEventListener("pointerover", function (event) {
+    box.addEventListener("pointerover", function (event) {
       if (event.pointerType === "touch") {
         return;  // a finger does not hover
       }
@@ -175,13 +181,18 @@
         keyClick();
       }
     });
-
-    // A click on a key, or its real key on the keyboard.
-    track.addEventListener("pointerdown", function (event) {
+    // A click or a tap on a key.
+    box.addEventListener("pointerdown", function (event) {
       if (event.target.closest(".key")) {
         keyClick();
       }
     });
+  }
+  document.querySelectorAll("[data-keys]").forEach(liveKeys);
+
+  // On the home page, a real key also clicks when the hero has it.
+  const track = document.querySelector("[data-scroll]");
+  if (track) {
     document.addEventListener("keydown", function (event) {
       if (event.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) {
         return;
