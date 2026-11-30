@@ -221,6 +221,9 @@ class QueryTests(TestCase):
             [(row["name"], row["average"], row["ratings"]) for row in rows],
             [("Alto 65", 5.0, 2), ("Bare Kit", 5.0, 1), ("Dune Keycaps", 2.0, 1)],
         )
+        # A float, not a Decimal: the dashboard's JSON would turn a Decimal
+        # into the text "5.0", and the chart needs a number.
+        self.assertIsInstance(rows[0]["average"], float)
 
     def test_views_searches_and_signups_are_counted(self):
         """Views group by category, searches by term, signups by day."""

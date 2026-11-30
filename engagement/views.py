@@ -12,6 +12,7 @@ the page's token in the X-CSRFToken header.
 """
 
 import json
+from decimal import Decimal
 
 from django.db.models import Avg, Count
 from django.http import JsonResponse
@@ -23,6 +24,9 @@ from .models import Rating, WishlistItem
 
 # The longest review we accept, in characters.
 MAX_REVIEW_LENGTH = 2000
+
+# The answer for any stars value we cannot store.
+STARS_RULE = "Stars must be from 0.5 to 5 in steps of 0.5."
 
 
 def error(message, status):
@@ -49,8 +53,9 @@ def find_product(request, slug):
 def rate_product(request, slug):
     """Save the user's rating of a product; answer with the new average.
 
-    Expects a JSON body such as {"stars": 4, "review": "Nice."}; the review
-    is optional. Answers {"average": 4.5, "count": 2}.
+    Expects a JSON body such as {"stars": 3.5, "review": "Nice."}; stars go
+    from 0.5 to 5 in steps of 0.5 and the review is optional. Answers
+    {"average": 4.3, "count": 3}, the average rounded to one decimal.
     """
     product, refusal = find_product(request, slug)
     if refusal:
@@ -69,10 +74,17 @@ def rate_product(request, slug):
         return error("The request body must be a JSON object.", 400)
 
     stars = data.get("stars")
-    # type() instead of isinstance(): True is an int for isinstance, and
-    # 4.5 or "4" must not pass either.
-    if type(stars) is not int or not 1 <= stars <= 5:
-        return error("Stars must be a whole number from 1 to 5.", 400)
+    # A JSON number arrives as int (4) or float (3.5, 4.0). type() instead
+    # of isinstance(): True is an int for isinstance, and "4" must not pass.
+    # The range check also refuses NaN and Infinity, which Python's JSON
+    # reader accepts: every comparison with NaN is False.
+    if type(stars) not in (int, float) or not 0.5 <= stars <= 5:
+        return error(STARS_RULE, 400)
+    # str() first so 3.5 becomes Decimal("3.5"), the value the user meant.
+    stars = Decimal(str(stars))
+    # The half step: doubled, the stars must be a whole number (3.3 fails).
+    if (stars * 2) % 1 != 0:
+        return error(STARS_RULE, 400)
 
     review = data.get("review", "")
     if not isinstance(review, str) or len(review) > MAX_REVIEW_LENGTH:
@@ -96,8 +108,9 @@ def rate_product(request, slug):
 
     # aggregate() computes over all ratings of the product in one query.
     totals = product.ratings.aggregate(average=Avg("stars"), count=Count("pk"))
+    # float() because JsonResponse would write a Decimal as text ("3.8").
     return JsonResponse(
-        {"average": round(float(totals["average"]), 2), "count": totals["count"]}
+        {"average": round(float(totals["average"]), 1), "count": totals["count"]}
     )
 
 
