@@ -27,7 +27,7 @@
     // The labels fade in from 0.82 (home.css, .notes). From then on the
     // board slides back to the left to make room for them.
     track.classList.toggle('notes-on', current > 0.82);
-    settle();
+    detachSounds();
     if (current !== target) {
       requestAnimationFrame(frame);
     } else {
@@ -35,16 +35,17 @@
     }
   }
 
-  // ---- A tone when a layer stops ------------------------------------------
+  // ---- A sound when a layer comes loose or seats again --------------------
   // The four layers that lift (keycaps, switches, plate, sensor board)
   // use the same sum as home.css: layer k moves while --p goes from k/5
-  // to (k+1)/5 (Iso.stages). When one reaches the end of its movement,
-  // clack.js plays one soft sound (Iso.settle finds the moment). With
-  // "reduce motion" nothing moves, so nothing plays.
-  var rest = [];
-  function settle() {
-    window.Iso.settle(window.Iso.stages(current, 4, 5), rest, function (k, apart) {
-      if (!calm && window.Clack) { window.Clack.settle(k, apart); }
+  // to (k+1)/5 (Iso.stages). The moment one starts to lift, clack.js
+  // plays the sound of it coming loose; the moment it is back home, a
+  // softer one (Iso.detaches finds both moments). With "reduce motion"
+  // nothing moves, so nothing plays.
+  var home = [];
+  function detachSounds() {
+    window.Iso.detaches(window.Iso.stages(current, 4, 5), home, function (k, lifting) {
+      if (!calm && window.Clack) { window.Clack.detachSound(k, lifting); }
     });
   }
 

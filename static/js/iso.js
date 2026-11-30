@@ -584,25 +584,25 @@
     return out;
   }
 
-  // Call landed(k, apart) for each layer that has just reached one end
-  // of its movement. "rest" remembers where each layer last stood still.
-  // A layer seen for the first time only sets its place: no sound when
-  // a page opens.
-  function settle(now, rest, landed) {
+  // Call moved(k, lifting) for each layer that has just left its home
+  // place (lifting is true: the moment it detaches) or just come back to
+  // it (false: the moment it seats again). Where a layer stops when it
+  // is lifted makes no call. "home" remembers, for each layer, whether
+  // it was home. A layer seen for the first time only notes where it
+  // is: no sound when a page opens.
+  function detaches(now, home, moved) {
     now.forEach(function (t, k) {
-      if (t !== 0 && t !== 1) {
-        return; // still on its way
+      var atHome = t === 0;
+      if (home[k] !== undefined && home[k] !== atHome) {
+        moved(k, !atHome);
       }
-      if (rest[k] !== undefined && rest[k] !== t) {
-        landed(k, t === 1);
-      }
-      rest[k] = t;
+      home[k] = atHome;
     });
   }
 
   // The few things the other scripts need.
   window.Iso = {
     block: block, legend: legend, group: group, draw: draw, place: place, mount: mount,
-    LAYERS: LAYERS, stages: stages, settle: settle
+    LAYERS: LAYERS, stages: stages, detaches: detaches
   };
 }());
