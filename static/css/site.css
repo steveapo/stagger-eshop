@@ -1108,6 +1108,34 @@ fieldset {
 /* End of drawings. (static/img/make-svgs.cjs copies the rules from   */
 /* "Drawings:" down to here into the picture files it writes.)        */
 
+/* The lid of the travel case swings open around its back edge (on the  */
+/* home page on hover, in the large view of a product when it opens).   */
+/* transform-origin is a point on that edge, so the edge stays still.   */
+/* --turn is the angle of the lid: 0 is shut. @property tells the       */
+/* browser it is an angle, so it can change smoothly over time.         */
+@property --turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* The picture is flat, so the browser cannot turn the lid in 3D. The   */
+/* matrix does it instead: it is the isometric formula of iso.js,       */
+/* worked out for a flat lid turned by --turn around its back edge.     */
+/* 26, 15 and 30 are the pixels of that formula (30 for one key, times  */
+/* cos 30 and sin 30 degrees).                                          */
+.hinge {
+  --k: calc(1 - cos(var(--turn)));  /* 0 when shut, grows as it opens */
+  --s: sin(var(--turn));
+  transform-origin: -7.8px -6px;
+  transform: matrix(
+    calc(1 - var(--k) / 2),
+    calc((15 * var(--k) + 30 * var(--s)) / 52),
+    calc(26 * var(--k) / 30),
+    calc(1 - var(--k) / 2 - var(--s)),
+    0, 0);
+}
+
 .product-card h2,
 .product-card h3 {
   margin: 0;
@@ -1281,6 +1309,22 @@ fieldset {
     width: min(calc(96vw - 1.5rem), calc((92vh - 4rem) * 4 / 3));
   }
 }
+
+/* A drawing in the large view comes apart (lightbox.js). The script     */
+/* writes --t0 to --t3 on the drawing: how far each layer of            */
+/* Iso.LAYERS has gone, from 0 (home) to 1 (lifted). The keyboards'      */
+/* layers lift as far as on the home page; the parts of the small        */
+/* drawings less, since those are drawn at a smaller scale.              */
+.lightbox .lift-cap { transform: translateY(calc(var(--t0, 0) * -150px)); }
+.lightbox .lift-switch { transform: translateY(calc(var(--t1, 0) * -106px)); }
+.lightbox .lift-plate { transform: translateY(calc(var(--t2, 0) * -68px)); }
+.lightbox .lift-board { transform: translateY(calc(var(--t3, 0) * -34px)); }
+.lightbox .lift2 { transform: translateY(calc(var(--t0, 0) * -28px)); }
+.lightbox .lift1 { transform: translateY(calc(var(--t1, 0) * -14px)); }
+.lightbox .hinge { --turn: calc(var(--t0, 0) * 100deg); }
+
+/* The labels of the keyboard are for the home page. */
+.lightbox .notes { display: none; }
 
 /* A short fade and grow when it opens. */
 .lightbox[open] {
