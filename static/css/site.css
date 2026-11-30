@@ -2232,6 +2232,20 @@ canvas {
     margin-inline: auto;
     border-radius: var(--radius);  /* the keycap drawing has a grey ground */
   }
+
+  /* Register: the column of three switches, in the middle of the form's */
+  /* height (align-self), so it does not need to stick.                  */
+  .auth-stack {
+    align-self: center;
+    position: static;
+    padding-top: 0;
+  }
+
+  /* A fixed 160px: at this width the drawing's 44.4-unit gaps are   */
+  /* 32px (switch-stack.svg explains the sum).                           */
+  .auth-stack img {
+    width: 160px;
+  }
 }
 
 /* Inside the form panel, so .form's own width limit is not needed. */
