@@ -17,7 +17,9 @@
     11. Products
     12. Section links of the manage pages
     13. Statistics
-    14. Small screens
+    14. Cart, checkout and orders
+    15. Account pages and dashboards
+    16. Small screens
 
    Every text/background pair meets WCAG AA (ratio 4.5:1 or more); the
    measured ratio is written next to each colour. */
@@ -123,6 +125,9 @@ main:focus {
 }
 
 .site-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;  /* 44px, like the links beside it */
   color: var(--ink);
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -132,32 +137,70 @@ main:focus {
 .site-links {
   display: flex;
   flex-wrap: wrap;  /* on a phone the links may need a second line */
-  gap: 0.25rem 1.25rem;
+  align-items: center;
+  gap: 0 1.25rem;
   margin: 0;
-  padding: 0.5rem 0;
+  padding: 0.25rem 0;
   list-style: none;
   font-size: 0.9375rem;
 }
 
-.site-links a,
-.link-button {
+/* Each link is at least 44px tall (2.75rem), so a finger can hit it. */
+.site-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   color: var(--muted);
   text-decoration: none;
 }
 
-/* "Log out" is a form button; this makes it look like the links beside it. */
-.link-button {
-  padding: 0;
-  background: none;
-  border: 0;
-  font: inherit;
-}
-
 /* The open page and the hovered link are shown in the main text colour. */
 .site-links a:hover,
-.site-links a[aria-current="page"],
-.link-button:hover {
+.site-links a[aria-current="page"] {
   color: var(--ink);
+}
+
+/* The form around the logout button adds no space of its own. */
+.site-links form {
+  display: flex;
+}
+
+/* A button that shows only an icon (Log out, Remove). Its name is in   */
+/* aria-label. The square is 44px, the smallest size a finger hits      */
+/* reliably; the focus ring comes from :focus-visible above.            */
+.icon-button {
+  display: inline-grid;
+  place-items: center;  /* the icon in the middle of the square */
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* The square already has empty space around the icon, so the focus     */
+/* ring is drawn just inside its edge and never covers a neighbour.     */
+.icon-button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The icon is drawn with lines in the text colour (currentColor). */
+.icon-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* 5. Footer --------------------------------------------------------------- */
@@ -308,6 +351,11 @@ main:focus {
   border-radius: var(--radius);
 }
 
+/* No extra space under the last thing in a panel: the padding is enough. */
+.panel > :last-child {
+  margin-bottom: 0;
+}
+
 /* Boxes side by side when there is room, stacked when there is not. */
 .tiles {
   display: grid;
@@ -351,6 +399,13 @@ main:focus {
   margin-top: 1.5rem;
 }
 
+/* A text link in such a row is 44px tall, like a button, for fingers. */
+.actions-row > a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 /* 9. Forms ----------------------------------------------------------------- */
 
 /* Django prints form fields without classes, so the fields are styled by */
@@ -360,6 +415,7 @@ main input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]
 main select,
 main textarea {
   width: 100%;
+  min-height: 2.75rem;  /* 44px: easy to tap, a select included */
   padding: 0.5625rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--field-line);
@@ -375,8 +431,16 @@ main input[type="radio"] {
   accent-color: var(--accent);  /* the tick is drawn in the site blue */
 }
 
+/* The file picker keeps the browser's look, but is 44px tall for a finger. */
+main input[type="file"] {
+  min-height: 2.75rem;
+}
+
 /* Django marks a field that failed validation with aria-invalid. */
-main [aria-invalid="true"] {
+/* ".field" makes this rule as strong as the field rule above (both     */
+/* count two classes or attributes), and coming later it wins, so the   */
+/* red edge really shows. Every form field sits in a .field.            */
+main .field [aria-invalid="true"] {
   border: 2px solid var(--danger);
 }
 
@@ -389,6 +453,9 @@ legend {
 /* A form as one column of fields. */
 .form {
   display: grid;
+  /* minmax(0, 1fr): the column may shrink below the width of the file */
+  /* picker, so fields never run past the form's edge on a phone.       */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   max-width: 32rem;
 }
@@ -986,10 +1053,38 @@ fieldset {
   color: var(--ink);
 }
 
-/* A small drawing above a short sentence, for a page with nothing to list. */
+/* A page with nothing to list: a drawing, a heading, a sentence and a  */
+/* way on. The drawing sits beside the text from 768px up, above it on  */
+/* a phone.                                                             */
+.empty-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
+  gap: 1.5rem 3rem;
+  align-items: center;
+}
+
+@media (min-width: 768px) {
+  .empty-state {
+    grid-template-columns: minmax(0, 24rem) 1fr;
+  }
+}
+
 .empty-state img {
-  max-width: 16rem;
-  margin-bottom: 1rem;
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+}
+
+.empty-state h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.empty-state p:not(.actions-row) {
+  max-width: 30rem;
+  margin: 0;
+  color: var(--muted);
 }
 
 /* 13. Statistics ------------------------------------------------------------ */
@@ -1029,7 +1124,532 @@ canvas {
   margin-bottom: 1.5rem;
 }
 
-/* 14. Small screens --------------------------------------------------------- */
+/* 14. Cart, checkout and orders --------------------------------------------- */
+
+/* The main part of the page and a summary box. The summary sits in a   */
+/* column on the right from 900px up (where both still have room) and   */
+/* under the main part on a narrower screen.                            */
+/* One column by default. minmax(0, 1fr) lets the column shrink below   */
+/* the width of its widest field, so nothing pushes past a phone's edge. */
+.with-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+@media (min-width: 900px) {
+  .with-summary {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  /* Always the right column, even when it comes first in the HTML    */
+  /* (on the checkout page the order is read before the form).        */
+  .with-summary > .summary {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;  /* stays in view while a long list scrolls */
+    top: 5rem;         /* just under the sticky header */
+  }
+}
+
+.summary h2 {
+  margin: 0 0 1rem;
+}
+
+/* Name and value rows: the name on the left, the value on the right,   */
+/* a thin line between rows.                                            */
+.summary-rows {
+  margin: 0;
+}
+
+.summary-rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.summary-rows dt {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.summary-rows dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* The last row, the total, in larger type over a dark line. */
+.summary-rows .summary-total {
+  border-top-color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.summary-rows .summary-total dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* The main button of the box takes its whole width. */
+.summary .button {
+  width: 100%;
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+/* A small heading lower in the box ("Shipping to"). */
+.summary-subhead {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.summary-note {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* A list of lines (products in the cart or in an order, orders), each  */
+/* separated from the next by a thin line.                              */
+.line-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.line-list > li {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* One product in the cart. From 600px up everything is in one row:      */
+/* picture, name, quantity, line total, remove. On a phone it takes two  */
+/* rows beside the picture: name and remove, then quantity and total.    */
+/* grid-template-areas names the cells, so each part is placed by name.  */
+.cart-line {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "picture info   remove"
+    "picture amount total";
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+
+@media (min-width: 600px) {
+  .cart-line {
+    grid-template-columns: 6rem minmax(0, 1fr) auto 6rem auto;
+    grid-template-areas: "picture info amount total remove";
+    gap: 1.25rem;
+  }
+}
+
+.cart-line .line-info { grid-area: info; }
+.cart-line .inline-form { grid-area: amount; }
+.cart-line .line-total { grid-area: total; }
+.cart-line .line-remove {
+  grid-area: remove;
+  justify-self: end;          /* the cross lines up with the totals */
+  margin-right: -0.75rem;     /* its square's empty edge goes past the line */
+}
+
+/* The box around the small picture of a product in a line. The picture */
+/* has the class product-picture, so it gets the grey ground and 4:3    */
+/* shape of the shop cards; here it only loses the space under it.      */
+.line-media {
+  grid-area: picture;
+}
+
+.line-media .product-picture {
+  margin: 0;
+}
+
+/* A drawing made by iso.js keeps a smaller margin in so small a box. */
+.line-media svg {
+  inset: 0.25rem;
+  width: calc(100% - 0.5rem);
+  height: calc(100% - 0.5rem);
+}
+
+.line-info h2 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+
+/* The padding makes the link 44px tall for a finger; the negative      */
+/* margin takes the same space back, so the text does not move.         */
+.line-info h2 a,
+.summary-note a,
+.row-list a,
+.crumbs a,
+.panel-head a,
+.auth-switch a {
+  display: inline-block;
+  padding: 0.6875rem 0;  /* 11px above and under a 22px line: 44px */
+  margin: -0.6875rem 0;
+}
+
+.line-info h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.line-info h2 a:hover {
+  text-decoration: underline;
+}
+
+.line-info p {
+  margin: 0.125rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.line-total {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The quantity form: a narrow number field and a quiet button. The     */
+/* field keeps its width (flex: none); on the narrowest phones the      */
+/* button may wrap under it instead of pushing past the edge.           */
+.cart-line .inline-form .field {
+  flex: none;
+  width: 4.5rem;
+}
+
+.cart-line .inline-form .button {
+  padding-inline: 0.75rem;
+}
+
+/* Below 400px the picture is smaller, to leave the form more room. */
+@media (max-width: 399px) {
+  .cart-line {
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+}
+
+/* One order in the list of orders: number, date, status and total in a */
+/* row from 600px up, in two rows of two on a phone. "relative" lets    */
+/* the link of the number cover the whole row (see ::after below).      */
+.order-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+}
+
+@media (min-width: 600px) {
+  .order-row {
+    grid-template-columns: 8rem 1fr 7rem 6rem;
+  }
+}
+
+.order-row h2 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.order-row a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* The pointer anywhere on the row underlines the order number. */
+.order-row:hover a {
+  text-decoration: underline;
+}
+
+/* An invisible layer over the whole row that belongs to the link, so a */
+/* tap anywhere on the row opens the order.                             */
+.order-row a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.order-row p {
+  margin: 0;
+}
+
+.order-row .order-total {
+  font-weight: 600;
+  text-align: right;
+}
+
+/* On a phone the date drops under the number, the total under the tag. */
+@media (max-width: 599px) {
+  .order-row .tag { justify-self: end; }
+  .order-row .order-date { grid-row: 2; color: var(--muted); font-size: 0.875rem; }
+  .order-row .order-total { grid-row: 2; grid-column: 2; }
+}
+
+/* A product of an order: its name, then "2 x €89.90" on the right. */
+.order-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.order-line p {
+  margin: 0;
+}
+
+/* 15. Account pages and dashboards ------------------------------------------ */
+
+/* A panel heading with a small link on its right ("All orders"). */
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.panel-head a {
+  font-size: 0.875rem;
+}
+
+/* A short list inside a panel: one line per item with a thin line     */
+/* between them. Each row is at least 44px tall, so a link in it is    */
+/* easy to tap. Extra details sit on the right, in the muted colour.   */
+.row-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.row-list .meta {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* The personal dashboard: four panels, two by two when there is room. */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
+  gap: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The profile pages: the form, then a card about the account. On a     */
+/* phone the card comes under the form (the form is what the page is    */
+/* for); from 768px up the card moves into a narrow column on the left.  */
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .account-layout {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  .account-layout > .account-card {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+.account-card {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.account-card h2 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.account-card p {
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;  /* a long e-mail address breaks instead of overflowing */
+}
+
+/* The open page in the card's links: main text colour, no underline. */
+.account-card a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+/* The round picture of the person, or the first letter of their name  */
+/* on a pale blue ground when there is no picture.                     */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  object-fit: cover;  /* a photo fills the circle without stretching */
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.account-card .plain-list {
+  width: 100%;
+  gap: 0;
+}
+
+.account-card .plain-list a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Log in and Create an account: the form in a column as wide as a form */
+/* needs, and a drawing beside it from 768px up. On a phone the drawing  */
+/* is left out, so the first field is in view without scrolling.         */
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
+  gap: 3rem;
+  align-items: start;
+}
+
+.auth-main {
+  max-width: 30rem;
+}
+
+.auth-figure {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .auth {
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  }
+
+  /* Level with the top of the form; it stays in view while a long form */
+  /* (Create an account) scrolls past it.                               */
+  .auth-figure {
+    display: block;
+    position: sticky;
+    top: 5rem;
+    padding-top: 9rem;
+  }
+
+  .auth-figure img {
+    display: block;
+    width: 100%;
+    max-width: 28rem;
+    height: auto;
+    margin-inline: auto;
+    border-radius: var(--radius);  /* the keycap drawing has a grey ground */
+  }
+}
+
+/* Inside the form panel, so .form's own width limit is not needed. */
+.auth .form {
+  max-width: none;
+}
+
+/* The link to the other page, under the form. The link gets the 44px */
+/* padding of the small links above (see .line-info h2 a).           */
+.auth-switch {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+}
+
+/* An error about the whole form (wrong password, too many tries): a red */
+/* frame on a pale red ground, so it stands out from the fields.        */
+/* #fdf3f2 is the red mixed into the page colour; the red text on it is */
+/* still 6.0:1.                                                         */
+.form-alert {
+  padding: 0.75rem 1rem;
+  background: #fdf3f2;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+}
+
+.form-alert .errorlist {
+  font-size: 0.9375rem;
+}
+
+/* The statistics page: a chart and its table side by side from 992px */
+/* up, the table under the chart on a narrower screen.                */
+.chart-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
+  gap: 1.5rem;
+}
+
+@media (min-width: 992px) {
+  .chart-pair {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+}
+
+.chart-pair canvas {
+  margin-bottom: 0;
+}
+
+/* The headings of the three lists without a chart, set in .tiles. */
+.tiles > .chart-section h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+}
+
+/* In the statistics tables every column after the first holds numbers. */
+/* They line up on the right, so digits sit under each other.           */
+.chart-section .data-table :is(th, td):not(:first-child) {
+  padding-right: 0;
+  padding-left: 1rem;  /* the space now sits before the number */
+  text-align: right;
+}
+
+/* 16. Small screens --------------------------------------------------------- */
 
 /* On a phone the menu can take three lines, so the header scrolls away */
 /* with the page instead of covering part of the screen.                */
@@ -1047,6 +1667,18 @@ canvas {
   .site-nav {
     flex-direction: column;
     align-items: flex-start;
-    padding-block: 0.75rem 1rem;
+    padding-block: 0.25rem;  /* the 44px links bring their own space */
+  }
+
+  /* Closer links, so a customer's five links and the logout icon fit  */
+  /* on one line of a 375px phone. Each link stays 44px tall.          */
+  .site-links {
+    gap: 0 0.75rem;
+  }
+
+  /* The icon has empty space inside its square; this pulls it back to */
+  /* the same distance from its neighbour as the links.                */
+  .site-links .icon-button {
+    margin-left: -0.5rem;
   }
 }

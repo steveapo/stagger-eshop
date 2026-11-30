@@ -1,24 +1,37 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Create an account | Stagger{% endblock %}
 
 {% block content %}
-  <header class="page-head">
-    <h1>Create an account</h1>
-    <p>An account keeps your cart, wishlist, ratings and orders in one place.</p>
-  </header>
+  {# The same layout as the login page: the form, then a drawing beside it. #}
+  <div class="auth">
+    <div class="auth-main">
+      <header class="page-head">
+        <h1>Create an account</h1>
+        <p>An account keeps your cart, wishlist, ratings and orders in one place.</p>
+      </header>
 
-  {# novalidate: the server-side messages are the ones we show, so every #}
-  {# visitor gets the same wording and they are announced next to the field. #}
-  <form class="form panel" method="post" novalidate>
-    {% csrf_token %}
-    {# Errors that belong to the whole form, not to one field. #}
-    {{ form.non_field_errors }}
+      {# novalidate: the server-side messages are the ones we show, so every #}
+      {# visitor gets the same wording and they are announced next to the field. #}
+      <form class="form panel" method="post" novalidate>
+        {% csrf_token %}
+        {# Errors that belong to the whole form, not to one field. #}
+        {% if form.non_field_errors %}
+          <div class="form-alert" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
 
-    {% include "_form_fields.html" %}
+        {% include "_form_fields.html" %}
 
-    <div><button class="button button-primary" type="submit">Create account</button></div>
-  </form>
+        <div><button class="button button-primary" type="submit">Create account</button></div>
+      </form>
 
-  <p class="actions-row">Already have an account? <a href="{% url 'login' %}">Log in</a>.</p>
+      <p class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+    </div>
+
+    {# Decoration only, so its alt is empty. #}
+    <div class="auth-figure">
+      <img src="{% static 'img/switch.svg' %}" alt="" width="400" height="300">
+    </div>
+  </div>
 {% endblock %}

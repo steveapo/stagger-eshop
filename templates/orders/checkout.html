@@ -4,20 +4,28 @@
 
 {% block content %}
   <header class="page-head">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="{% url 'cart' %}">Cart</a></li>
+        <li aria-current="page">Checkout</li>
+      </ol>
+    </nav>
     <h1>Checkout</h1>
     <p>Checkout is simulated: no payment details are asked for or stored.</p>
   </header>
 
-  <div class="tiles">
-    <section class="panel" aria-labelledby="summary-title">
+  {# The summary comes first in the HTML, so it is read before the form; #}
+  {# on a wide screen .with-summary still shows it in the right column. #}
+  <div class="with-summary">
+    <aside class="panel summary" aria-labelledby="summary-title">
       <h2 id="summary-title">Your order</h2>
-      <ul class="plain-list">
+      <dl class="summary-rows">
         {% for item in items %}
-          <li>{{ item.quantity }} x {{ item.product.name }}: &euro;{{ item.line_total }}</li>
+          <div><dt>{{ item.quantity }} &times; {{ item.product.name }}</dt><dd>&euro;{{ item.line_total }}</dd></div>
         {% endfor %}
-      </ul>
-      <p class="total">Total: &euro;{{ total }}</p>
-    </section>
+        <div class="summary-total"><dt>Total</dt><dd>&euro;{{ total }}</dd></div>
+      </dl>
+    </aside>
 
     <section class="panel" aria-labelledby="shipping-title">
       <h2 id="shipping-title">Shipping details</h2>
@@ -32,6 +40,4 @@
       </form>
     </section>
   </div>
-
-  <p class="actions-row"><a href="{% url 'cart' %}">Back to cart</a></p>
 {% endblock %}

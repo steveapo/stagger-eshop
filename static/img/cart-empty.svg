@@ -1,11 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
 <!--
-  An empty shopping cart: a basket that widens towards the top, on four
-  wheels, with a blue handle. Nothing is inside it.
+  An empty cart, drawn as an open shipping box with nothing inside. Its
+  four flaps are folded open, and one keycap (blue) lies on the desk in
+  front of it, as if it had fallen out.
   Isometric line drawing in the style of keyboard-60.svg: a point (x, y, z)
   is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
   listed back to front and filled with the page colour, so a nearer shape
-  hides the lines of the ones behind it. One part is blue.
+  hides the lines of the ones behind it. Faces that look right are a tone
+  darker, as if lit from the left. One part is blue.
 -->
 <defs>
   <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
@@ -13,35 +15,31 @@
   </pattern>
 </defs>
 <style>
-  path, circle { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  path { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
   .shadow { fill: url(#hatch); stroke: none; }
-  .line { fill: none; }
+  .right { fill: #f1f1ee; }   /* a face turned to the right */
+  .dark { fill: #e9e9e5; }    /* the outside wall turned to the right */
+  .recess { fill: #ebebe7; }  /* the floor of the box, in its own shade */
   .accent { fill: #e3eafc; stroke: #1d4ed8; }
-  .tube { fill: none; stroke-width: 9; }           /* a cable: a thick grey line ... */
-  .tube-in { fill: none; stroke: #fcfcfb; stroke-width: 6; }  /* ... with a thinner page-colour line on top */
-  .tube.blue { stroke: #1d4ed8; }  .tube-in.blue { stroke: #e3eafc; }  /* the same, in blue */
 </style>
 <!-- Hatched shadow on the ground. -->
-<path class="shadow" d="M186.1,166.0L324.7,246.0L234.6,298.0L96.1,218.0Z"/>
-<!-- A wheel. -->
-<circle cx="186.1" cy="150.0" r="8.0"/>
-<circle cx="297.0" cy="214.0" r="8.0"/>
-<circle cx="123.8" cy="186.0" r="8.0"/>
-<circle cx="234.6" cy="250.0" r="8.0"/>
-<!-- Inside of the two far walls, seen through the open top. -->
-<path d="M186.1,142.0L297.0,206.0L324.7,126.0L186.1,46.0Z"/>
-<path d="M186.1,142.0L123.8,178.0L96.1,98.0L186.1,46.0Z"/>
-<!-- The floor of the basket. -->
-<path d="M186.1,142.0L297.0,206.0L234.6,242.0L123.8,178.0Z"/>
+<path class="shadow" d="M182.7,130.9L305.7,201.9L220.8,250.9L97.8,179.9Z"/>
+<path class="shadow" d="M224.2,247.9L257.2,266.9L226.0,284.9L193.1,265.9Z"/>
+<!-- The two far flaps, folded open behind the box. -->
+<path d="M182.7,58.9L295.3,123.9L316.6,80.1L204.0,15.1Z"/>
+<path class="right" d="M104.7,103.9L182.7,58.9L161.4,15.1L83.4,60.1Z"/>
+<!-- Inside: the floor and the two far walls. Nothing in it. -->
+<path class="recess" d="M182.7,120.9L295.3,185.9L217.3,230.9L104.7,165.9Z"/>
+<path class="right" d="M182.7,120.9L104.7,165.9L104.7,103.9L182.7,58.9Z"/>
+<path d="M182.7,120.9L295.3,185.9L295.3,123.9L182.7,58.9Z"/>
 <!-- The two near walls. -->
-<path d="M123.8,178.0L234.6,242.0L234.6,178.0L96.1,98.0Z"/>
-<path d="M297.0,206.0L234.6,242.0L234.6,178.0L324.7,126.0Z"/>
-<!-- A rail around the near walls. -->
-<path class="line" d="M114.6,151.3L234.6,220.7L306.2,179.3"/>
-<path class="line" d="M105.3,124.7L234.6,199.3L315.5,152.7"/>
-<!-- The handle: two posts and a blue bar. -->
-<path class="line" d="M186.1,46.0L165.4,2.0"/>
-<path class="line" d="M96.1,98.0L75.3,54.0"/>
-<path class="tube blue" d="M165.4,2.0L75.3,54.0"/>
-<path class="tube-in blue" d="M165.4,2.0L75.3,54.0"/>
+<path d="M104.7,165.9L217.3,230.9L217.3,168.9L104.7,103.9Z"/>
+<path class="dark" d="M295.3,185.9L217.3,230.9L217.3,168.9L295.3,123.9Z"/>
+<!-- The two near flaps, folded open towards us. -->
+<path d="M104.7,103.9L217.3,168.9L196.0,149.7L83.4,84.7Z"/>
+<path class="right" d="M295.3,123.9L217.3,168.9L238.6,149.7L316.6,104.7Z"/>
+<!-- One keycap fell out: the sloped sides, and the top in blue. -->
+<path d="M194.8,259.9L224.2,276.9L224.2,255.9L205.2,244.9Z"/>
+<path class="right" d="M253.7,259.9L224.2,276.9L224.2,255.9L243.3,244.9Z"/>
+<path class="accent" d="M224.2,233.9L243.3,244.9L224.2,255.9L205.2,244.9Z"/>
 </svg>

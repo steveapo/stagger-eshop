@@ -1,30 +1,16 @@
-{% load static %}
 {# A row of suggested products. Expects "recommended" (a list of products) #}
 {# and optionally "strip_title". Shows nothing when the list is empty.    #}
+{# The cards look like the ones of the shop: a picture on a grey ground,  #}
+{# the name and the price, with no frame around them.                     #}
 {% if recommended %}
   <section class="section" aria-labelledby="recommended-title">
     <h2 id="recommended-title">{{ strip_title|default:"Recommended for you" }}</h2>
     <ul class="product-grid">
       {% for product in recommended %}
         <li>
-          <article class="product-card panel">
-            {% if product.iso_image %}
-              <img src="{{ product.iso_image.url }}" alt="{{ product.name }}" width="160">
-            {% else %}
-              {# data-product: pictures.js reads it to pick the drawing. #}
-              {# Stand-in pictures by kind of product, as on the cards. #}
-              <picture data-product="{{ product.slug }}">
-                {% if product.layout %}
-                  <source srcset="{% static 'img/keyboard-60.svg' %}">
-                {% elif product.switch_type %}
-                  <source srcset="{% static 'img/switch.svg' %}">
-                {% elif "cable" in product.slug %}
-                  <source srcset="{% static 'img/cable.svg' %}">
-                {% endif %}
-                <img src="{% static 'img/placeholder-iso.svg' %}"
-                     alt="{{ product.name }} (no picture yet)" width="160" height="120">
-              </picture>
-            {% endif %}
+          <article class="product-card">
+            {# The name is written under the picture, so its alt is empty. #}
+            {% include "catalog/_product_picture.html" with alt="" %}
             <h3><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
             <p class="price">&euro;{{ product.price }}</p>
           </article>

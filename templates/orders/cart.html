@@ -6,73 +6,90 @@
 {% block content %}
   <header class="page-head">
     <h1>Your cart</h1>
+    {% if items %}
+      {# pluralize adds the "s" when there is more than one product. #}
+      <p>{{ items|length }} product{{ items|length|pluralize }}, ready for checkout.</p>
+    {% endif %}
   </header>
 
   {% if items %}
-    {# The box scrolls sideways on a phone; tabindex lets keyboard users #}
-    {# scroll it too, and the label names it for screen readers.        #}
-    <div class="table-scroll" role="region" aria-label="Products in your cart" tabindex="0">
-      <table class="data-table">
-        <caption>Products in your cart</caption>
-        <thead>
-          <tr>
-            <th scope="col">Product</th>
-            <th scope="col">Price</th>
-            <th scope="col">Quantity</th>
-            <th scope="col">Line total</th>
-            <th scope="col">Remove</th>
-          </tr>
-        </thead>
-        <tbody>
+    {# The products on the left, the summary with the total on the right. #}
+    <div class="with-summary">
+      <section aria-labelledby="lines-title">
+        <h2 id="lines-title" class="visually-hidden">Products in your cart</h2>
+        <ul class="line-list">
           {% for item in items %}
-            <tr>
-              <th scope="row">
-                <a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a>
-              </th>
-              <td>&euro;{{ item.product.price }}</td>
-              <td>
-                {# Changing the cart is a POST with a CSRF token, never a link. #}
-                <form class="inline-form" method="post" action="{% url 'cart_update' item.product.slug %}">
-                  {% csrf_token %}
-                  <div class="field">
-                    {# The label is read by screen readers only: the column #}
-                    {# heading already says "Quantity" for everyone else.   #}
-                    <label class="visually-hidden" for="quantity-{{ item.product.pk }}">Quantity of {{ item.product.name }}</label>
-                    <input type="number" name="quantity" id="quantity-{{ item.product.pk }}"
-                           value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" required>
-                  </div>
-                  <button class="button button-quiet" type="submit" aria-label="Update the quantity of {{ item.product.name }}">Update</button>
-                </form>
-              </td>
-              <td>&euro;{{ item.line_total }}</td>
-              <td>
-                {# Removing is the same update with quantity 0. #}
-                <form method="post" action="{% url 'cart_update' item.product.slug %}">
-                  {% csrf_token %}
-                  <input type="hidden" name="quantity" value="0">
-                  <button class="button button-quiet" type="submit" aria-label="Remove {{ item.product.name }}">Remove</button>
-                </form>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+            <li class="cart-line">
+              {# The name is written right beside it, so the picture's alt is empty. #}
+              <div class="line-media">
+                {% include "catalog/_product_picture.html" with product=item.product picture_class="product-picture" alt="" %}
+              </div>
 
-    <p class="total">Total: &euro;{{ total }}</p>
-    <p class="actions-row"><a class="button button-primary" href="{% url 'checkout' %}">Go to checkout</a></p>
+              <div class="line-info">
+                <h2><a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a></h2>
+                <p>&euro;{{ item.product.price }} each</p>
+              </div>
+
+              {# Changing the cart is a POST with a CSRF token, never a link. #}
+              <form class="inline-form" method="post" action="{% url 'cart_update' item.product.slug %}">
+                {% csrf_token %}
+                <div class="field">
+                  {# The label is for screen readers only; the field is clear by its place. #}
+                  <label class="visually-hidden" for="quantity-{{ item.product.pk }}">Quantity of {{ item.product.name }}</label>
+                  <input type="number" name="quantity" id="quantity-{{ item.product.pk }}"
+                         value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" required>
+                </div>
+                <button class="button button-quiet" type="submit" aria-label="Update the quantity of {{ item.product.name }}">Update</button>
+              </form>
+
+              <p class="line-total">&euro;{{ item.line_total }}</p>
+
+              {# Removing is the same update with quantity 0. #}
+              <form class="line-remove" method="post" action="{% url 'cart_update' item.product.slug %}">
+                {% csrf_token %}
+                <input type="hidden" name="quantity" value="0">
+                <button class="icon-button" type="submit" aria-label="Remove {{ item.product.name }}" title="Remove">
+                  {# A cross. aria-hidden: the label above names the button. #}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M6 6l12 12M18 6L6 18"/>
+                  </svg>
+                </button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <aside class="panel summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Summary</h2>
+        <dl class="summary-rows">
+          <div><dt>Products</dt><dd>{{ items|length }}</dd></div>
+          <div class="summary-total"><dt>Total</dt><dd>&euro;{{ total }}</dd></div>
+        </dl>
+        <a class="button button-primary" href="{% url 'checkout' %}">Go to checkout</a>
+        <p class="summary-note"><a href="{% url 'product_list' %}">Continue shopping</a></p>
+      </aside>
+    </div>
   {% else %}
-    {# The drawing repeats what the sentence says, so its alt is empty. #}
+    {# The drawing repeats what the heading says, so its alt is empty. #}
     <div class="empty-state">
-      <img class="product-picture" src="{% static 'img/cart-empty.svg' %}" alt="" width="400" height="300">
-      <p>Your cart is empty.</p>
+      <img src="{% static 'img/cart-empty.svg' %}" alt="" width="400" height="300">
+      <div>
+        <h2>Your cart is empty.</h2>
+        <p>Pick a board, a set of caps or a handful of switches, and they wait here until you check out.</p>
+        <p class="actions-row">
+          <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+          <a href="{% url 'order_list' %}">Your orders</a>
+        </p>
+      </div>
     </div>
   {% endif %}
 
   {% include "recommender/_strip.html" %}
+{% endblock %}
 
-  <p class="actions-row">
-    <a href="{% url 'product_list' %}">Continue shopping</a>
-    <a href="{% url 'order_list' %}">Your orders</a>
-  </p>
+{% block scripts %}
+  {# iso.js makes the drawings; pictures.js puts the right one on each product. #}
+  <script src="{% static 'js/iso.js' %}"></script>
+  <script src="{% static 'js/pictures.js' %}"></script>
 {% endblock %}
