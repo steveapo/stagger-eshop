@@ -1506,6 +1506,38 @@ canvas {
   font-size: 0.875rem;
 }
 
+/* A small square picture before a product's name. It reuses the shop   */
+/* card picture (class product-picture: the light ground and rounded    */
+/* corners), made square and 44px wide, the height of a row.            */
+.row-thumb {
+  flex: none;  /* never squeezed by a long name */
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.row-thumb picture,
+.row-thumb .product-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;  /* the box above sets the shape, not 4:3 */
+  margin: 0;
+}
+
+/* A drawing made by iso.js keeps a smaller margin in so small a box. */
+.row-thumb svg {
+  inset: 0.25rem;
+  width: calc(100% - 0.5rem);
+  height: calc(100% - 0.5rem);
+}
+
+/* After a picture, the name takes the free space, so the details stay */
+/* on the right; min-width: 0 lets a long name wrap instead of pushing. */
+.row-thumb + a {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* The personal dashboard: four panels, two by two when there is room. */
 .dashboard-grid {
   display: grid;
