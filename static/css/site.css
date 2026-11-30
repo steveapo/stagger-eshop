@@ -526,23 +526,132 @@ fieldset {
 
 /* 11. Products -------------------------------------------------------------- */
 
-/* A grid of product cards: as many columns as fit, each at least 15rem. */
+/* The shop page: the filters in a narrow column, the products beside   */
+/* them. On a narrower screen the filters come first, folded away.      */
+.shop {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 992px) {
+  .shop {
+    grid-template-columns: 14rem 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+}
+
+/* The top categories as a row of rounded links. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips a {
+  display: block;
+  padding: 0.375rem 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;  /* far more than the height: fully round ends */
+  color: var(--ink);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.chips a:hover {
+  border-color: var(--ink);
+}
+
+/* The open category: white on near-black, 18.6:1. */
+.chips a[aria-current] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.shop-filters {
+  display: grid;
+  gap: 1rem;
+}
+
+/* The word "Filters": a click on it folds the fields away or back. */
+.shop-filters summary {
+  padding: 0.5rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-fields {
+  display: grid;
+  gap: 1rem;
+  padding-top: 0.75rem;
+}
+
+/* Lowest and highest price side by side. */
+.price-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* Above the products: the count on the left, the sort menu on the right. */
+.shop-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.shop-bar .result-count {
+  margin: 0;
+}
+
+.result-count strong {
+  color: var(--ink);
+}
+
+.shop-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Only as wide as its longest option, not the whole row. */
+.shop-sort select {
+  width: auto;
+}
+
+/* A grid of product cards: as many columns as fit, each at least 13rem. */
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 2.5rem 1.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* A card is a column: picture, text, then the add-to-cart form at the */
-/* bottom, so the forms of one row line up.                             */
+/* A card is a column: picture, text, then the add-to-cart button at the */
+/* bottom, so the buttons of one row line up. "relative" lets the link   */
+/* below cover the whole card.                                           */
 .product-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.25rem;
   height: 100%;
+}
+
+.product-card picture {
+  display: block;
 }
 
 .product-card img,
@@ -552,8 +661,126 @@ fieldset {
   height: auto;
   aspect-ratio: 4 / 3;      /* every picture gets the same shape */
   object-fit: contain;      /* shown whole, never cropped */
-  background: #f6f6f3;
+  background: #f4f4f1;
+  border-radius: var(--radius);
 }
+
+.product-card img,
+.product-picture {
+  margin-bottom: 0.5rem;
+  transition: background-color 0.15s;
+}
+
+/* A drawing made by iso.js, put on the card by shop.js. The drawing is */
+/* placed inside the box, 1rem from each edge, so a tall drawing cannot */
+/* stretch the box out of its 4:3 shape.                                */
+.product-picture {
+  position: relative;
+}
+
+.product-picture svg {
+  position: absolute;
+  inset: 1rem;
+  width: calc(100% - 2rem);
+  height: calc(100% - 2rem);
+}
+
+/* The keyboard drawing carries labels for the home page. A card is too */
+/* small for them.                                                     */
+.product-picture .notes {
+  display: none;
+}
+
+/* The pointer over a card darkens the ground of its picture a little. */
+.product-card:hover img,
+.product-card:hover .product-picture {
+  background: #ebebe7;
+}
+
+/* Drawings: the lines and colours of the pictures iso.js makes, on the */
+/* home page and on the cards of the shop.                              */
+:root {
+  --stroke: #6b6b75;  /* the lines of the drawings */
+  --tint: #e3eafc;    /* the pale blue of the accent parts */
+}
+
+/* Every drawing is made of flat faces with a thin outline. */
+.iso .face {
+  fill: var(--bg);
+  stroke: var(--stroke);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;  /* lines stay thin when the drawing is large */
+}
+
+/* Sides that face right are a tone darker, as if lit from the left. */
+.iso .right { fill: #f1f1ee; }
+.iso .case .right { fill: #e9e9e5; }
+
+/* The inside of a tray: the keyboard case and the travel case. */
+.iso .recess {
+  fill: #f1f1ee;
+  stroke: var(--stroke);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The blue parts. */
+.iso .accent .face {
+  fill: var(--tint);
+  stroke: var(--accent);
+}
+
+/* The letter on a key. */
+.iso .legend {
+  font: 600 8px var(--font-text);
+  fill: var(--stroke);
+  pointer-events: none;  /* a click goes through to the key under it */
+}
+.iso .legend.small { font-size: 4.5px; }
+.iso .accent .legend { fill: var(--accent); }
+
+/* Small flat marks: the dish of a cap, a hole in the plate, a sensor. */
+.iso .dish,
+.iso .hole {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.iso .hole { stroke: var(--stroke); }
+.iso .accent .dish { stroke: #b9c8f3; }
+.iso .sensor { fill: var(--accent); }
+
+/* The cable of the split keyboard: a line, never filled. */
+.iso .cable {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The shadow is filled with thin slanted lines instead of grey. */
+.iso .shadow { fill: url(#iso-hatch); }
+.iso .hatch-line { stroke: #c9c9c4; stroke-width: 1; }
+
+/* The LED: a small coloured square on the sensor board, one for each    */
+/* key. You see it when the layers are apart. hsl() builds its colour    */
+/* from --hue, which iso.js sets from the place of the key.              */
+.iso .led polygon {
+  fill: hsl(var(--hue) 95% 58%);
+  stroke: hsl(var(--hue) 80% 42%);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Details of the single keycaps: grip dots, and the clear shell whose   */
+/* sides let the core show through.                                      */
+.iso .dot { fill: var(--accent); }
+.iso .clear .left,
+.iso .clear .right { fill-opacity: 0.35; }
 
 .product-card h2,
 .product-card h3 {
@@ -564,6 +791,20 @@ fieldset {
 
 .product-card a {
   color: var(--ink);
+  text-decoration: none;
+}
+
+.product-card a:hover {
+  text-decoration: underline;
+}
+
+/* An invisible layer over the whole card that belongs to the name's    */
+/* link, so a click anywhere on the card opens the product.             */
+.product-card h2 a::after,
+.product-card h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .product-card p {
@@ -578,9 +819,31 @@ fieldset {
   font-weight: 600;
 }
 
-/* Pushes the form to the bottom of the card. */
+/* Pushes the button to the bottom of the card. z-index puts it above   */
+/* the invisible link layer, so the button can still be clicked.        */
 .product-card .card-foot {
+  position: relative;
+  z-index: 1;
   margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+/* On a card the quantity is always 1, so its field is not shown. A    */
+/* hidden field is still sent with the form. The product page shows it. */
+.product-card .inline-form .field {
+  display: none;
+}
+
+/* Twelve blue buttons would shout. On a card the button is an outline. */
+.product-card .card-foot .button {
+  width: 100%;
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.product-card .card-foot .button:hover {
+  border-color: var(--ink);
 }
 
 /* The product page: pictures and the buying column side by side from */
@@ -750,6 +1013,12 @@ canvas {
 @media (max-width: 575px) {
   .site-header {
     position: static;
+  }
+
+  /* Two product cards side by side, however narrow the phone. */
+  .product-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem 1rem;
   }
 
   .site-nav {
