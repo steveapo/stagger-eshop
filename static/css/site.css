@@ -125,6 +125,9 @@ main:focus {
 }
 
 .site-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;  /* 44px, like the links beside it */
   color: var(--ink);
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -181,6 +184,12 @@ main:focus {
 .icon-button:hover {
   border-color: var(--line);
   color: var(--ink);
+}
+
+/* The square already has empty space around the icon, so the focus     */
+/* ring is drawn just inside its edge and never covers a neighbour.     */
+.icon-button:focus-visible {
+  outline-offset: -2px;
 }
 
 /* The icon is drawn with lines in the text colour (currentColor). */
@@ -406,6 +415,7 @@ main input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]
 main select,
 main textarea {
   width: 100%;
+  min-height: 2.75rem;  /* 44px: easy to tap, a select included */
   padding: 0.5625rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--field-line);
@@ -419,6 +429,11 @@ main input[type="radio"] {
   width: 1.125rem;
   height: 1.125rem;
   accent-color: var(--accent);  /* the tick is drawn in the site blue */
+}
+
+/* The file picker keeps the browser's look, but is 44px tall for a finger. */
+main input[type="file"] {
+  min-height: 2.75rem;
 }
 
 /* Django marks a field that failed validation with aria-invalid. */
@@ -1275,10 +1290,11 @@ canvas {
 .line-info h2 a,
 .summary-note a,
 .row-list a,
-.crumbs a {
+.crumbs a,
+.panel-head a {
   display: inline-block;
-  padding: 0.625rem 0;
-  margin: -0.625rem 0;
+  padding: 0.6875rem 0;  /* 11px above and under a 22px line: 44px */
+  margin: -0.6875rem 0;
 }
 
 .line-info h2 a {
@@ -1303,17 +1319,24 @@ canvas {
   white-space: nowrap;
 }
 
-/* The quantity form: a narrow number field and a quiet button. */
-.cart-line .inline-form {
-  flex-wrap: nowrap;
-}
-
+/* The quantity form: a narrow number field and a quiet button. The     */
+/* field keeps its width (flex: none); on the narrowest phones the      */
+/* button may wrap under it instead of pushing past the edge.           */
 .cart-line .inline-form .field {
+  flex: none;
   width: 4.5rem;
 }
 
 .cart-line .inline-form .button {
-  padding-inline: 0.875rem;
+  padding-inline: 0.75rem;
+}
+
+/* Below 400px the picture is smaller, to leave the form more room. */
+@media (max-width: 399px) {
+  .cart-line {
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
 }
 
 /* One order in the list of orders: number, date, status and total in a */
@@ -1549,6 +1572,7 @@ canvas {
 /* They line up on the right, so digits sit under each other.           */
 .chart-section .data-table :is(th, td):not(:first-child) {
   padding-right: 0;
+  padding-left: 1rem;  /* the space now sits before the number */
   text-align: right;
 }
 
@@ -1570,7 +1594,7 @@ canvas {
   .site-nav {
     flex-direction: column;
     align-items: flex-start;
-    padding-block: 0.75rem 0.5rem;
+    padding-block: 0.25rem;  /* the 44px links bring their own space */
   }
 
   /* Closer links, so a customer's five links and the logout icon fit  */
