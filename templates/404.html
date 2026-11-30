@@ -8,5 +8,5 @@
     <h1>Page not found</h1>
     <p>That address does not match any page in the shop. It may have moved, or the link may be mistyped.</p>
   </header>
-  <a class="button button-primary" href="{% url 'home' %}">Back to the home page</a>
+  <a class="button button-primary" href="{% url 'home' %}">{% include "icons/home.html" %} Back to the home page</a>
 {% endblock %}

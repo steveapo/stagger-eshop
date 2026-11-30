@@ -179,6 +179,22 @@
 .lift-plate { transform: translateY(calc(clamp(0, (var(--p) - 0.4) * 5, 1) * -68px)); }
 .lift-board { transform: translateY(calc(clamp(0, (var(--p) - 0.6) * 5, 1) * -34px)); }
 
+/* The whole board sits in the middle of the drawing (motion.js measures */
+/* --board-shift) and slides back to its place on the left when the      */
+/* labels come (.notes-on). transform moves it without moving anything   */
+/* else on the page, so nothing shifts, and its keys move with it.       */
+.hero-board {
+  transform: translateX(var(--board-shift, 0px));
+}
+
+.board-ready .hero-board {
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.notes-on .hero-board {
+  transform: none;
+}
+
 /* The labels appear at the end, when the layers are apart. */
 .notes { opacity: clamp(0, calc((var(--p) - 0.82) * 8), 1); }
 .note line { stroke: var(--accent); stroke-width: 0.7; }
@@ -641,6 +657,7 @@
   .lift2,
   .steps strong,
   .steps span,
+  .board-ready .hero-board,
   .loader { transition: none; }
 
   .loader .key { animation: none; }

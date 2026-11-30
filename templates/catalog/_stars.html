@@ -1,0 +1,9 @@
+{# Five stars, filled to a score. Expects "halves": the score in half    #}
+{# stars, 0 to 10 (3.5 stars = 7). Two rows of five stars lie on top of  #}
+{# each other: outlines below, filled stars above. site.css cuts the     #}
+{# filled row to halves × 10% of its width, so half stars come for free. #}
+{# aria-hidden: the words next to the stars say the score.               #}
+<span class="stars" data-halves="{{ halves|default:0 }}" aria-hidden="true">
+  <span class="stars-row">{% for i in "12345" %}{% include "icons/star.html" %}{% endfor %}</span>
+  <span class="stars-row stars-fill">{% for i in "12345" %}{% include "icons/star.html" %}{% endfor %}</span>
+</span>

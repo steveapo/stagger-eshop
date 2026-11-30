@@ -39,6 +39,10 @@
         <ul class="row-list">
           {% for product in recent_views %}
             <li>
+              {# A small picture before the name. alt is empty: the name beside  #}
+              {# it already says what it shows. The picture only reads fields of #}
+              {# the product itself, so it costs no extra database query.        #}
+              <span class="row-thumb">{% include "catalog/_product_picture.html" with picture_class="product-picture" alt="" %}</span>
               <a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a>
               <span class="meta">&euro;{{ product.price }}</span>
             </li>
@@ -57,6 +61,7 @@
         <ul class="row-list">
           {% for item in wishlist %}
             <li>
+              <span class="row-thumb">{% include "catalog/_product_picture.html" with product=item.product picture_class="product-picture" alt="" %}</span>
               <a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a>
               <span class="meta">&euro;{{ item.product.price }}</span>
             </li>
@@ -75,6 +80,7 @@
         <ul class="row-list">
           {% for rating in my_ratings %}
             <li>
+              <span class="row-thumb">{% include "catalog/_product_picture.html" with product=rating.product picture_class="product-picture" alt="" %}</span>
               <a href="{% url 'product_detail' rating.product.slug %}">{{ rating.product.name }}</a>
               <span class="meta">{{ rating.stars }} out of 5</span>
             </li>
@@ -93,7 +99,7 @@
     {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
-      <button class="button button-quiet" type="submit">Log out</button>
+      <button class="button button-quiet" type="submit">{% include "icons/log-out.html" %} Log out</button>
     </form>
   </div>
 {% endblock %}

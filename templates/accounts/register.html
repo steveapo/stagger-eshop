@@ -23,15 +23,16 @@
 
         {% include "_form_fields.html" %}
 
-        <div><button class="button button-primary" type="submit">Create account</button></div>
+        <div><button class="button button-primary" type="submit">{% include "icons/user-plus.html" %} Create account</button></div>
       </form>
 
       <p class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
     </div>
 
-    {# Decoration only, so its alt is empty. #}
-    <div class="auth-figure">
-      <img src="{% static 'img/switch.svg' %}" alt="" width="400" height="300">
+    {# Decoration only, so its alt is empty: three switches, one per feel, #}
+    {# in a column 32px apart (see switch-stack.svg and .auth-stack).       #}
+    <div class="auth-figure auth-stack">
+      <img src="{% static 'img/switch-stack.svg' %}" alt="" width="222" height="836">
     </div>
   </div>
 {% endblock %}

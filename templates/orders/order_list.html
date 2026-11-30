@@ -27,5 +27,5 @@
     <p class="quiet">You have not placed any orders yet. Orders you place show up here, newest first.</p>
   {% endif %}
 
-  <p class="actions-row"><a href="{% url 'product_list' %}">Continue shopping</a></p>
+  <p class="actions-row"><a href="{% url 'product_list' %}">{% include "icons/arrow-left.html" %} Continue shopping</a></p>
 {% endblock %}
