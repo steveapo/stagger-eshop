@@ -366,8 +366,94 @@
       return block(0, 0, 0, 3, 2, 0.03) + flat('hole', 0.08, 0.08, 0.031, 2.84, 1.84) +
         group('accent', block(2.55, 1.72, 0.03, 0.28, 0.14, 0.01)) +
         group('lift1', block(0.5, 0.6, 0.03, 2, 0.7, 0.12, 0.03));
+    },
+    // Split keyboard ("Field Work"): a keyboard cut in two. Each half
+    // has a wrist rest in front, and a coiled cable joins them.
+    split: function () {
+      // Height of the top of each case at the place x. Both halves rise
+      // towards the gap between them, like the two sides of a tent.
+      function leftTop(x) { return 0.35 + 0.06 * (x + 0.3); }
+      function rightTop(x) { return 0.35 + 0.06 * (19.05 - x); }
+      // A wrist rest is a little lower than the case behind it.
+      function leftRest(x) { return leftTop(x) - 0.15; }
+      function rightRest(x) { return rightTop(x) - 0.15; }
+
+      // Far things first: the cable, then the left half, then the right.
+      return cable() +
+        group('case', wedge(-0.3, 8.7, -0.3, 5.3, leftTop)) + keys(LEFT, 0, false, leftTop) +
+        wedge(-0.3, 8.7, 5.45, 8.6, leftRest) +
+        group('case', wedge(9.7, 19.05, -0.3, 5.3, rightTop)) + keys(RIGHT, 10, true, rightTop) +
+        wedge(9.7, 19.05, 5.45, 8.6, rightRest);
     }
   };
+
+  // The split keyboard is far larger than the other accessories, so it
+  // gets a view of its own: left, top, width, height.
+  var VIEWS = { split: '-250 -75 815 510' };
+
+  // The keys of each half, row by row: [label, width, blue?]. The left
+  // half starts with a column of five extra keys, then a small gap
+  // (a "key" narrower than 1 is only a space).
+  var LEFT = [
+    [['', 1, 1], ['', 0.15], ['esc', 1], ['1', 1], ['2', 1], ['3', 1], ['4', 1], ['5', 1], ['6', 1]],
+    [['', 1, 1], ['', 0.15], ['tab', 1.5], ['Q', 1], ['W', 1], ['E', 1], ['R', 1], ['T', 1]],
+    [['', 1, 1], ['', 0.15], ['caps', 1.75], ['A', 1], ['S', 1], ['D', 1], ['F', 1], ['G', 1]],
+    [['', 1, 1], ['', 0.15], ['shift', 2.25], ['Z', 1], ['X', 1], ['C', 1], ['V', 1], ['B', 1]],
+    [['', 1, 1], ['', 0.15], ['ctrl', 1.25], ['win', 1.25], ['alt', 1.25], ['', 2.75, 1]]
+  ];
+  var RIGHT = [
+    [['7', 1], ['8', 1], ['9', 1], ['0', 1], ['-', 1], ['=', 1], ['back', 2]],
+    [['Y', 1], ['U', 1], ['I', 1], ['O', 1], ['P', 1], ['[', 1], [']', 1], ['\\', 1.5]],
+    [['H', 1], ['J', 1], ['K', 1], ['L', 1], [';', 1], ["'", 1], ['enter', 2.25, 1]],
+    [['N', 1], ['M', 1], [',', 1], ['.', 1], ['/', 1], ['shift', 1.75], ['↑', 1, 1], ['del', 1]],
+    [['', 2.75, 1], ['alt', 1], ['fn', 1], ['ctrl', 1], ['←', 1, 1], ['↓', 1, 1], ['→', 1, 1]]
+  ];
+  var WIDEST = 8.75; // the widest row of the right half
+
+  // A box whose top is not level: top(x) gives its height at x. Used
+  // for the two cases and the two wrist rests.
+  function wedge(a, b, c, d, top) {
+    return poly('face left', [p(a, d, 0), p(b, d, 0), p(b, d, top(b)), p(a, d, top(a))]) +
+      poly('face right', [p(b, c, 0), p(b, d, 0), p(b, d, top(b)), p(b, c, top(b))]) +
+      poly('face top', [p(a, c, top(a)), p(b, c, top(b)), p(b, d, top(b)), p(a, d, top(a))]);
+  }
+
+  // The keys of one half, starting at x0. The rows of the right half
+  // differ in width, so they are lined up on their right ends. Each key
+  // stands at the height of the case under it.
+  function keys(rows, x0, alignRight, top) {
+    var out = '';
+    rows.forEach(function (row, r) {
+      var width = row.reduce(function (sum, key) { return sum + key[1]; }, 0);
+      var x = alignRight ? x0 + WIDEST - width : x0;
+      row.forEach(function (key) {
+        var w = key[1];
+        if (w >= 1) {
+          var z = top(x + w / 2);
+          var cap = block(x + 0.04, r + 0.04, z, w - 0.08, 0.92, 0.4, 0.11) +
+            legend(x + w / 2, r + 0.48, z + 0.4, key[0]);
+          out += key[2] ? group('accent', cap) : cap;
+        }
+        x += w;
+      });
+    });
+    return out;
+  }
+
+  // The cable behind the two halves. Its middle is a coil: a point that
+  // goes round a circle 14 times while it moves from left to right.
+  function cable() {
+    var points = [];
+    for (var n = 0; n <= 14 * 12; n++) {
+      var t = n / (14 * 12);            // from 0 to 1 along the coil
+      var angle = 2 * Math.PI * 14 * t; // 14 full turns
+      points.push(p(7.2 + 4.8 * t, -1.6 + 0.3 * Math.cos(angle), 0.7 + 0.3 * Math.sin(angle)));
+    }
+    // Q draws a soft bend from each case to its end of the coil.
+    return '<path class="cable" d="M' + p(6.2, -0.3, 0.6) + ' Q' + p(6.2, -1.6, 0.9) + ' ' + points[0] +
+      ' L' + points.join(' L') +
+      ' Q' + p(13, -1.6, 0.9) + ' ' + p(13, -0.3, 0.6) + '"/>';
+  }
 
   // Put a drawing into every element that asks for one with data-iso.
   function mount() {
@@ -386,7 +472,7 @@
         // A keycap is small, so the view is close.
         el.innerHTML = '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' + REAL[name]() + '</svg>';
       } else if (EXTRAS[name]) {
-        el.innerHTML = '<svg class="iso" viewBox="-58 -50 142 132" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
+        el.innerHTML = '<svg class="iso" viewBox="' + (VIEWS[name] || '-58 -50 142 132') + '" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
       }
     });
   }
