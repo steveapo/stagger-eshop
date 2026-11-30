@@ -1,140 +1,187 @@
 {% extends "base.html" %}
-{# A list of products with the search and filter form. #}
+{% load static %}
+{# The shop: a list of products with the search and filter form. Serves #}
+{# both /products/ (everything) and /category/<slug>/ (one category).  #}
 
-{% block title %}{% if category %}{{ category.name }}{% else %}Products{% endif %} | Stagger{% endblock %}
+{% block title %}{% if category %}{{ category.name }}{% else %}Shop{% endif %} | Stagger{% endblock %}
 
 {% block content %}
   <header class="page-head">
-    <nav aria-label="Breadcrumb">
-      <ol class="crumbs">
-        <li><a href="{% url 'home' %}">Home</a></li>
-        {% if category %}
-        <li><a href="{% url 'product_list' %}">Products</a></li>
-        {% if category.parent %}
-          <li><a href="{% url 'category' category.parent.slug %}">{{ category.parent.name }}</a></li>
-        {% endif %}
-        <li aria-current="page">{{ category.name }}</li>
-        {% else %}
-        <li aria-current="page">Products</li>
-        {% endif %}
-      </ol>
-    </nav>
-    <h1>{% if category %}{{ category.name }}{% else %}Products{% endif %}</h1>
-  </header>
+    {# The trail starts at Shop. On the shop page itself it would be one #}
+    {# word, so it shows only inside a category.                         #}
+    {% if category %}
+      <nav aria-label="Breadcrumb">
+        <ol class="crumbs">
+          <li><a href="{% url 'product_list' %}">Shop</a></li>
+          {% if category.parent %}
+            <li><a href="{% url 'category' category.parent.slug %}">{{ category.parent.name }}</a></li>
+          {% endif %}
+          <li aria-current="page">{{ category.name }}</li>
+        </ol>
+      </nav>
+    {% endif %}
+    <h1>{% if category %}{{ category.name }}{% else %}The shop{% endif %}</h1>
+    {% if not category %}
+      <p>Field 60, the caps that go on it and the rest of the kit. All ours, nobody else&rsquo;s.</p>
+    {% endif %}
 
-  {# method="get": the choices go into the address (?q=...&colour=...), so a #}
-  {# filtered list can be bookmarked or shared. No action: the form submits  #}
-  {# to the page it is on, which keeps the category.                         #}
-  <form method="get" role="search" aria-label="Search and filter products" class="filter-form panel">
-    <div class="field">
-      <label for="id_q">Search by name or brand</label>
-      <input type="search" id="id_q" name="q" value="{{ request.GET.q }}" maxlength="200">
-    </div>
-    <div class="field">
-      <label for="id_brand">Brand</label>
-      <select id="id_brand" name="brand">
-        <option value="">Any brand</option>
-        {% for brand in brands %}
-          {# The id is a number and the address holds text, so compare as text. #}
-          <option value="{{ brand.pk }}" {% if brand.pk|stringformat:"d" == request.GET.brand %}selected{% endif %}>{{ brand.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="field">
-      <label for="id_min_price">Lowest price (&euro;)</label>
-      <input type="number" id="id_min_price" name="min_price" min="0" step="0.01" value="{{ request.GET.min_price }}">
-    </div>
-    <div class="field">
-      <label for="id_max_price">Highest price (&euro;)</label>
-      <input type="number" id="id_max_price" name="max_price" min="0" step="0.01" value="{{ request.GET.max_price }}">
-    </div>
-    <div class="field">
-      <label for="id_colour">Colour</label>
-      <select id="id_colour" name="colour">
-        <option value="">Any colour</option>
-        {% for colour in colours %}
-          <option value="{{ colour }}" {% if colour == request.GET.colour %}selected{% endif %}>{{ colour|capfirst }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="field">
-      <label for="id_layout">Layout</label>
-      <select id="id_layout" name="layout">
-        <option value="">Any layout</option>
-        {% for value, label in layouts %}
-          <option value="{{ value }}" {% if value == request.GET.layout %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="field">
-      <label for="id_switch_type">Switch type</label>
-      <select id="id_switch_type" name="switch_type">
-        <option value="">Any switch type</option>
-        {% for value, label in switch_types %}
-          <option value="{{ value }}" {% if value == request.GET.switch_type %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="field">
-      <label for="id_min_rating">Rating</label>
-      <select id="id_min_rating" name="min_rating">
-        <option value="">Any rating</option>
-        {# "54321" gives the five options without a list from the view. #}
-        {% for value in "54321" %}
-          <option value="{{ value }}" {% if value == request.GET.min_rating %}selected{% endif %}>{{ value }} out of 5{% if value != "5" %} or more{% endif %}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="field">
-      <label for="id_sort">Sort by</label>
-      <select id="id_sort" name="sort">
-        <option value="">Name</option>
-        <option value="price" {% if request.GET.sort == "price" %}selected{% endif %}>Price, low to high</option>
-        <option value="-price" {% if request.GET.sort == "-price" %}selected{% endif %}>Price, high to low</option>
-        <option value="newest" {% if request.GET.sort == "newest" %}selected{% endif %}>Newest first</option>
-        <option value="rating" {% if request.GET.sort == "rating" %}selected{% endif %}>Best rated</option>
-        <option value="popular" {% if request.GET.sort == "popular" %}selected{% endif %}>Most viewed</option>
-      </select>
-    </div>
-    <div class="field-check">
-      <input type="checkbox" id="id_in_stock" name="in_stock" value="1" {% if request.GET.in_stock == "1" %}checked{% endif %}>
-      <label for="id_in_stock">In stock only</label>
-    </div>
-    <div class="actions-row">
-      <button class="button button-primary" type="submit">Show products</button>
-      {# The bare path drops every filter. #}
-      <a href="{{ request.path }}">Clear filters</a>
-    </div>
-  </form>
-
-  {# role="status": screen readers announce the count without moving focus. #}
-  <p class="result-count" role="status">
-    {{ paginator.count }} product{{ paginator.count|pluralize }} found{% if request.GET.q %} for &ldquo;{{ request.GET.q }}&rdquo;{% endif %}.
-  </p>
-
-  {% if products %}
-    <ul class="product-grid">
-      {% for product in products %}
-        <li>{% include "catalog/_product_card.html" %}</li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>No products match. Try fewer filters.</p>
-  {% endif %}
-
-  {% if is_paginated %}
-    {# querystring keeps everything already in the address (the filters) #}
-    {# and only changes the page number.                                 #}
-    <nav aria-label="Pages">
-      <ul class="pager">
-        {% if page_obj.has_previous %}
-          <li><a href="{% querystring page=page_obj.previous_page_number %}">Previous</a></li>
-        {% endif %}
-        <li class="quiet" aria-current="page">Page {{ page_obj.number }} of {{ paginator.num_pages }}</li>
-        {% if page_obj.has_next %}
-          <li><a href="{% querystring page=page_obj.next_page_number %}">Next</a></li>
-        {% endif %}
+    {# The three top categories. The slugs are the ones seed_demo creates. #}
+    {# aria-current marks the open one: the category itself, or its      #}
+    {# parent when a sub-category is open.                               #}
+    <nav aria-label="Categories">
+      <ul class="chips">
+        <li><a href="{% url 'product_list' %}" {% if not category %}aria-current="page"{% endif %}>Everything</a></li>
+        <li><a href="{% url 'category' 'keyboards' %}" {% if category.slug == "keyboards" or category.parent.slug == "keyboards" %}aria-current="true"{% endif %}>Keyboards</a></li>
+        <li><a href="{% url 'category' 'keycaps' %}" {% if category.slug == "keycaps" or category.parent.slug == "keycaps" %}aria-current="true"{% endif %}>Keycaps</a></li>
+        <li><a href="{% url 'category' 'accessories' %}" {% if category.slug == "accessories" or category.parent.slug == "accessories" %}aria-current="true"{% endif %}>Accessories</a></li>
       </ul>
     </nav>
-  {% endif %}
+  </header>
+
+  {# Two columns on a wide screen: the filters, then the products. #}
+  <div class="shop">
+    {# method="get": the choices go into the address (?q=...&colour=...), so a #}
+    {# filtered list can be bookmarked or shared. No action: the form submits  #}
+    {# to the page it is on, which keeps the category.                         #}
+    <form id="shop-filters" method="get" role="search" aria-label="Search and filter products" class="shop-filters">
+      <div class="field">
+        <label for="id_q">Search</label>
+        <input type="search" id="id_q" name="q" value="{{ request.GET.q }}" maxlength="200" placeholder="Name or brand">
+      </div>
+
+      {# <details> folds the filters away on a phone, where they would   #}
+      {# push the products far down. shop.js opens it on a wide screen.  #}
+      <details data-filters>
+        <summary>Filters</summary>
+        <div class="filter-fields">
+          <div class="field">
+            <label for="id_brand">Brand</label>
+            <select id="id_brand" name="brand">
+              <option value="">Any brand</option>
+              {% for brand in brands %}
+                {# The id is a number and the address holds text, so compare as text. #}
+                <option value="{{ brand.pk }}" {% if brand.pk|stringformat:"d" == request.GET.brand %}selected{% endif %}>{{ brand.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {# The two prices share one row. #}
+          <div class="price-pair">
+            <div class="field">
+              <label for="id_min_price">From (&euro;)</label>
+              <input type="number" id="id_min_price" name="min_price" min="0" step="0.01" value="{{ request.GET.min_price }}">
+            </div>
+            <div class="field">
+              <label for="id_max_price">To (&euro;)</label>
+              <input type="number" id="id_max_price" name="max_price" min="0" step="0.01" value="{{ request.GET.max_price }}">
+            </div>
+          </div>
+          <div class="field">
+            <label for="id_layout">Layout</label>
+            <select id="id_layout" name="layout">
+              <option value="">Any layout</option>
+              {% for value, label in layouts %}
+                <option value="{{ value }}" {% if value == request.GET.layout %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="id_switch_type">Switch feel</label>
+            <select id="id_switch_type" name="switch_type">
+              <option value="">Any feel</option>
+              {% for value, label in switch_types %}
+                <option value="{{ value }}" {% if value == request.GET.switch_type %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="id_colour">Colour</label>
+            <select id="id_colour" name="colour">
+              <option value="">Any colour</option>
+              {% for colour in colours %}
+                <option value="{{ colour }}" {% if colour == request.GET.colour %}selected{% endif %}>{{ colour|capfirst }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="id_min_rating">Rating</label>
+            <select id="id_min_rating" name="min_rating">
+              <option value="">Any rating</option>
+              {# "54321" gives the five options without a list from the view. #}
+              {% for value in "54321" %}
+                <option value="{{ value }}" {% if value == request.GET.min_rating %}selected{% endif %}>{{ value }} out of 5{% if value != "5" %} and up{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field-check">
+            <input type="checkbox" id="id_in_stock" name="in_stock" value="1" {% if request.GET.in_stock == "1" %}checked{% endif %}>
+            <label for="id_in_stock">In stock only</label>
+          </div>
+          <div class="actions-row">
+            <button class="button button-primary" type="submit">Apply</button>
+            {# The bare path drops every filter. #}
+            <a href="{{ request.path }}">Reset</a>
+          </div>
+        </div>
+      </details>
+    </form>
+
+    <div class="shop-results">
+      <div class="shop-bar">
+        {# role="status": screen readers announce the count without moving focus. #}
+        <p class="result-count" role="status">
+          <strong>{{ paginator.count }}</strong> product{{ paginator.count|pluralize }}{% if request.GET.q %} for &ldquo;{{ request.GET.q }}&rdquo;{% endif %}
+        </p>
+        {# This menu stands outside the form but still belongs to it:  #}
+        {# form="shop-filters" sends its value with the other fields.  #}
+        {# shop.js sends the form as soon as a sort order is chosen;   #}
+        {# without it, the Apply button does.                          #}
+        <div class="shop-sort">
+          <label for="id_sort">Sort by</label>
+          <select id="id_sort" name="sort" form="shop-filters">
+            <option value="">Name, A to Z</option>
+            <option value="price" {% if request.GET.sort == "price" %}selected{% endif %}>Cheapest first</option>
+            <option value="-price" {% if request.GET.sort == "-price" %}selected{% endif %}>Priciest first</option>
+            <option value="newest" {% if request.GET.sort == "newest" %}selected{% endif %}>Newest first</option>
+            <option value="rating" {% if request.GET.sort == "rating" %}selected{% endif %}>Best rated</option>
+            <option value="popular" {% if request.GET.sort == "popular" %}selected{% endif %}>Most looked at</option>
+          </select>
+        </div>
+      </div>
+
+      {% if products %}
+        <ul class="product-grid">
+          {% for product in products %}
+            <li>{% include "catalog/_product_card.html" %}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Nothing matches. Loosen a filter or two, or <a href="{{ request.path }}">start over</a>.</p>
+      {% endif %}
+
+      {% if is_paginated %}
+        {# querystring keeps everything already in the address (the filters) #}
+        {# and only changes the page number.                                 #}
+        <nav aria-label="Pages">
+          <ul class="pager">
+            {% if page_obj.has_previous %}
+              <li><a class="button button-quiet" href="{% querystring page=page_obj.previous_page_number %}">Previous</a></li>
+            {% endif %}
+            <li class="quiet" aria-current="page">Page {{ page_obj.number }} of {{ paginator.num_pages }}</li>
+            {% if page_obj.has_next %}
+              <li><a class="button button-quiet" href="{% querystring page=page_obj.next_page_number %}">Next</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {# iso.js makes the drawings and pictures.js puts them on the cards.   #}
+  {# shop.js opens the filters on a wide screen and sends the form on a #}
+  {# new sort.                                                          #}
+  <script src="{% static 'js/iso.js' %}"></script>
+  <script src="{% static 'js/pictures.js' %}"></script>
+  <script src="{% static 'js/shop.js' %}"></script>
 {% endblock %}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+<!--
+  An empty shopping cart: a basket that widens towards the top, on four
+  wheels, with a blue handle. Nothing is inside it.
+  Isometric line drawing in the style of keyboard-60.svg: a point (x, y, z)
+  is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
+  listed back to front and filled with the page colour, so a nearer shape
+  hides the lines of the ones behind it. One part is blue.
+-->
+<defs>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+    <line x1="0" y1="0" x2="0" y2="6" stroke="#b9b9c0" stroke-width="1"/>
+  </pattern>
+</defs>
+<style>
+  path, circle { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .shadow { fill: url(#hatch); stroke: none; }
+  .line { fill: none; }
+  .accent { fill: #e3eafc; stroke: #1d4ed8; }
+  .tube { fill: none; stroke-width: 9; }           /* a cable: a thick grey line ... */
+  .tube-in { fill: none; stroke: #fcfcfb; stroke-width: 6; }  /* ... with a thinner page-colour line on top */
+  .tube.blue { stroke: #1d4ed8; }  .tube-in.blue { stroke: #e3eafc; }  /* the same, in blue */
+</style>
+<!-- Hatched shadow on the ground. -->
+<path class="shadow" d="M186.1,166.0L324.7,246.0L234.6,298.0L96.1,218.0Z"/>
+<!-- A wheel. -->
+<circle cx="186.1" cy="150.0" r="8.0"/>
+<circle cx="297.0" cy="214.0" r="8.0"/>
+<circle cx="123.8" cy="186.0" r="8.0"/>
+<circle cx="234.6" cy="250.0" r="8.0"/>
+<!-- Inside of the two far walls, seen through the open top. -->
+<path d="M186.1,142.0L297.0,206.0L324.7,126.0L186.1,46.0Z"/>
+<path d="M186.1,142.0L123.8,178.0L96.1,98.0L186.1,46.0Z"/>
+<!-- The floor of the basket. -->
+<path d="M186.1,142.0L297.0,206.0L234.6,242.0L123.8,178.0Z"/>
+<!-- The two near walls. -->
+<path d="M123.8,178.0L234.6,242.0L234.6,178.0L96.1,98.0Z"/>
+<path d="M297.0,206.0L234.6,242.0L234.6,178.0L324.7,126.0Z"/>
+<!-- A rail around the near walls. -->
+<path class="line" d="M114.6,151.3L234.6,220.7L306.2,179.3"/>
+<path class="line" d="M105.3,124.7L234.6,199.3L315.5,152.7"/>
+<!-- The handle: two posts and a blue bar. -->
+<path class="line" d="M186.1,46.0L165.4,2.0"/>
+<path class="line" d="M96.1,98.0L75.3,54.0"/>
+<path class="tube blue" d="M165.4,2.0L75.3,54.0"/>
+<path class="tube-in blue" d="M165.4,2.0L75.3,54.0"/>
+</svg>

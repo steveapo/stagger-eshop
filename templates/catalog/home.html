@@ -1,155 +1,246 @@
 {% extends "base.html" %}
 {% load static %}
-{# The home page (landing page). Five parts, each making one point:     #}
-{# hero, facts strip, the four categories, the filters, account perks,  #}
-{# and a closing call to action.                                        #}
+{# The home page: a product page for the Field 60 keyboard. Eight      #}
+{# parts: the keyboard taken apart, press depth, release, keycaps,     #}
+{# accessories, the numbers, questions, and a closing call to action.  #}
 
-{% block title %}Stagger | Mechanical keyboards, keycaps and switches{% endblock %}
+{% block title %}Field 60, the magnetic gaming keyboard | Stagger{% endblock %}
 
 {% block styles %}
   <link rel="stylesheet" href="{% static 'css/home.css' %}">
 {% endblock %}
 
 {% block content %}
-  {# 1. Hero: what the shop is, and the one main action. #}
-  <section class="hero">
-    <div class="hero-text">
-      {# The span gets a painted blue underline from home.css. #}
-      <h1>The keyboard you will not want to stop <span class="painted">typing</span> on.</h1>
-      <p class="hero-lead">Boards, switches and keycaps, chosen by how they feel.</p>
-      <div class="actions">
-        {# The main action goes to the shop; the quieter one to orders. #}
-        <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
-        <a class="button button-quiet" href="{% url 'order_list' %}">Track my order</a>
+  {# These two run before the page below is read, so the loader covers  #}
+  {# it at once. iso.js draws the pictures; loader.js shows the loader. #}
+  <script src="{% static 'js/iso.js' %}"></script>
+  <script src="{% static 'js/loader.js' %}"></script>
+
+  {# 1. The keyboard. The section is tall, to give room to scroll; the  #}
+  {# stage inside it stays in view while scrolling lifts the layers.    #}
+  <section class="track" data-scroll>
+    <div class="stage">
+      <div class="hero-text">
+        <h1>Field 60<br>lets go the moment you do.</h1>
+        <p class="hero-lead">It knows exactly how far down your finger is. You pick how deep a press has to go. Lift a hair and the key is already off. Built for hands that live on WASD.</p>
+        <div class="actions">
+          {# The main action goes to the shop; the quieter one to orders. #}
+          <a class="button button-primary" href="{% url 'product_list' %}">Hit the shop</a>
+          <a class="button button-quiet" href="{% url 'order_list' %}">Track my order</a>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        {# Without JavaScript this picture stays. With it, iso.js puts   #}
+        {# the live drawing here instead, with its own description.      #}
+        <figure class="hero-figure" data-iso="keyboard">
+          <img src="{% static 'img/keyboard-60.svg' %}" alt="A 60% mechanical keyboard with a split space bar, tall keycaps and blue Escape and Enter keys." width="388" height="258">
+        </figure>
+        {# The five layers, from the top down. With JavaScript the names #}
+        {# stand in a row and only the layer being lifted shows its      #}
+        {# sentence. Without it, all five are listed one under the other. #}
+        <ol class="steps">
+          <li><strong>Keycaps</strong> <span>Thick PBT with a slight scoop. Your finger finds the middle without looking.</span></li>
+          <li><strong>Switches</strong> <span>Magnets, not metal contacts. Nothing rubs, nothing wears, nothing double-clicks.</span></li>
+          <li><strong>Plate</strong> <span>Sits on soft mounts, so slamming a key lands as a thud, not a clack.</span></li>
+          <li><strong>Sensor board</strong> <span>Checks every key 8,000 times a second. One light under each, obviously.</span></li>
+          <li><strong>Case</strong> <span>Low at the front with a 5 degree tilt. Your wrists stay straight in hour six.</span></li>
+        </ol>
       </div>
     </div>
+  </section>
 
-    {# The drawing has no visible caption, so its alt text describes it. #}
-    <figure class="hero-figure">
-      {# Brushstrokes behind the keyboard. They are decoration only, so   #}
-      {# aria-hidden keeps screen readers from announcing them.           #}
-      <svg class="hero-paint" viewBox="0 0 600 460" aria-hidden="true" focusable="false">
-        <defs>
-          {# The "oil" filter turns clean lines into paint:                #}
-          {# 1. feTurbulence makes two noise pictures: soft blobs, and     #}
-          {#    long thin streaks that look like brush bristles.           #}
-          {# 2. feDisplacementMap pushes the line's pixels around by the   #}
-          {#    blobs, so its edges become uneven.                         #}
-          {# 3. feDiffuseLighting lights the streaks like a bumpy surface; #}
-          {#    multiplying that over the colour gives ridges of paint.    #}
-          <filter id="oil" x="-10%" y="-40%" width="120%" height="180%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.01 0.05" numOctaves="3" seed="4" result="blobs"/>
-            <feTurbulence type="fractalNoise" baseFrequency="0.006 0.3" numOctaves="2" seed="9" result="bristles"/>
-            <feDisplacementMap in="SourceGraphic" in2="blobs" scale="30" xChannelSelector="R" yChannelSelector="G" result="ragged"/>
-            <feDiffuseLighting in="bristles" surfaceScale="2.5" lighting-color="#ffffff" result="light">
-              <feDistantLight azimuth="235" elevation="62"/>
-            </feDiffuseLighting>
-            <feComposite in="light" in2="ragged" operator="in" result="ridges"/>
-            <feBlend in="ragged" in2="ridges" mode="multiply"/>
-          </filter>
-        </defs>
-        {# The strokes are drawn flat and the group is turned by 30       #}
-        {# degrees, so they run along the long side of the keyboard.      #}
-        {# pathLength="1" lets the CSS animation treat every stroke as    #}
-        {# having length 1, whatever its real length.                     #}
-        <g transform="rotate(30 300 230)">
-          <g filter="url(#oil)" fill="none">
-            <path pathLength="1" d="M30,226 C180,208 400,246 575,222" stroke="#1d4ed8" stroke-width="124"/>
-            <path pathLength="1" d="M80,132 C220,122 380,146 520,130" stroke="#163a9e" stroke-width="38"/>
-            <path pathLength="1" d="M110,318 C260,330 420,308 560,322" stroke="#a9c1f5" stroke-width="46"/>
-            <path pathLength="1" d="M410,92 C435,88 465,95 495,90" stroke="#e0b252" stroke-width="15"/>
+  {# 2. Press depth: text on the left, a side view of one key on the    #}
+  {# right. The key presses by itself, in a loop, with plain CSS (see   #}
+  {# home.css, part 6): three presses, each to a different depth.       #}
+  <section class="band split" aria-labelledby="depth-heading">
+    <div>
+      <h2 id="depth-heading">Your keys. Your trigger point.</h2>
+      <p class="band-lead">There is a magnet in every key and a sensor under it, so nothing about &ldquo;pressed&rdquo; is fixed. Set each key anywhere from 0.1 to 4.0 mm.</p>
+      {# The same three depths the drawing presses to. #}
+      <dl class="depths">
+        <div><dt>0.5 mm</dt><dd>Hair trigger. For the keys you spam.</dd></div>
+        <div><dt>2.0 mm</dt><dd>The everyday one. Rest your fingers, no misfires.</dd></div>
+        <div><dt>3.5 mm</dt><dd>Deep on purpose. For the ult you can&rsquo;t afford to fat-finger.</dd></div>
+      </dl>
+    </div>
+    <figure class="depth-figure">
+      {# One key seen from the side. 16 units of the drawing are 1 mm. #}
+      <svg class="depth-art" viewBox="0 0 270 270" role="img" aria-label="A key from the side, pressed three times. Each time it turns on at a different depth: 0.5, 2.0 and 3.5 millimetres. It turns off the moment it starts to rise.">
+        {# The key at rest, as a dashed outline. #}
+        <polygon class="ghost" points="70,56 78,24 142,24 150,56"/>
+        {# The switch body and the sensor board under it. #}
+        <rect class="body" x="56" y="120" width="108" height="120"/>
+        <rect class="body" x="40" y="246" width="140" height="8"/>
+        <rect class="blue" x="100" y="241" width="20" height="5"/>
+        <text x="110" y="267" text-anchor="middle">sensor</text>
+        {# The scale: 0 mm at the top, 4 mm where the key meets the body. #}
+        <line class="rule" x1="196" y1="56" x2="196" y2="120"/>
+        <line class="rule" x1="192" y1="56" x2="200" y2="56"/>
+        <line class="rule" x1="192" y1="72" x2="200" y2="72"/>
+        <line class="rule" x1="192" y1="88" x2="200" y2="88"/>
+        <line class="rule" x1="192" y1="104" x2="200" y2="104"/>
+        <line class="rule" x1="192" y1="120" x2="200" y2="120"/>
+        <text x="196" y="48" text-anchor="middle">0</text>
+        <text x="196" y="134" text-anchor="middle">4 mm</text>
+        {# The set point: the depth where a press counts. It moves to a #}
+        {# new depth before each press.                                 #}
+        <g class="depth-set">
+          <line class="pointer" x1="186" y1="56" x2="208" y2="56"/>
+          <text class="on-text" x="212" y="59">counts here</text>
+        </g>
+        {# The key. Everything in this group goes down and comes back. #}
+        <g class="depth-move">
+          <rect class="stem" x="102" y="56" width="16" height="100"/>
+          <rect class="blue" x="100" y="156" width="20" height="10"/>
+          <text x="94" y="165" text-anchor="end">magnet</text>
+          <polygon class="cap" points="70,56 78,24 142,24 150,56"/>
+          <line class="rule" x1="150" y1="56" x2="186" y2="56"/>
+          {# Shown only while the key is on: a blue cap with the word. #}
+          <g class="cap-on">
+            <polygon class="blue" points="70,56 78,24 142,24 150,56"/>
+            <text class="on-text" x="110" y="44" text-anchor="middle">ON</text>
           </g>
         </g>
       </svg>
-      <img class="hero-keyboard" src="{% static 'img/keyboard-60.svg' %}" alt="A 60% mechanical keyboard with a split space bar, tall keycaps and blue Escape and Enter keys." width="388" height="258">
     </figure>
   </section>
 
-  {# 2. Facts strip: the size of the range in four numbers. #}
-  <ul class="facts" aria-label="The range in numbers">
-    <li><strong>5</strong> layouts, from 60% to full size</li>
-    <li><strong>3</strong> switch feels: linear, tactile, clicky</li>
-    <li><strong>4</strong> categories, boards to cables</li>
-    <li><strong>1 to 5</strong> star ratings on every product</li>
-  </ul>
-
-  {# 3. The four top-level categories of the catalogue. #}
-  <section class="band" aria-labelledby="range-heading">
-    <h2 id="range-heading">Everything between the desk and your fingers.</h2>
-    {# Each heading links to its category page. The slugs are the ones    #}
-    {# seed_demo creates from the category names.                         #}
-    <ul class="cards">
-      <li class="card-plain panel">
-        <h3><a href="{% url 'category' 'keyboards' %}">Keyboards</a></h3>
-        <p>Prebuilt boards that work out of the box, and DIY kits for people who would rather build their own.</p>
-      </li>
-      <li class="card-plain panel">
-        <h3><a href="{% url 'category' 'switches' %}">Switches</a></h3>
-        <p>The part under every key. Smooth linear, bumpy tactile or loud clicky: this choice decides how typing feels.</p>
-      </li>
-      <li class="card-plain panel">
-        <h3><a href="{% url 'category' 'keycaps' %}">Keycaps</a></h3>
-        <p>Hard-wearing PBT or glossy ABS sets, in colours that change the whole look of a board.</p>
-      </li>
-      <li class="card-plain panel">
-        <h3><a href="{% url 'category' 'accessories' %}">Accessories</a></h3>
-        <p>Cables to finish the desk, and the tools you need to open a board and swap its parts.</p>
-      </li>
-    </ul>
-  </section>
-
-  {# 4. Filters: text on the left, the list of filters on the right. #}
-  <section class="band split" aria-labelledby="filter-heading">
-    <div>
-      <h2 id="filter-heading">Find it by how it feels, not by scrolling.</h2>
-      <p class="band-lead">Narrow the catalogue with filters you can combine. The address of the page keeps your choices, so a filtered list can be bookmarked or sent to a friend.</p>
-    </div>
-    {# A description list: each filter name (dt) with its options (dd). #}
-    <dl class="filters panel">
+  {# 3. Release. The chart follows one press: the curve is the finger   #}
+  {# going down and coming back up, and the two bars under it show how  #}
+  {# long each switch stays on. The text under the chart says the same. #}
+  <section class="band" aria-labelledby="release-heading">
+    <h2 id="release-heading">Stop means stop.</h2>
+    <p class="band-lead">A normal switch only lets go at one fixed height, so your character keeps sliding while your finger is already on its way up. Field 60 watches which way your finger is moving. The second it rises, you&rsquo;re off.</p>
+    <figure class="release-figure">
+      {# Across: time. Down: depth, 35 units for 1 mm (0 at 40, 4 at 180). #}
+      <svg class="release-art" viewBox="0 0 480 250" role="img" aria-label="One key press drawn as a curve. A normal switch stays on until the finger has lifted 2 millimetres. Field 60 turns off after 0.1 millimetres of lift, much sooner.">
+        {# The lag: from where Field 60 lets go to where a normal switch does. #}
+        <rect class="lag" x="246" y="28" width="64" height="210"/>
+        {# The fixed height of a normal switch, 2 mm down. #}
+        <line class="fixed" x1="30" y1="110" x2="450" y2="110"/>
+        <text x="450" y="104" text-anchor="end">fixed point, 2.0 mm</text>
+        {# The finger: down, held at the bottom, up again. #}
+        <path class="finger" d="M30,40 C80,40 110,180 160,180 L230,180 C290,180 330,40 390,40 L450,40"/>
+        <circle class="lift-dot" cx="230" cy="180" r="4"/>
+        <text x="230" y="197" text-anchor="middle">you lift</text>
+        {# How long each switch is on. Both start at the fixed point. #}
+        <text x="30" y="213">Normal</text>
+        <rect class="on-normal" x="95" y="204" width="215" height="10"/>
+        <text x="30" y="237">Field 60</text>
+        <rect class="on-field" x="95" y="228" width="151" height="10"/>
+        <text class="on-text" x="318" y="237">the slide, gone</text>
+      </svg>
+    </figure>
+    <dl class="lift">
       <div>
-        <dt>Layout</dt>
-        <dd>60%, 65%, 75%, tenkeyless, full size</dd>
+        <dt>Normal switch</dt>
+        <dd>Lets go after 2.0 mm of lift. That gap is the slide.</dd>
       </div>
       <div>
-        <dt>Switch type</dt>
-        <dd>Linear, tactile, clicky</dd>
-      </div>
-      <div>
-        <dt>Price</dt>
-        <dd>Any range you set</dd>
-      </div>
-      <div>
-        <dt>Also</dt>
-        <dd>Brand, colour, in stock only, minimum rating</dd>
+        <dt>Field 60</dt>
+        <dd>Lets go after 0.1 mm, from any depth. Even bottomed out.</dd>
       </div>
     </dl>
   </section>
 
-  {# 5. What an account adds. #}
-  <section class="band" aria-labelledby="account-heading">
-    <h2 id="account-heading">A shop that remembers what you like.</h2>
-    <ul class="points">
-      <li>
-        <h3>Honest ratings</h3>
-        <p>Rate what you bought from one to five stars and add a short review. Every product shows its average.</p>
-      </li>
-      <li>
-        <h3>Suggestions that fit</h3>
-        <p>Recommendations follow what you viewed, searched for and rated, so the next part is easier to find.</p>
-      </li>
-      <li>
-        <h3>Everything in one place</h3>
-        <p>Your cart, wishlist and past orders wait on your dashboard, exactly as you left them.</p>
-      </li>
+  {# 4. Single keycaps. Each empty span is filled with a drawing by      #}
+  {# iso.js; the drawings only decorate, the text beside them says it.   #}
+  <section class="band showcase" aria-labelledby="keycaps-heading">
+    <h2 id="keycaps-heading">Caps for the keys you never let go.</h2>
+    <p class="band-lead">You hold maybe six keys all game. Make those six feel different.</p>
+    <ul class="pieces">
+      <li><span class="piece" data-iso="grip"></span><h3>Grip</h3><p>Raised dots that keep your fingertip planted on WASD.</p></li>
+      <li><span class="piece" data-iso="bar"></span><h3>Bar</h3><p>A ridge near the front edge. Find W again without looking down.</p></li>
+      <li><span class="piece" data-iso="step"></span><h3>Step</h3><p>A Caps Lock cut low next to A. Slip onto it and nothing happens.</p></li>
+      <li><span class="piece" data-iso="arc"></span><h3>Arc</h3><p>A rounded top for the space keys, right where your thumb lands sideways.</p></li>
+      <li><span class="piece" data-iso="reach"></span><h3>Reach</h3><p>A taller Shift or Ctrl, so your pinky stops stretching.</p></li>
+      <li><span class="piece" data-iso="shell"></span><h3>Shell</h3><p>A clear shell over a blue core. The letter is inside, so it can&rsquo;t rub off.</p></li>
+      <li><span class="piece" data-iso="front"></span><h3>Front</h3><p>Blank on top, letter on the front wall. Clean look, zero wear.</p></li>
     </ul>
+    {# The slug is the one seed_demo creates from the category name. #}
+    <div class="actions">
+      <a class="button button-quiet" href="{% url 'category' 'keycaps' %}">Shop keycaps</a>
+    </div>
   </section>
 
-  {# 6. Closing call to action; the same main action as the hero. #}
-  <section class="band closing" aria-labelledby="closing-heading">
-    <h2 id="closing-heading">Start with the board. The rest follows.</h2>
+  {# 5. Accessories. "wide" gives these larger pictures more room. #}
+  <section class="band showcase wide" aria-labelledby="accessories-heading">
+    <h2 id="accessories-heading">The rest of the kit.</h2>
+    <p class="band-lead">What goes in the bag on match day.</p>
+    <ul class="pieces">
+      <li><span class="piece" data-iso="rest"></span><h3>Wrist rest</h3><p>A soft pad, level with the front of the case. Wrists flat, no ache.</p></li>
+      <li><span class="piece" data-iso="magswitch"></span><h3>Magnetic switches</h3><p>Spares you pull out by hand. No soldering, no tools.</p></li>
+      <li><span class="piece" data-iso="puller"></span><h3>Keycap puller</h3><p>Lifts a cap straight up, so you don&rsquo;t bend the stem under it.</p></li>
+      <li><span class="piece" data-iso="travelcase"></span><h3>Travel case</h3><p>A hard shell cut to the shape of Field 60. Throw it in a backpack.</p></li>
+      <li><span class="piece" data-iso="mat"></span><h3>Desk mat</h3><p>Cloth on rubber. The board stays put when the round gets sweaty.</p></li>
+    </ul>
     <div class="actions">
-      <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+      <a class="button button-quiet" href="{% url 'category' 'accessories' %}">Shop accessories</a>
     </div>
-    <p class="note">Stagger is a university project. Checkout is simulated and no payment details are collected.</p>
   </section>
+
+  {# 6. The numbers: text and what comes in the box on the left, the    #}
+  {# list of measurements on the right.                                 #}
+  <section class="band split" aria-labelledby="specs-heading">
+    <div>
+      <h2 id="specs-heading">The numbers. No fluff.</h2>
+      <p class="band-lead">Nothing to install. Change your settings in a browser and the board remembers them, so it plays the same on any PC you plug it into.</p>
+      <h3 class="box-heading">What&rsquo;s in the box</h3>
+      <ul class="box">
+        <li>Field 60, caps and switches already on</li>
+        <li>Braided USB-C cable, 1.8 m</li>
+        <li>Keycap puller and four spare switches</li>
+      </ul>
+    </div>
+    {# A description list: each name (dt) with its value (dd). #}
+    <dl class="specs panel">
+      <div><dt>Layout</dt><dd>60%, 61 keys, split space bar</dd></div>
+      <div><dt>Switches</dt><dd>Magnetic, linear, 40 g to press</dd></div>
+      <div><dt>Press depth</dt><dd>0.1 to 4.0 mm, set for each key</dd></div>
+      <div><dt>Release</dt><dd>After 0.1 mm of lift</dd></div>
+      <div><dt>Speed</dt><dd>Every key read 8,000 times a second</dd></div>
+      <div><dt>Case</dt><dd>Aluminium, 14 mm at the front, 5 degree tilt</dd></div>
+      <div><dt>Keycaps</dt><dd>Double-shot PBT</dd></div>
+      <div><dt>Cable</dt><dd>USB-C, detachable</dd></div>
+      <div><dt>Works with</dt><dd>Windows, macOS, Linux</dd></div>
+      <div><dt>Weight</dt><dd>820 g</dd></div>
+    </dl>
+  </section>
+
+  {# 7. Questions. <details> opens and closes by itself: no script. #}
+  <section class="band" aria-labelledby="questions-heading">
+    <h2 id="questions-heading">Before you ask.</h2>
+    <div class="questions">
+      <details>
+        <summary>Is this even allowed in tournaments?</summary>
+        <p>Yes. It only changes when your own press starts and stops. Field 60 never presses or releases a key for you, and that is the stuff games ban.</p>
+      </details>
+      <details>
+        <summary>Never used a 60%. What am I giving up?</summary>
+        <p>The arrows, the F row and the numpad as their own keys. They are still there, under Fn. In return you get a lot more room to flick your mouse.</p>
+      </details>
+      <details>
+        <summary>Can I swap the switches myself?</summary>
+        <p>Yep, with your fingers. Pull one out, push one in. No soldering. Four spares are in the box.</p>
+      </details>
+      <details>
+        <summary>Will the switches die on me?</summary>
+        <p>Not like normal ones. Nothing inside touches, so there is no metal to wear out or start double-clicking. Only a spring moves.</p>
+      </details>
+    </div>
+  </section>
+
+  {# 8. Closing call to action; the same main action as the hero. #}
+  <section class="band closing" aria-labelledby="closing-heading">
+    <h2 id="closing-heading">Get the board. Build the rest later.</h2>
+    <div class="actions">
+      <a class="button button-primary" href="{% url 'product_list' %}">Hit the shop</a>
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  {# Everything that moves: the scroll, the keys you type, the wave. #}
+  <script src="{% static 'js/motion.js' %}"></script>
 {% endblock %}

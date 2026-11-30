@@ -1,5 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
-<!-- Fallback picture for a product that has no image yet: a grey box with a cross, the usual "no image" sign. -->
-<rect width="400" height="300" fill="#e9ecef"/>
-<path d="M0,0L400,300M400,0L0,300" stroke="#ced4da" stroke-width="2"/>
+<!--
+  A keycap floating above the desk, with the letter S (for Stagger) on it.
+  It is also the fallback picture for a product that has no image yet.
+  From the bottom: the hatched shadow, three short lines that show the cap
+  is in the air, the lip around its base, the sloped sides, and the top
+  with its legend (blue).
+  Isometric line drawing in the style of keyboard-60.svg: a point (x, y, z)
+  is drawn at X = (x - y) * cos 30, Y = (x + y) * sin 30 - z. Shapes are
+  listed back to front and filled with the page colour, so a nearer shape
+  hides the lines of the ones behind it. One part is blue.
+-->
+<defs>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+    <line x1="0" y1="0" x2="0" y2="6" stroke="#b9b9c0" stroke-width="1"/>
+  </pattern>
+</defs>
+<style>
+  path, circle { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .shadow { fill: url(#hatch); stroke: none; }
+  .line { fill: none; }
+  .accent { fill: #e3eafc; stroke: #1d4ed8; }
+  .tube { fill: none; stroke-width: 9; }           /* a cable: a thick grey line ... */
+  .tube-in { fill: none; stroke: #fcfcfb; stroke-width: 6; }  /* ... with a thinner page-colour line on top */
+  .tube.blue { stroke: #1d4ed8; }  .tube-in.blue { stroke: #e3eafc; }  /* the same, in blue */
+</style>
+<rect width="400" height="300" fill="#f4f4f1"/>
+<!-- Hatched shadow on the ground. -->
+<path class="shadow" d="M200.0,146.8L310.9,210.8L200.0,274.8L89.1,210.8Z"/>
+<!-- Three short lines under the corners: the cap is lifted off the desk. -->
+<path class="line" d="M89.1,145.2L89.1,166.0"/>
+<path class="line" d="M200.0,209.2L200.0,230.0"/>
+<path class="line" d="M310.9,145.2L310.9,166.0"/>
+<!-- The lip around the base of the cap. -->
+<path d="M83.6,138.8L200.0,206.0L200.0,196.4L83.6,129.2Z"/>
+<path d="M316.4,138.8L200.0,206.0L200.0,196.4L316.4,129.2Z"/>
+<path d="M200.0,62.0L316.4,129.2L200.0,196.4L83.6,129.2Z"/>
+<!-- The sloped sides and the top. -->
+<path d="M89.1,129.2L200.0,193.2L200.0,108.4L127.9,66.8Z"/>
+<path d="M310.9,129.2L200.0,193.2L200.0,108.4L272.1,66.8Z"/>
+<path d="M200.0,25.2L272.1,66.8L200.0,108.4L127.9,66.8Z"/>
+<!-- The top again, in blue, with a thinner line just inside its edge. -->
+<path class="accent" d="M200.0,25.2L272.1,66.8L200.0,108.4L127.9,66.8Z"/>
+<path class="accent line" d="M200.0,32.4L259.6,66.8L200.0,101.2L140.4,66.8Z"/>
+<!--
+  The legend. The matrix lays the letter flat on the top of the cap: one
+  step along the line of text goes right and down by 30 degrees, and one
+  step down the page of text goes left and down by 30 degrees.
+-->
+<text transform="matrix(0.866 0.5 -0.866 0.5 200.0 66.8)" text-anchor="middle" dominant-baseline="central"
+      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="62" font-weight="700" fill="#1d4ed8">S</text>
 </svg>
