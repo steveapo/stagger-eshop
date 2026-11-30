@@ -591,6 +591,29 @@ fieldset {
   padding-top: 0.75rem;
 }
 
+/* On a wide screen the filters always show, folded or not. The browser */
+/* hides the inside of a folded <details> with content-visibility, so   */
+/* this line switches that off. It is done here and not by a script: a  */
+/* script runs after the page is first shown, and the filters opening   */
+/* then made the page jump (a short page grew past the window).         */
+/* The word "Filters" stays as a small heading that no longer folds.    */
+@media (min-width: 992px) {
+  .shop-filters details::details-content {
+    content-visibility: visible;
+  }
+
+  .shop-filters summary {
+    list-style: none;      /* no arrow */
+    pointer-events: none;  /* a click does nothing */
+    cursor: default;
+  }
+
+  /* Safari draws the arrow with this part instead. */
+  .shop-filters summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
 /* Lowest and highest price side by side. */
 .price-pair {
   display: grid;
