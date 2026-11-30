@@ -1294,7 +1294,8 @@ canvas {
 .summary-note a,
 .row-list a,
 .crumbs a,
-.panel-head a {
+.panel-head a,
+.auth-switch a {
   display: inline-block;
   padding: 0.6875rem 0;  /* 11px above and under a 22px line: 44px */
   margin: -0.6875rem 0;
@@ -1543,6 +1544,75 @@ canvas {
   align-items: center;
   min-height: 2.75rem;
   border-top: 1px solid var(--line);
+}
+
+/* Log in and Create an account: the form in a column as wide as a form */
+/* needs, and a drawing beside it from 768px up. On a phone the drawing  */
+/* is left out, so the first field is in view without scrolling.         */
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
+  gap: 3rem;
+  align-items: start;
+}
+
+.auth-main {
+  max-width: 30rem;
+}
+
+.auth-figure {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .auth {
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  }
+
+  /* Level with the top of the form; it stays in view while a long form */
+  /* (Create an account) scrolls past it.                               */
+  .auth-figure {
+    display: block;
+    position: sticky;
+    top: 5rem;
+    padding-top: 9rem;
+  }
+
+  .auth-figure img {
+    display: block;
+    width: 100%;
+    max-width: 28rem;
+    height: auto;
+    margin-inline: auto;
+    border-radius: var(--radius);  /* the keycap drawing has a grey ground */
+  }
+}
+
+/* Inside the form panel, so .form's own width limit is not needed. */
+.auth .form {
+  max-width: none;
+}
+
+/* The link to the other page, under the form. The link gets the 44px */
+/* padding of the small links above (see .line-info h2 a).           */
+.auth-switch {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+}
+
+/* An error about the whole form (wrong password, too many tries): a red */
+/* frame on a pale red ground, so it stands out from the fields.        */
+/* #fdf3f2 is the red mixed into the page colour; the red text on it is */
+/* still 6.0:1.                                                         */
+.form-alert {
+  padding: 0.75rem 1rem;
+  background: #fdf3f2;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+}
+
+.form-alert .errorlist {
+  font-size: 0.9375rem;
 }
 
 /* The statistics page: a chart and its table side by side from 992px */
