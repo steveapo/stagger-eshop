@@ -434,7 +434,10 @@
           var z = top(x + w / 2);
           var cap = block(x + 0.04, r + 0.04, z, w - 0.08, 0.92, 0.4, 0.11) +
             legend(x + w / 2, r + 0.48, z + 0.4, key[0]);
-          out += key[2] ? group('accent', cap) : cap;
+          // Each key is its own group, as on the Field 60, so in a
+          // [data-keys] box it can be hovered and pressed: .key is what
+          // clack.js listens for, .press is the part site.css sinks.
+          out += group('key' + (key[2] ? ' accent' : ''), group('press', cap));
         }
         x += w;
       });
