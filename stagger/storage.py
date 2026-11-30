@@ -13,11 +13,16 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.core.exceptions import SuspiciousFileOperation
 from django.core.files.storage import Storage
 
 # Upload endpoint and version, as used by Vercel's own Blob SDK.
 BLOB_API_URL = "https://vercel.com/api/blob/"
 BLOB_API_VERSION = "12"
+
+# Largest file the storage accepts: 4 MB. The host refuses a request above
+# 4.5 MB, so anything bigger could not have been uploaded properly anyway.
+MAX_FILE_SIZE = 4 * 1024 * 1024
 
 
 class BlobStorage(Storage):
@@ -40,6 +45,13 @@ class BlobStorage(Storage):
         Whatever _save returns is what Django writes in the database column
         of an ImageField, so storing the full URL means url() needs no lookup.
         """
+        # The upload forms check the size too, but every save ends up here,
+        # so this is the one place no code path can skip. Django answers a
+        # SuspiciousFileOperation with "400 Bad Request".
+        if content.size > MAX_FILE_SIZE:
+            raise SuspiciousFileOperation(
+                f"{name} is larger than {MAX_FILE_SIZE // (1024 * 1024)} MB."
+            )
         request = Request(
             # The file's path travels in the query string, e.g. ?pathname=products%2Fa.png
             BLOB_API_URL + "?" + urlencode({"pathname": name}),

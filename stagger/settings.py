@@ -49,7 +49,9 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    # Django's admin app, with its site replaced by ours (stagger/admin.py),
+    # which lets in the administrator role only.
+    "stagger.apps.StaggerAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -70,6 +72,12 @@ MIDDLEWARE = [
     # WhiteNoise serves the static files itself; it must sit right after
     # SecurityMiddleware so it answers before the rest of the stack runs.
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Above everything that builds a page, so every page, redirect and
+    # error page leaves with the policy header. It sits below WhiteNoise on
+    # purpose: static files are our own fixed files, not pages, and
+    # static/img/keyboard-60.svg carries a <style> block that the policy
+    # would switch off if the picture itself were sent with the header.
+    "stagger.middleware.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
