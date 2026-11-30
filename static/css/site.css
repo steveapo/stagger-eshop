@@ -1331,6 +1331,20 @@ fieldset {
   }
 }
 
+/* The drawings that come apart on hover take no pointer events: the box */
+/* around them (the button, the frame) is what the pointer is over, so a */
+/* lifting shape can never make it flicker (lightbox.js). Only the keys  */
+/* of the large view take them, to sink and click (pointer-events is     */
+/* inherited in SVG, so "auto" switches them back on).                   */
+.zoom svg,
+.lightbox-frame svg {
+  pointer-events: none;
+}
+
+.lightbox-frame .key {
+  pointer-events: auto;
+}
+
 /* The labels of the keyboard are for the home page. */
 .lightbox .notes { display: none; }
 
