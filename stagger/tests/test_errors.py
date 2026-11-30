@@ -38,6 +38,12 @@ class ErrorPageTests(SimpleTestCase):
         self.assertTemplateUsed(response, "404.html")
         self.assertContains(response, "Page not found", status_code=404)
 
+    def test_favicon_is_not_a_404(self):
+        # Browsers request /favicon.ico by themselves; it must be the real
+        # file, not the "Page not found" page.
+        response = self.client.get("/favicon.ico", secure=True)
+        self.assertEqual(response.status_code, 200)
+
     @override_settings(ROOT_URLCONF="stagger.tests.test_errors")
     def test_500_page_is_custom(self):
         # By default the test client re-raises the view's error in the test.

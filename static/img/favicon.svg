@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<!--
+  The small picture a browser shows on the tab: one keycap, drawn like the
+  pictures of the shop. Three faces, listed back to front: the blue top,
+  then the two pale sides. root/favicon.ico beside this folder is the same
+  drawing, for browsers that ask for that file by name.
+-->
+<g stroke="#1d4ed8" stroke-width="1.5" stroke-linejoin="round">
+  <path fill="#1d4ed8" d="M16 4 L28 10 L16 16 L4 10 Z"/>
+  <path fill="#e3eafc" d="M4 10 L16 16 L16 27 L4 21 Z"/>
+  <path fill="#ffffff" d="M16 16 L28 10 L28 21 L16 27 Z"/>
+</g>
+</svg>
