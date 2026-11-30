@@ -1105,6 +1105,8 @@ fieldset {
 .iso .dot { fill: var(--accent); }
 .iso .clear .left,
 .iso .clear .right { fill-opacity: 0.35; }
+/* End of drawings. (static/img/make-svgs.cjs copies the rules from      */
+/* "Drawings:" down to here into the picture files it writes.)          */
 
 .product-card h2,
 .product-card h3 {

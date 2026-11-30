@@ -159,7 +159,7 @@
 
   // The keyboard is drawn layer by layer, from the desk upwards. Inside
   // a layer the far rows come first, so nearer things cover them.
-  function keyboard(el) {
+  function keyboard(view) {
     var body = caseBody(); // also switches the tilt on for what follows
 
     // The sensor board: a thin sheet. Under each key it carries one
@@ -198,7 +198,7 @@
     var labels = group('notes', notes());
     TILT = 0; // back to flat for every other drawing
 
-    return '<svg class="iso" viewBox="' + (el.getAttribute('data-view') || '-160 -215 800 560') + '" role="img"' +
+    return '<svg class="iso" viewBox="' + (view || '-160 -215 800 560') + '" role="img"' +
       ' aria-label="Field 60, a compact gaming keyboard with a sloped case. Its keys go down when you type.">' +
       // Thin slanted lines, used to fill the shadow.
       '<defs><pattern id="iso-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">' +
@@ -466,25 +466,39 @@
       ' Q' + p(13, -1.6, 0.9) + ' ' + p(13, -0.3, 0.6) + '"/>';
   }
 
+  // The whole <svg> of one drawing, by its name ("keyboard", "grip",
+  // "split", ...), or '' for a name it does not know. "view" changes the
+  // part of the keyboard that shows. The pages use it through mount()
+  // below; static/img/make-svgs.cjs uses it too, to write the picture
+  // files for the places where no script runs.
+  function draw(name, view) {
+    if (name === 'keyboard') {
+      return keyboard(view);
+    }
+    if (REAL[name]) {
+      // A keycap is small, so the view is close.
+      return '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' + REAL[name]() + '</svg>';
+    }
+    if (EXTRAS[name]) {
+      return '<svg class="iso" viewBox="' + (VIEWS[name] || '-58 -50 142 132') + '" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
+    }
+    return '';
+  }
+
   // Put a drawing into every element that asks for one with data-iso.
   function mount() {
     var list = document.querySelectorAll('[data-iso]');
     Array.prototype.forEach.call(list, function (el) {
-      var name = el.getAttribute('data-iso');
-      if (name === 'keyboard') {
-        el.innerHTML = keyboard(el);
-        // Give each LED its colour. The site's security policy refuses a
-        // style="" attribute written in HTML, but allows a script to set
-        // the same value this way.
-        Array.prototype.forEach.call(el.querySelectorAll('.led'), function (led) {
-          led.style.setProperty('--hue', led.getAttribute('data-hue'));
-        });
-      } else if (REAL[name]) {
-        // A keycap is small, so the view is close.
-        el.innerHTML = '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' + REAL[name]() + '</svg>';
-      } else if (EXTRAS[name]) {
-        el.innerHTML = '<svg class="iso" viewBox="' + (VIEWS[name] || '-58 -50 142 132') + '" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
+      var svg = draw(el.getAttribute('data-iso'), el.getAttribute('data-view'));
+      if (svg) {
+        el.innerHTML = svg;
       }
+      // Give each LED of the keyboard its colour. The site's security
+      // policy refuses a style="" attribute written in HTML, but allows a
+      // script to set the same value this way.
+      Array.prototype.forEach.call(el.querySelectorAll('.led'), function (led) {
+        led.style.setProperty('--hue', led.getAttribute('data-hue'));
+      });
       // A product picture (shop card, product page, dashboard, suggestions)
       // shows its drawing in the middle of its tile. The home page keeps
       // its views: there the room above a keycap is for its hover lift.
@@ -511,5 +525,5 @@
   }
 
   // The few things the other scripts need.
-  window.Iso = { block: block, legend: legend, group: group, mount: mount };
+  window.Iso = { block: block, legend: legend, group: group, draw: draw, mount: mount };
 }());
