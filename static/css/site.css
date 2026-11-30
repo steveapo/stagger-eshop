@@ -699,6 +699,19 @@ fieldset {
   width: 5.5rem;
 }
 
+/* "Total €269.70" on its own line under the quantity and the button. */
+.inline-form .add-total {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;  /* digits keep their width as they change */
+}
+
+/* A shop card has no quantity field, so no total either. */
+.product-card .add-total {
+  display: none;
+}
+
 /* 10. Tables ---------------------------------------------------------------- */
 
 /* A wide table scrolls sideways inside this box instead of making the */

@@ -19,6 +19,11 @@
     {# The product name in aria-label tells screen reader users which #}
     {# product this button adds; on a grid there is one per card.     #}
     <button class="button button-primary" type="submit" aria-label="Add {{ product.name }} to cart">{% include "icons/cart-plus.html" %} Add to cart</button>
+    {# The price for the chosen quantity. Without JavaScript it shows the  #}
+    {# unit price; add-total.js turns it into "Total €269.70" from         #}
+    {# data-unit-price (a plain number: stringformat gives "89.90", never #}
+    {# a formatted text). aria-live: screen readers hear the new total.    #}
+    <p class="add-total" data-unit-price="{{ product.price|stringformat:'s' }}" aria-live="polite">&euro;{{ product.price }} each</p>
   </form>
 {% else %}
   <p><span class="tag">Out of stock</span></p>
