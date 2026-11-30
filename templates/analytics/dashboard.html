@@ -14,23 +14,23 @@
   {# data-stats-url tells the script where the JSON lives.                 #}
   <form id="stats-filters" class="filter-form panel" method="get" data-stats-url="{% url 'analytics_stats' %}">
     <div class="field">
-    <label for="stats-from">From</label>
-    <input type="date" id="stats-from" name="from" value="{{ start|date:'Y-m-d' }}">
+      <label for="stats-from">From</label>
+      <input type="date" id="stats-from" name="from" value="{{ start|date:'Y-m-d' }}">
     </div>
 
     <div class="field">
-    <label for="stats-to">To</label>
-    <input type="date" id="stats-to" name="to" value="{{ end|date:'Y-m-d' }}">
+      <label for="stats-to">To</label>
+      <input type="date" id="stats-to" name="to" value="{{ end|date:'Y-m-d' }}">
     </div>
 
     <div class="field">
-    <label for="stats-category">Category</label>
-    <select id="stats-category" name="category">
-      <option value="">All categories</option>
-      {% for category in categories %}
-        <option value="{{ category.slug }}"{% if category == selected_category %} selected{% endif %}>{{ category.name }}</option>
-      {% endfor %}
-    </select>
+      <label for="stats-category">Category</label>
+      <select id="stats-category" name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category.slug }}"{% if category == selected_category %} selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
     </div>
 
     <div class="actions-row"><button class="button button-primary" type="submit">Apply</button></div>
@@ -54,94 +54,110 @@
   {# data-stats: an optional chart, a table with the same numbers (the     #}
   {# chart's text alternative) and a message shown when there is no data.  #}
   {# The canvas has role="img" and a label because a chart is a picture.   #}
+  {# .chart-pair puts the chart and its table side by side on a wide       #}
+  {# screen; .chart-section lines the numbers of the table up on the right. #}
 
-  <section class="section" data-stats="revenue_by_day" aria-labelledby="revenue-heading">
+  <section class="section chart-section" data-stats="revenue_by_day" aria-labelledby="revenue-heading">
     <h2 id="revenue-heading">Revenue by day</h2>
-    <canvas width="600" height="300" role="img" aria-label="Line chart of revenue by day. The table below has the same numbers."></canvas>
-    <div class="table-scroll">
-    <table class="data-table">
-      <caption>Revenue by day</caption>
-      <thead><tr><th scope="col">Day</th><th scope="col">Revenue</th></tr></thead>
-      <tbody></tbody>
-    </table>
+    <div class="chart-pair">
+      <canvas width="600" height="300" role="img" aria-label="Line chart of revenue by day. The table beside it has the same numbers."></canvas>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>Revenue by day</caption>
+          <thead><tr><th scope="col">Day</th><th scope="col">Revenue</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
     <p class="quiet" data-empty hidden>No data for this period</p>
   </section>
 
-  <section class="section" data-stats="signups_by_day" aria-labelledby="signups-heading">
+  <section class="section chart-section" data-stats="signups_by_day" aria-labelledby="signups-heading">
     <h2 id="signups-heading">New accounts by day</h2>
-    <canvas width="600" height="300" role="img" aria-label="Line chart of new accounts by day. The table below has the same numbers."></canvas>
-    <div class="table-scroll">
-    <table class="data-table">
-      <caption>New accounts by day</caption>
-      <thead><tr><th scope="col">Day</th><th scope="col">New accounts</th></tr></thead>
-      <tbody></tbody>
-    </table>
+    <div class="chart-pair">
+      <canvas width="600" height="300" role="img" aria-label="Line chart of new accounts by day. The table beside it has the same numbers."></canvas>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>New accounts by day</caption>
+          <thead><tr><th scope="col">Day</th><th scope="col">New accounts</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
     <p class="quiet" data-empty hidden>No data for this period</p>
   </section>
 
-  <section class="section" data-stats="top_selling" aria-labelledby="selling-heading">
+  <section class="section chart-section" data-stats="top_selling" aria-labelledby="selling-heading">
     <h2 id="selling-heading">Best-selling products</h2>
-    <canvas width="600" height="300" role="img" aria-label="Bar chart of units sold per product. The table below has the same numbers."></canvas>
-    <div class="table-scroll">
-    <table class="data-table">
-      <caption>Best-selling products</caption>
-      <thead><tr><th scope="col">Product</th><th scope="col">Units sold</th><th scope="col">Revenue</th></tr></thead>
-      <tbody></tbody>
-    </table>
+    <div class="chart-pair">
+      <canvas width="600" height="300" role="img" aria-label="Bar chart of units sold per product. The table beside it has the same numbers."></canvas>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>Best-selling products</caption>
+          <thead><tr><th scope="col">Product</th><th scope="col">Units sold</th><th scope="col">Revenue</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
     <p class="quiet" data-empty hidden>No data for this period</p>
   </section>
 
-  <section class="section" data-stats="top_categories" aria-labelledby="categories-heading">
+  <section class="section chart-section" data-stats="top_categories" aria-labelledby="categories-heading">
     <h2 id="categories-heading">Most viewed categories</h2>
-    <canvas width="600" height="300" role="img" aria-label="Bar chart of product page views per category. The table below has the same numbers."></canvas>
-    <div class="table-scroll">
-    <table class="data-table">
-      <caption>Most viewed categories</caption>
-      <thead><tr><th scope="col">Category</th><th scope="col">Views</th></tr></thead>
-      <tbody></tbody>
-    </table>
+    <div class="chart-pair">
+      <canvas width="600" height="300" role="img" aria-label="Bar chart of product page views per category. The table beside it has the same numbers."></canvas>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>Most viewed categories</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Views</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
     <p class="quiet" data-empty hidden>No data for this period</p>
   </section>
 
-  <section class="section" data-stats="top_rated" aria-labelledby="rated-heading">
-    <h2 id="rated-heading">Highest-rated products</h2>
-    <div class="table-scroll">
-    <table class="data-table">
-      <caption>Highest-rated products</caption>
-      <thead><tr><th scope="col">Product</th><th scope="col">Average stars</th><th scope="col">Ratings</th></tr></thead>
-      <tbody></tbody>
-    </table>
-    </div>
-    <p class="quiet" data-empty hidden>No data for this period</p>
-  </section>
+  {# The last three lists have no chart; on a wide screen they sit side by #}
+  {# side in .tiles, which stacks them on a narrow one.                     #}
+  <div class="section">
+  <div class="tiles">
+    <section class="chart-section" data-stats="top_rated" aria-labelledby="rated-heading">
+      <h2 id="rated-heading">Highest-rated products</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>Highest-rated products</caption>
+          <thead><tr><th scope="col">Product</th><th scope="col">Average stars</th><th scope="col">Ratings</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="quiet" data-empty hidden>No data for this period</p>
+    </section>
 
-  <section class="section" data-stats="top_searches" aria-labelledby="searches-heading">
-    <h2 id="searches-heading">Most searched terms</h2>
-    <div class="table-scroll">
-    <table class="data-table">
-      <caption>Most searched terms</caption>
-      <thead><tr><th scope="col">Term</th><th scope="col">Searches</th></tr></thead>
-      <tbody></tbody>
-    </table>
-    </div>
-    <p class="quiet" data-empty hidden>No data for this period</p>
-  </section>
+    <section class="chart-section" data-stats="top_searches" aria-labelledby="searches-heading">
+      <h2 id="searches-heading">Most searched terms</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>Most searched terms</caption>
+          <thead><tr><th scope="col">Term</th><th scope="col">Searches</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="quiet" data-empty hidden>No data for this period</p>
+    </section>
 
-  <section class="section" data-stats="inactive_products" aria-labelledby="inactive-heading">
-    <h2 id="inactive-heading">Products without views or sales</h2>
-    <div class="table-scroll">
-    <table class="data-table">
-      <caption>Products without views or sales (first 10 by name)</caption>
-      <thead><tr><th scope="col">Product</th><th scope="col">Viewed</th><th scope="col">Sold</th></tr></thead>
-      <tbody></tbody>
-    </table>
-    </div>
-    <p class="quiet" data-empty hidden>No data for this period</p>
-  </section>
+    <section class="chart-section" data-stats="inactive_products" aria-labelledby="inactive-heading">
+      <h2 id="inactive-heading">Products without views or sales</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>Products without views or sales (first 10 by name)</caption>
+          <thead><tr><th scope="col">Product</th><th scope="col">Viewed</th><th scope="col">Sold</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="quiet" data-empty hidden>No data for this period</p>
+    </section>
+  </div>
+  </div>
 {% endblock %}
 
 {% block scripts %}
