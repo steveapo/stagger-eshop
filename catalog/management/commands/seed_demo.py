@@ -29,42 +29,58 @@ DEMO_USERS = {
 
 # Top-level category -> its sub-categories.
 CATEGORIES = {
-    "Keyboards": ["Prebuilt Keyboards", "DIY Kits"],
-    "Switches": ["Linear Switches", "Tactile Switches", "Clicky Switches"],
-    "Keycaps": ["PBT Keycaps", "ABS Keycaps"],
-    "Accessories": ["Cables", "Tools"],
+    "Keyboards": ["Field 60", "Field Work"],
+    "Keycaps": ["Single Keycaps", "Keycap Sets"],
+    "Accessories": ["Comfort", "Spares and Tools", "Carry"],
 }
 
-BRANDS = ["Keyforge", "Northcap", "Lumen", "Tactil", "Basalt"]
+# The shop sells its own things only, the ones the home page shows.
+BRANDS = ["Stagger"]
 
 # One row per product:
-# (name, brand, sub-category, price, stock, colour, layout, switch type).
+# (name, sub-category, price, stock, colour, layout, switch type, description).
 # Layout and switch type are left empty where they do not apply.
 PRODUCTS = [
-    ("Alto 60", "Keyforge", "Prebuilt Keyboards", "89.90", 12, "black", "60", "linear"),
-    ("Alto 65", "Keyforge", "Prebuilt Keyboards", "109.90", 9, "white", "65", "tactile"),
-    ("Alto 75", "Keyforge", "Prebuilt Keyboards", "129.90", 7, "navy", "75", "linear"),
-    ("Meridian TKL", "Basalt", "Prebuilt Keyboards", "149.00", 5, "grey", "tkl", "clicky"),
-    ("Meridian Full", "Basalt", "Prebuilt Keyboards", "169.00", 4, "black", "full", "tactile"),
-    ("Slate 65 Kit", "Basalt", "DIY Kits", "139.00", 6, "grey", "65", ""),
-    ("Slate 75 Kit", "Basalt", "DIY Kits", "159.00", 3, "silver", "75", ""),
-    ("Ember 60 Kit", "Keyforge", "DIY Kits", "99.00", 8, "red", "60", ""),
-    ("Harbor TKL Kit", "Keyforge", "DIY Kits", "179.00", 0, "blue", "tkl", ""),
-    ("Lumen Red (x70)", "Lumen", "Linear Switches", "24.90", 40, "red", "", "linear"),
-    ("Lumen Ink (x70)", "Lumen", "Linear Switches", "34.90", 25, "black", "", "linear"),
-    ("Tactil Brown (x70)", "Tactil", "Tactile Switches", "26.90", 35, "brown", "", "tactile"),
-    ("Tactil Peak (x70)", "Tactil", "Tactile Switches", "38.90", 18, "purple", "", "tactile"),
-    ("Lumen Blue (x70)", "Lumen", "Clicky Switches", "25.90", 30, "blue", "", "clicky"),
-    ("Tactil Jade (x70)", "Tactil", "Clicky Switches", "36.90", 14, "green", "", "clicky"),
-    ("Northcap Dune PBT", "Northcap", "PBT Keycaps", "59.00", 15, "beige", "", ""),
-    ("Northcap Fjord PBT", "Northcap", "PBT Keycaps", "64.00", 11, "blue", "", ""),
-    ("Northcap Mono PBT", "Northcap", "PBT Keycaps", "49.00", 20, "white", "", ""),
-    ("Northcap Neon ABS", "Northcap", "ABS Keycaps", "79.00", 6, "pink", "", ""),
-    ("Northcap Retro ABS", "Northcap", "ABS Keycaps", "84.00", 5, "grey", "", ""),
-    ("Coiled Cable USB-C", "Basalt", "Cables", "29.00", 22, "black", "", ""),
-    ("Braided Cable USB-C", "Basalt", "Cables", "14.90", 50, "white", "", ""),
-    ("Switch Puller", "Keyforge", "Tools", "6.90", 60, "silver", "", ""),
-    ("Lube Kit", "Tactil", "Tools", "19.90", 16, "clear", "", ""),
+    ("Field 60", "Field 60", "169.00", 14, "white", "60", "linear",
+     "The magnetic gaming keyboard. You choose how deep a key goes before it fires, from 0.5 to 3.5 mm."),
+    ("Field Work", "Field Work", "219.00", 8, "white", "", "tactile",
+     "A split keyboard for people who write code all day. Two halves, set as far apart as your shoulders."),
+    ("Grip keycap", "Single Keycaps", "4.90", 80, "white", "", "",
+     "Raised dots that keep your fingertip planted on WASD."),
+    ("Bar keycap", "Single Keycaps", "4.90", 60, "white", "", "",
+     "A ridge near the front edge. Find W again without looking down."),
+    ("Step keycap", "Single Keycaps", "5.90", 45, "white", "", "",
+     "A Caps Lock cut low next to A. Slip onto it and nothing happens."),
+    ("Arc keycap", "Single Keycaps", "6.90", 40, "white", "", "",
+     "A rounded top for the space keys, right where your thumb lands sideways."),
+    ("Reach keycap", "Single Keycaps", "5.90", 50, "white", "", "",
+     "A taller Shift or Ctrl, so your pinky stops stretching."),
+    ("Shell keycap", "Single Keycaps", "6.90", 35, "white", "", "",
+     "A clear shell over a blue core. The letter is inside, so it can't rub off."),
+    ("Front keycap", "Single Keycaps", "5.90", 55, "white", "", "",
+     "Blank on top, letter on the front wall. Clean look, zero wear."),
+    ("Grip set, WASD (4 caps)", "Keycap Sets", "16.90", 30, "white", "", "",
+     "Four Grip caps for W, A, S and D."),
+    ("Movement set (7 caps)", "Keycap Sets", "29.00", 18, "white", "", "",
+     "Grip on WASD, plus one Bar, one Step and one Arc."),
+    ("Shell set, full board (61 caps)", "Keycap Sets", "59.00", 0, "white", "", "",
+     "A Shell cap for every key of Field 60."),
+    ("Front set, full board (61 caps)", "Keycap Sets", "54.00", 7, "white", "", "",
+     "A Front cap for every key of Field 60."),
+    ("Wrist rest", "Comfort", "24.90", 22, "white", "", "",
+     "A soft pad, level with the front of the case. Wrists flat, no ache."),
+    ("Desk mat", "Comfort", "19.90", 26, "white", "", "",
+     "Cloth on rubber. The board stays put when the round gets sweaty."),
+    ("Magnetic switches (x10)", "Spares and Tools", "12.90", 40, "white", "", "linear",
+     "Spares you pull out by hand. No soldering, no tools."),
+    ("Magnetic switches (x70)", "Spares and Tools", "69.00", 12, "white", "", "linear",
+     "A full board of spares, with nine left over. No soldering, no tools."),
+    ("Keycap puller", "Spares and Tools", "5.90", 60, "white", "", "",
+     "Lifts a cap straight up, so you don't bend the stem under it."),
+    ("USB-C cable, 1.8 m", "Spares and Tools", "12.90", 50, "white", "", "",
+     "The cable that comes in the box, as a spare."),
+    ("Travel case", "Carry", "34.90", 15, "white", "", "",
+     "A hard shell cut to the shape of Field 60. Throw it in a backpack."),
 ]
 
 
@@ -118,16 +134,17 @@ class Command(BaseCommand):
 
     def seed_products(self, subcategories, brands):
         """Create one product per row of PRODUCTS."""
-        for name, brand, category, price, stock, colour, layout, switch in PRODUCTS:
+        for name, category, price, stock, colour, layout, switch, text in PRODUCTS:
             Product.objects.get_or_create(
                 slug=slugify(name),
                 defaults={
                     "name": name,
-                    "description": f"{name} by {brand}. Demo product.",
+                    "description": text,
                     # Decimal from text keeps the price exact ("89.90").
                     "price": Decimal(price),
                     "stock": stock,
-                    "brand": brands[brand],
+                    # Every product is the shop's own.
+                    "brand": brands["Stagger"],
                     "category": subcategories[category],
                     "colour": colour,
                     "layout": layout,

@@ -5,24 +5,25 @@
   Groups, bottom to top: shadow, case, plate, keycaps. Each key is a dark
   switch with a tall, narrowing cap standing on it. Inside the keycaps
   group the rows run back to front, so nearer keys are painted over them.
-  Colours are the site colours from static/css/site.css.
+  It is a line drawing: thin grey outlines, a hatched shadow and two blue keys.
 -->
-<defs><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+<defs>
+  <!-- Thin slanted lines, repeated every 5 units: the hatching of the shadow. -->
+  <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+    <line x1="0" y1="0" x2="0" y2="5" stroke="#b9b9c0" stroke-width="0.7"/>
+  </pattern>
+</defs>
 <style>
-  path { stroke: #0f0f12; stroke-width: 0.6; stroke-linejoin: round; }
-  .shadow { fill: #0f0f12; fill-opacity: 0.1; stroke: none; filter: url(#soft); }
-  .side { fill: #e7e7e4; stroke: none; }       /* case, left side */
-  .side-dark { fill: #d6d6d2; stroke: none; }  /* case, right side */
-  .case-top { fill: #f6f6f3; }
+  /* A line drawing: every shape is outlined with a thin grey line and   */
+  /* filled with the page colour, so a nearer shape hides the lines of   */
+  /* the shapes behind it. Only the two accent keys are drawn in blue.   */
+  path { fill: #fcfcfb; stroke: #6b6b75; stroke-width: 0.6; stroke-linejoin: round; }
+  .shadow { fill: url(#hatch); stroke: none; }  /* hatched ground shadow */
+  .side, .side-dark { stroke: none; }           /* case sides: page colour */
   .edge { fill: none; }                         /* case outline */
-  .plate { fill: #dcdcd8; stroke-opacity: 0.35; }
-  .switch { fill: #2c2c33; }                    /* switch under each cap */
-  .cap-side { fill: #ededea; }                  /* cap, left side */
-  .cap-right { fill: #d9d9d5; stroke-opacity: 0.5; }  /* cap, right side */
-  .cap-top { fill: #ffffff; stroke-opacity: 0.5; }
-  .cap-side.accent { fill: #1a44bd; }           /* the two blue keys */
-  .cap-right.accent { fill: #163a9e; }
-  .cap-top.accent { fill: #1d4ed8; }
+  .plate { stroke-opacity: 0.5; }
+  .cap-right, .cap-top { stroke-opacity: 0.8; }
+  .accent { fill: #e3eafc; stroke: #1d4ed8; stroke-opacity: 1; stroke-width: 0.8; }  /* the two blue keys */
 </style>
 <g id="shadow"><path class="shadow" d="M-8.7,18.0Q0.0,13.0 8.7,18.0L266.7,167.0Q275.4,172.0 266.7,177.0L181.9,226.0Q173.2,231.0 164.5,226.0L-93.5,77.0Q-102.2,72.0 -93.5,67.0Z"/></g>
 <g id="case"><clipPath id="body"><path d="M-6.1,-2.5Q0.0,-6.0 6.1,-2.5L264.1,146.5Q270.2,150.0 270.2,155.5L270.2,155.5Q270.2,161.0 264.1,164.5L179.3,213.5Q173.2,217.0 167.1,213.5L-90.9,64.5Q-97.0,61.0 -97.0,55.5L-97.0,55.5Q-97.0,50.0 -90.9,46.5Z"/></clipPath><path class="side" d="M-6.1,-2.5Q0.0,-6.0 6.1,-2.5L264.1,146.5Q270.2,150.0 270.2,155.5L270.2,155.5Q270.2,161.0 264.1,164.5L179.3,213.5Q173.2,217.0 167.1,213.5L-90.9,64.5Q-97.0,61.0 -97.0,55.5L-97.0,55.5Q-97.0,50.0 -90.9,46.5Z"/><g clip-path="url(#body)"><path class="side-dark" d="M270.2,150.0Q270.2,150.0 270.2,150.0L173.2,206.0Q173.2,206.0 173.2,206.0L173.2,217.0Q173.2,217.0 173.2,217.0L270.2,161.0Q270.2,161.0 270.2,161.0Z"/></g><path class="case-top" d="M-6.1,-2.5Q0.0,-6.0 6.1,-2.5L264.1,146.5Q270.2,150.0 264.1,153.5L179.3,202.5Q173.2,206.0 167.1,202.5L-90.9,53.5Q-97.0,50.0 -90.9,46.5Z"/><path class="edge" d="M-6.1,-2.5Q0.0,-6.0 6.1,-2.5L264.1,146.5Q270.2,150.0 270.2,155.5L270.2,155.5Q270.2,161.0 264.1,164.5L179.3,213.5Q173.2,217.0 167.1,213.5L-90.9,64.5Q-97.0,61.0 -97.0,55.5L-97.0,55.5Q-97.0,50.0 -90.9,46.5Z"/></g>

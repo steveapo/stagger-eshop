@@ -1,26 +1,42 @@
 {% load static %}
 {# One product in a list. Expects a variable named "product". #}
-<article class="product-card panel">
-  {# Every picture has alt text; a product without one gets the placeholder. #}
+<article class="product-card">
+  {# Every picture has alt text. A product without its own picture gets a #}
+  {# drawing of its kind. <picture> shows the first <source> it finds,    #}
+  {# and falls back to the <img> (a keycap) when there is none.           #}
   {% if product.iso_image %}
     <img src="{{ product.iso_image.url }}" alt="{{ product.name }}">
   {% else %}
-    <img src="{% static 'img/placeholder-iso.svg' %}"
-         alt="{{ product.name }} (no picture yet)" width="400" height="300">
+    {# data-product: pictures.js reads it to pick the drawing for this card. #}
+    <picture data-product="{{ product.slug }}">
+      {# Only keyboards have a layout; of the rest, only switches have a #}
+      {# switch type. So these two fields tell the kind of product.      #}
+      {% if product.layout %}
+        <source srcset="{% static 'img/keyboard-60.svg' %}">
+      {% elif product.switch_type %}
+        <source srcset="{% static 'img/switch.svg' %}">
+      {% elif "cable" in product.slug %}
+        <source srcset="{% static 'img/cable.svg' %}">
+      {% endif %}
+      <img src="{% static 'img/placeholder-iso.svg' %}"
+           alt="{{ product.name }} (no picture yet)" width="400" height="300">
+    </picture>
   {% endif %}
+  {# The stylesheet stretches this link over the whole card. #}
   <h2><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h2>
   <p>{{ product.brand.name }}</p>
   <p class="price">&euro;{{ product.price }}</p>
   <p>
     {# avg_rating is None while nobody has rated the product. #}
     {% if product.rating_count %}
-      Rated {{ product.avg_rating|floatformat:1 }} out of 5 ({{ product.rating_count }})
+      {{ product.avg_rating|floatformat:1 }} out of 5, from {{ product.rating_count }} rating{{ product.rating_count|pluralize }}
     {% else %}
       No ratings yet
     {% endif %}
   </p>
-  {# The form shows a quantity and a button while the product is in stock, #}
-  {# and the words "Out of stock" when it is not.                          #}
+  {# The form shows a button while the product is in stock, and the words #}
+  {# "Out of stock" when it is not. On a card the quantity is always 1;   #}
+  {# the stylesheet hides that field here.                                #}
   <div class="card-foot">
     {% include "orders/_add_to_cart_form.html" %}
   </div>
