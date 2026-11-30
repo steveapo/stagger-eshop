@@ -4,29 +4,31 @@ from django.test import SimpleTestCase
 from django.urls import reverse
 
 
-class HomePageHeroTests(SimpleTestCase):
-    def test_home_contains_iso_hero_with_text_description_and_all_layers(self):
-        response = self.client.get(reverse("home"), secure=True)
-        self.assertTemplateUsed(response, "catalog/home.html")
-        self.assertTemplateUsed(response, "catalog/_iso_hero.html")
+class HomePageTests(SimpleTestCase):
+    def setUp(self):
+        # secure=True: the site may redirect http to https.
+        self.response = self.client.get(reverse("home"), secure=True)
 
-        # The figure is the hook for the script and names its description.
+    def test_home_page_loads_with_one_main_heading(self):
+        self.assertEqual(self.response.status_code, 200)
+        self.assertTemplateUsed(self.response, "catalog/home.html")
+        # The page has exactly one main heading.
+        self.assertContains(self.response, "<h1", count=1)
+
+    def test_hero_shows_the_keyboard_drawing_with_a_text_description(self):
+        self.assertContains(self.response, '<figure class="hero-figure">', count=1)
+        # No visible caption: the picture's alt text describes it in words,
+        # so screen readers still read out what it shows.
+        self.assertNotContains(self.response, "<figcaption")
         self.assertContains(
-            response,
-            '<figure class="iso-hero" data-iso-hero aria-labelledby="iso-hero-text">',
+            self.response,
+            'img/keyboard-60.svg" alt="A 60% mechanical keyboard with a split space bar',
             count=1,
         )
-        # The description is real text, so it is read out by screen readers
-        # and still shows when images are switched off.
-        self.assertContains(response, '<figcaption id="iso-hero-text"', count=1)
-        self.assertContains(response, "exploded view")
 
-        # Five layers, bottom to top, each decorative (empty alt).
-        for name in ["case", "pcb", "plate", "switches", "keycaps"]:
-            self.assertContains(response, f"img/iso/{name}.svg", count=1)
-        self.assertContains(response, 'class="iso-layer"', count=5)
-        self.assertContains(response, 'alt=""', count=5)
-        self.assertContains(response, "data-z=", count=5)
-
-        # The page has exactly one main heading.
-        self.assertContains(response, "<h1", count=1)
+    def test_hero_actions_and_no_small_labels(self):
+        self.assertContains(self.response, "Track my order", count=1)
+        # "Track my order" leads to the list of the visitor's orders.
+        self.assertContains(self.response, 'href="%s"' % reverse("order_list"))
+        # The small labels above headings were removed from the page.
+        self.assertNotContains(self.response, "eyebrow")

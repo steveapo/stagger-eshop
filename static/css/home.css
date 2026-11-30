@@ -1,0 +1,300 @@
+/* Styles for the home page only. Colours and fonts come from site.css.
+
+   Contents:
+     1. Shared pieces: bands, action row
+     2. Hero
+     3. Facts strip
+     4. Category cards
+     5. Filters (two columns)
+     6. Account points
+     7. Closing call to action
+     8. Motion */
+
+/* 1. Shared pieces -------------------------------------------------------- */
+
+/* A band is one section of the page, separated by a painted line on top. */
+.band {
+  padding: 5rem 0;
+  /* A painted line along the top edge instead of a straight border. */
+  background: var(--brush-rule) top / 100% 0.75rem no-repeat;
+}
+
+.band h2 {
+  max-width: 22ch;  /* ch = width of one character: keeps headings short */
+  margin: 0 0 2.5rem;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);  /* grows with the window */
+}
+
+.band-lead {
+  max-width: 34rem;
+  color: var(--muted);
+}
+
+/* A row of buttons that wraps onto a second line on a narrow screen. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* 2. Hero ----------------------------------------------------------------- */
+
+/* One column on a phone: the text, then the drawing below it. */
+.hero {
+  display: grid;
+  gap: 3rem;
+  padding: 5rem 0 4.5rem;
+}
+
+/* From 992px up: text on the left, drawing on the right, centred on each */
+/* other vertically.                                                       */
+@media (min-width: 992px) {
+  .hero {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: 2rem;
+  }
+}
+
+/* The picture: brushstrokes of paint with the keyboard standing on them. */
+.hero-figure {
+  position: relative;  /* the keyboard is placed against this box */
+  width: 100%;
+  max-width: 38rem;
+  margin: 0 auto;
+}
+
+/* The paint fills the box and gives it its height. */
+.hero-paint {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Each brushstroke is one dash exactly as long as the stroke itself */
+/* (the strokes have pathLength="1"), so it is fully visible.        */
+.hero-paint path {
+  stroke-dasharray: 1;
+}
+
+/* The keyboard sits in the middle of the box, on top of the paint. */
+.hero-keyboard {
+  position: absolute;
+  inset: 0;
+  width: 82%;
+  height: auto;  /* keeps the picture's own proportions */
+  margin: auto;  /* with inset 0 this centres it both ways */
+}
+
+/* A painted blue line under one word of the heading. */
+.painted {
+  padding-bottom: 0.08em;
+  background: url("../img/brush-swipe.svg") left bottom / 100% 0.16em no-repeat;
+}
+
+.hero h1 {
+  max-width: 14ch;
+  margin: 0 0 1.5rem;
+  font-size: clamp(2.5rem, 5.6vw, 4rem);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+.hero-lead {
+  max-width: 36rem;
+  margin: 0 0 2rem;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+/* 3. Facts strip ---------------------------------------------------------- */
+
+/* Four cells in a row; auto-fit drops to fewer columns when space runs out. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1.5rem 2rem;
+  margin: 0;
+  padding: 2rem 0;
+  /* A painted line along the top edge instead of a straight border. */
+  background: var(--brush-rule) top / 100% 0.75rem no-repeat;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* The number sits on its own line above its description. */
+.facts strong {
+  display: block;
+  color: var(--ink);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+/* 4. Category cards ------------------------------------------------------- */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+
+.card-plain h3,
+.points h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+/* The category name is a link, shown in the text colour with an arrow. */
+.card-plain a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.card-plain a::after {
+  content: " \2192";  /* a right arrow */
+  color: var(--muted);
+}
+
+.card-plain a:hover {
+  text-decoration: underline;
+}
+
+.card-plain p,
+.points p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* 5. Filters -------------------------------------------------------------- */
+
+/* One column on a phone; two columns side by side from 768px up. */
+.split {
+  display: grid;
+  gap: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .split {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.split h2 {
+  margin-bottom: 1.5rem;
+}
+
+.filters {
+  margin: 0;
+  padding: 0;  /* the rows bring their own space */
+}
+
+/* Each row: the filter name on the left, its options on the right. */
+.filters div {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+/* A painted line between rows, but not above the first one. */
+.filters div + div {
+  background: var(--brush-rule) top / 100% 0.5rem no-repeat;
+}
+
+.filters dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.85;  /* lines the small label up with the text beside it */
+}
+
+.filters dd {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+/* 6. Account points ------------------------------------------------------- */
+
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A short swipe of blue paint above each point instead of a full card. */
+.points li {
+  padding-top: 1.5rem;
+  background: url("../img/brush-swipe.svg") left top / 4.5rem 0.75rem no-repeat;
+}
+
+/* 7. Closing call to action ----------------------------------------------- */
+
+.closing {
+  padding-bottom: 0;  /* <main> already leaves room above the footer */
+}
+
+.closing h2 {
+  margin-bottom: 2rem;
+}
+
+.note {
+  margin: 2rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* 8. Motion --------------------------------------------------------------- */
+
+/* The hero rises into place once when the page loads. The rule sits inside */
+/* this media query, so visitors who asked for less motion never get it.    */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-text > *,
+  .hero-keyboard {
+    animation: rise 0.6s ease-out both;
+  }
+
+  /* Each part starts a little after the one above it. */
+  .hero-text > :nth-child(2) { animation-delay: 0.08s; }
+  .hero-text > :nth-child(3) { animation-delay: 0.16s; }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  /* The brushstrokes are painted in one after another: the dash starts */
+  /* shifted out of sight by its whole length and slides into place.    */
+  .hero-paint path {
+    animation: paint 0.9s cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+
+  .hero-paint path:nth-child(1) { animation-delay: 0.2s; }
+  .hero-paint path:nth-child(2) { animation-delay: 0.5s; }
+  .hero-paint path:nth-child(3) { animation-delay: 0.65s; }
+  .hero-paint path:nth-child(4) { animation-delay: 0.9s; animation-duration: 0.4s; }
+
+  /* The keyboard lands on the paint once the big stroke is down. */
+  .hero-keyboard { animation-delay: 0.85s; }
+
+  @keyframes paint {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+}

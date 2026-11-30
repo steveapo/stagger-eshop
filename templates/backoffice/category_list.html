@@ -3,40 +3,44 @@
 {% block title %}Categories | Manage | Stagger{% endblock %}
 
 {% block content %}
-  <h1>Categories</h1>
+  <header class="page-head">
+    <h1>Categories</h1>
+  </header>
   {% include "backoffice/_top.html" %}
 
-  <p><a href="{% url 'manage_category_create' %}">Add a category</a></p>
+  <p><a class="button button-primary" href="{% url 'manage_category_create' %}">Add a category</a></p>
 
   {% if categories %}
-    <table>
-      <caption>All categories</caption>
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Parent</th>
-          <th scope="col">Products</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for category in categories %}
+    <div class="table-scroll" role="region" aria-label="All categories" tabindex="0">
+      <table class="data-table">
+        <caption>All categories</caption>
+        <thead>
           <tr>
-            <th scope="row">{{ category.name }}</th>
-            <td>{{ category.parent|default:"None" }}</td>
-            <td>{{ category.product_count }}</td>
-            <td>
-              <a href="{% url 'manage_category_update' category.pk %}"
-                 aria-label="Edit {{ category.name }}">Edit</a>
-              {% if user.is_administrator %}
-                <a href="{% url 'manage_category_delete' category.pk %}"
-                   aria-label="Delete {{ category.name }}">Delete</a>
-              {% endif %}
-            </td>
+            <th scope="col">Name</th>
+            <th scope="col">Parent</th>
+            <th scope="col">Products</th>
+            <th scope="col">Actions</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% for category in categories %}
+            <tr>
+              <th scope="row">{{ category.name }}</th>
+              <td>{{ category.parent|default:"None" }}</td>
+              <td>{{ category.product_count }}</td>
+              <td class="row-actions">
+                <a href="{% url 'manage_category_update' category.pk %}"
+                   aria-label="Edit {{ category.name }}">Edit</a>
+                {% if user.is_administrator %}
+                  <a href="{% url 'manage_category_delete' category.pk %}"
+                     aria-label="Delete {{ category.name }}">Delete</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% include "backoffice/_pagination.html" %}
   {% else %}
     <p>There are no categories yet.</p>

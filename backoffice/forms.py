@@ -18,6 +18,26 @@ from catalog.models import Brand, Category, Product, ProductImage
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 # The names Pillow gives to the formats we accept.
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
+# The bytes a file of each format ends with: the IEND chunk of a PNG (its
+# name and its fixed checksum) and the "end of image" marker of a JPEG.
+IMAGE_ENDINGS = {"PNG": b"IEND\xaeB`\x82", "JPEG": b"\xff\xd9"}
+
+
+def has_bytes_after_picture(data, image_format):
+    """True when something other than zero bytes follows the picture.
+
+    Pillow stops reading where the picture ends, so a file made of a real
+    picture with a script glued to its end (a "polyglot") passes as a
+    picture. Stored whole, the shop would then keep and hand out bytes it
+    never looked at. Zero bytes are let through: they carry nothing, and
+    some tools pad files with them.
+    """
+    if image_format == "WEBP":
+        # A WebP states its own length: bytes 4 to 7 hold the number of
+        # bytes that follow them, lowest byte first.
+        end = 8 + int.from_bytes(data[4:8], "little")
+        return data[end:].strip(b"\0") != b""
+    return not data.rstrip(b"\0").endswith(IMAGE_ENDINGS[image_format])
 
 
 def check_image_upload(upload):
@@ -40,6 +60,9 @@ def check_image_upload(upload):
         image = Image.open(upload)
         # verify() reads the whole file and raises if it is broken.
         image.verify()
+        # The raw bytes, to look at how the file ends (at most 4 MB).
+        upload.seek(0)
+        data = upload.read()
     except Exception:
         # Pillow raises many different errors for bad files; all mean "no".
         raise ValidationError("Upload a JPEG, PNG or WebP image.")
@@ -48,6 +71,11 @@ def check_image_upload(upload):
         upload.seek(0)
     if image.format not in ALLOWED_IMAGE_FORMATS:
         raise ValidationError("Upload a JPEG, PNG or WebP image.")
+    # This catches bytes glued to the end only. Text hidden inside the
+    # picture (a comment field, for example) still passes; saving a fresh
+    # copy made by Pillow would remove that too.
+    if has_bytes_after_picture(data, image.format):
+        raise ValidationError("The file holds extra data after the image.")
     return upload
 
 

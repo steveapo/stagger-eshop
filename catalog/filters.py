@@ -79,7 +79,9 @@ def apply_filters(qs, params):
     """
     # Search text: matches inside the product name OR the brand name,
     # ignoring upper and lower case.
-    q = params.get("q", "").strip()[:MAX_SEARCH_LENGTH]
+    # The null byte ("\x00") is removed first: PostgreSQL refuses any text
+    # holding it, and the page would answer with a 500 instead of a list.
+    q = params.get("q", "").replace("\x00", "").strip()[:MAX_SEARCH_LENGTH]
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(brand__name__icontains=q))
 
@@ -96,8 +98,9 @@ def apply_filters(qs, params):
     if max_price is not None:
         qs = qs.filter(price__lte=max_price)
 
-    # Colour is free text on the product, compared ignoring case.
-    colour = params.get("colour", "").strip()
+    # Colour is free text on the product, compared ignoring case. It goes
+    # to the database too, so the null byte is removed as for the search.
+    colour = params.get("colour", "").replace("\x00", "").strip()
     if colour:
         qs = qs.filter(colour__iexact=colour)
 

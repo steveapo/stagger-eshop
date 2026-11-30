@@ -3,37 +3,32 @@
 {% block title %}{% if object %}Edit {{ object }}{% else %}Add a product{% endif %} | Manage | Stagger{% endblock %}
 
 {% block content %}
-  <h1>{% if object %}Edit product: {{ object }}{% else %}Add a product{% endif %}</h1>
+  <header class="page-head">
+    <h1>{% if object %}Edit product: {{ object }}{% else %}Add a product{% endif %}</h1>
+  </header>
   {% include "backoffice/_top.html" %}
 
   {# enctype="multipart/form-data" is needed for the browser to send files. #}
-  <form method="post" enctype="multipart/form-data" novalidate>
+  <form class="form" method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
 
-    {% for field in form %}
-      <div>
-        {{ field.label_tag }}
-        {{ field }}
-        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
+    {% include "_form_fields.html" %}
 
     <h2>Gallery pictures</h2>
-    <p>JPEG, PNG or WebP, at most 4 MB each. Every picture needs a description for screen readers.</p>
+    <p class="quiet">JPEG, PNG or WebP, at most 4 MB each. Every picture needs a description for screen readers.</p>
     {# The management form holds hidden counters: how many rows there are. #}
     {{ image_formset.management_form }}
     {{ image_formset.non_form_errors }}
 
     {% for image_form in image_formset %}
-      <fieldset>
+      <fieldset class="panel">
         <legend>Picture {{ forloop.counter }}</legend>
         {# Hidden fields: the row's id and the product it belongs to. #}
         {% for hidden in image_form.hidden_fields %}{{ hidden }}{% endfor %}
         {{ image_form.non_field_errors }}
         {% for field in image_form.visible_fields %}
-          <div>
+          <div class="field">
             {{ field.label_tag }}
             {{ field }}
             {{ field.errors }}
@@ -42,8 +37,8 @@
       </fieldset>
     {% endfor %}
 
-    <button type="submit">Save product</button>
+    <div><button class="button button-primary" type="submit">Save product</button></div>
   </form>
 
-  <p><a href="{% url 'manage_product_list' %}">Back to products</a></p>
+  <p class="actions-row"><a href="{% url 'manage_product_list' %}">Back to products</a></p>
 {% endblock %}
