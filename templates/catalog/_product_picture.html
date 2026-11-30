@@ -1,0 +1,21 @@
+{% load static %}
+{# The picture of one product. Expects "product", and optionally "picture_class" #}
+{# (a class for the image) and "alt" (text for a screen reader; empty when the  #}
+{# product name is already written next to the picture).                      #}
+{# A product without its own picture gets a drawing of its kind: <picture>     #}
+{# shows the first <source> it finds and falls back to the <img> (a keycap).   #}
+{% if product.iso_image %}
+  <img class="{{ picture_class }}" src="{{ product.iso_image.url }}" alt="{{ alt }}" width="400" height="300">
+{% else %}
+  {# data-product: pictures.js reads it to pick the drawing for this product. #}
+  <picture data-product="{{ product.slug }}">
+    {% if product.layout %}
+      <source srcset="{% static 'img/keyboard-60.svg' %}">
+    {% elif product.switch_type %}
+      <source srcset="{% static 'img/switch.svg' %}">
+    {% elif "cable" in product.slug %}
+      <source srcset="{% static 'img/cable.svg' %}">
+    {% endif %}
+    <img class="{{ picture_class }}" src="{% static 'img/placeholder-iso.svg' %}" alt="{{ alt }}" width="400" height="300">
+  </picture>
+{% endif %}
