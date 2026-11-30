@@ -3,7 +3,9 @@
 // - Typing in a text field: one soft click per key. Never in a password
 //   field: the sound would tell people nearby how long it is.
 // - The keyboard drawing on the home page: the same click when the
-//   pointer enters a key, when a key is clicked, or when its real key is pressed.
+//   pointer enters a key, when a key is clicked, or when its real key is
+//   pressed. And a soft "tink" when one of its layers stops moving
+//   (motion.js calls Clack.settle).
 // - The speaker button in the menu turns the sounds on and off; the
 //   choice is kept in localStorage. Visitors who asked their system for
 //   less motion start with the sounds off.
@@ -91,6 +93,35 @@
     source.connect(filter).connect(envelope).connect(master);
     source.start(now, 0, 0.03);  // always the same 30 ms of the noise
   }
+
+  // The settle tone: a soft "tink" when a layer of the home page's
+  // keyboard stops. A sine wave is one pure pitch, with no hiss.
+  // layer: 0 (keycaps) to 3 (sensor board). opening: true when the layer
+  // has reached its lifted place, false when it is back home.
+  function settle(layer, opening) {
+    if (!ready()) {
+      return;
+    }
+    const now = audio.currentTime;
+    // 880 Hz (the note A), two semitones higher for each layer, so the
+    // four tones climb like a little tune. Closing is a fourth lower
+    // (x 0.75) and half as loud: the board settling back down.
+    const pitch = 880 * Math.pow(2, (layer * 2) / 12) * (opening ? 1 : 0.75);
+    const volume = opening ? 0.5 : 0.25;
+
+    const tone = audio.createOscillator();
+    tone.type = "sine";
+    tone.frequency.value = pitch;
+    // Up in 5 ms, then a fade that is gone by 150 ms.
+    const envelope = audio.createGain();
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(volume, now + 0.005);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+    tone.connect(envelope).connect(master);
+    tone.start(now);
+    tone.stop(now + 0.16);
+  }
+  window.Clack = { settle: settle };
 
   // --- Typing in text fields ----------------------------------------------
 
