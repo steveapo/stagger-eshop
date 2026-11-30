@@ -145,8 +145,10 @@ main:focus {
   font-size: 0.9375rem;
 }
 
-/* Each link is at least 44px tall (2.75rem), so a finger can hit it. */
-.site-links a {
+/* Each link is at least 44px tall (2.75rem), so a finger can hit it.  */
+/* "> li >": only the menu's own links, not the links inside the mini */
+/* cart panel, which also sits in this list.                          */
+.site-links > li > a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -155,8 +157,8 @@ main:focus {
 }
 
 /* The open page and the hovered link are shown in the main text colour. */
-.site-links a:hover,
-.site-links a[aria-current="page"] {
+.site-links > li > a:hover,
+.site-links > li > a[aria-current="page"] {
   color: var(--ink);
 }
 
@@ -1416,6 +1418,191 @@ canvas {
   }
 }
 
+/* The mini cart under "Cart" in the menu (minicart.js). ---------------- */
+
+/* The panel hangs from the Cart item of the menu. */
+.nav-cart {
+  position: relative;
+}
+
+/* minicart.js turns the Cart link into this button; it looks the same. */
+.nav-cart-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-cart-button:hover,
+.nav-cart-button[aria-expanded="true"] {
+  color: var(--ink);
+}
+
+/* A white panel, centred under the word Cart, about 360px wide. It is a */
+/* column: head, status, then the lines, which scroll inside when the   */
+/* cart is long (max-height), while the panel's edge stays in place.    */
+.mini-cart {
+  position: absolute;
+  top: calc(100% + 0.625rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 22.5rem;
+  max-height: min(70vh, 36rem);
+  padding: 0.75rem 1.25rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(15, 15, 18, 0.12);  /* soft, ink at 12% */
+  color: var(--ink);
+}
+
+/* The "hidden" attribute must win over display: flex above. */
+.mini-cart[hidden] {
+  display: none;
+}
+
+/* The small caret pointing up at Cart: a white square turned 45°, with */
+/* the panel's border on its two upper sides.                           */
+.mini-cart::before {
+  content: "";
+  position: absolute;
+  top: -0.4rem;
+  left: calc(50% - 0.375rem);
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+.mini-cart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mini-cart-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* The cross's square has empty space; this lines the cross up with the */
+/* right edge of the lines below, as on the cart page.                  */
+.mini-cart-head .icon-button {
+  margin-right: -0.75rem;
+}
+
+/* The part that scrolls. min-height: 0 lets it shrink inside the column. */
+/* The side padding (taken back by the margin) leaves room for a line's  */
+/* highlight, so nothing sticks out and no sideways scrollbar appears.   */
+.mini-cart [data-mini-cart-body] {
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+}
+
+/* Lines in the panel always use the phone layout of the cart page: two */
+/* rows beside a small picture, since the panel is narrow on any screen. */
+.mini-cart .cart-line {
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "picture info   remove"
+    "picture amount total";
+  gap: 0.5rem 0.75rem;
+}
+
+.mini-cart .line-list > li {
+  padding: 0.75rem 0.5rem;
+  margin-inline: -0.5rem;  /* room for the highlight, text stays in line */
+  border-radius: var(--radius);
+}
+
+/* The cross pulls back only as far as the line's own padding, so it */
+/* stays inside the panel.                                            */
+.mini-cart .cart-line .line-remove {
+  margin-right: -0.5rem;
+}
+
+/* The line just added: the pale accent blue, fading out (2 seconds; */
+/* minicart.js removes the class after the same time).               */
+.mini-cart .is-new {
+  animation: mini-cart-new 2s ease-out;
+}
+
+@keyframes mini-cart-new {
+  from { background-color: #e3eafc; }
+  to { background-color: transparent; }
+}
+
+/* Less motion: no fade, the blue just stays while the class is on. */
+@media (prefers-reduced-motion: reduce) {
+  .mini-cart .is-new {
+    animation: none;
+    background-color: #e3eafc;
+  }
+}
+
+/* Total, the checkout button across the panel, and "View cart". */
+.mini-cart-foot {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.mini-cart-foot .button {
+  width: 100%;
+}
+
+/* "View cart": 44px tall for a finger, centred under the button. */
+.mini-cart-foot > a:not(.button) {
+  justify-self: center;
+  padding: 0.6875rem 0;
+  margin-top: -0.75rem;  /* the padding above takes the place of the gap */
+}
+
+.mini-cart-empty p {
+  margin: 0.5rem 0 1rem;
+  color: var(--muted);
+}
+
+/* On a phone: a sheet across the whole width, fixed just under the     */
+/* header (minicart.js measures where it ends: --sheet-top), so it is   */
+/* in view even after the page has scrolled. No caret.                  */
+@media (max-width: 599px) {
+  .mini-cart {
+    position: fixed;
+    top: var(--sheet-top, 0);
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: calc(100vh - var(--sheet-top, 0px));
+    transform: none;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+
+  .mini-cart::before {
+    display: none;
+  }
+
+  /* A blur on the header would make "fixed" above mean "fixed inside   */
+  /* the header". So here the header is plain page colour, with no blur. */
+  .site-header {
+    background: var(--bg);
+    backdrop-filter: none;
+  }
+}
+
 /* One order in the list of orders: number, date, status and total in a */
 /* row from 600px up, in two rows of two on a phone. "relative" lets    */
 /* the link of the number cover the whole row (see ::after below).      */
@@ -1783,7 +1970,7 @@ canvas {
 
   /* The icon has empty space inside its square; this pulls it back to */
   /* the same distance from its neighbour as the links.                */
-  .site-links .icon-button {
+  .site-links > li > form > .icon-button {
     margin-left: -0.5rem;
   }
 }
