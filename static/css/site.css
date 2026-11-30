@@ -1015,6 +1015,19 @@ fieldset {
   --tint: #e3eafc;    /* the pale blue of the accent parts */
 }
 
+/* A drawing is a picture, not text: its letters can never be selected. */
+/* Without this, a double click or a fast run of clicks on the keys     */
+/* paints their legends in the blue of a text selection, and Select All */
+/* (Cmd+A) does too. Every drawing iso.js makes is an svg.iso, so this  */
+/* one rule covers the hero, the loader, the cards, the product page,   */
+/* the large view, the dashboard and the suggestions. Page text stays   */
+/* selectable. (The legends already let clicks through to their key:   */
+/* see "pointer-events: none" on .legend below.)                       */
+.iso {
+  -webkit-user-select: none;  /* Safari */
+  user-select: none;
+}
+
 /* Every drawing is made of flat faces with a thin outline. */
 .iso .face {
   fill: var(--bg);
