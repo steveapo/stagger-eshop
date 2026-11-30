@@ -37,3 +37,19 @@ class User(AbstractUser):
     def is_staff_role(self):
         """True for anyone who may edit the catalogue: privileged or administrator."""
         return self.role in (self.Role.PRIVILEGED, self.Role.ADMIN)
+
+
+class LoginAttempt(models.Model):
+    """Counts the failed logins for one typed username (see accounts/lockout.py).
+
+    The username is plain text, not a link to User, because wrong guesses
+    for names that do not exist are counted the same way as real ones.
+    """
+
+    # Stored in lower case, so "Ann" and "ann" share one row.
+    username = models.CharField(max_length=150, unique=True)
+    failures = models.PositiveIntegerField(default=0)
+    last_failure = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.username}: {self.failures} failed logins"
