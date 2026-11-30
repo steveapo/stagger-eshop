@@ -9,45 +9,17 @@
 
   var track = document.querySelector('[data-scroll]');
   var stage = track.querySelector('.stage'); // the part that stays in view
-  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   // ---- 1. Scroll ------------------------------------------------------
-  var target = 0;   // where the scroll position says we should be
-  var current = 0;  // where the drawing is now
-  var running = false;
-
-  function frame() {
-    // Move a small part of the way each frame. The drawing then follows
-    // the scroll softly instead of jumping.
-    current += (target - current) * (calm ? 1 : 0.1);
-    if (Math.abs(target - current) < 0.001) { current = target; }
-    track.style.setProperty('--p', current.toFixed(4));
+  // Iso.explode writes --p on the track and pulls the layers apart, with
+  // a sound as each comes loose: the same movement as a product picture
+  // under the pointer. Here the scroll position says where it must be.
+  var move = window.Iso.explode(track, function (p) {
     // Five layers, five captions: the stylesheet shows the one for this part.
-    track.setAttribute('data-step', Math.min(4, Math.floor(current * 5)));
+    track.setAttribute('data-step', Math.min(4, Math.floor(p * 5)));
     // The labels fade in from 0.82 (home.css, .notes). From then on the
     // board slides back to the left to make room for them.
-    track.classList.toggle('notes-on', current > 0.82);
-    detachSounds();
-    if (current !== target) {
-      requestAnimationFrame(frame);
-    } else {
-      running = false;
-    }
-  }
-
-  // ---- A sound when a layer comes loose or seats again --------------------
-  // The four layers that lift (keycaps, switches, plate, sensor board)
-  // use the same sum as home.css: layer k moves while --p goes from k/5
-  // to (k+1)/5 (Iso.stages). The moment one starts to lift, clack.js
-  // plays the sound of it coming loose; the moment it is back home, a
-  // softer one (Iso.detaches finds both moments). With "reduce motion"
-  // nothing moves, so nothing plays.
-  var home = [];
-  function detachSounds() {
-    window.Iso.detaches(window.Iso.stages(current, 4, 5), home, function (k, lifting) {
-      if (!calm && window.Clack) { window.Clack.detachSound(k, lifting); }
-    });
-  }
+    track.classList.toggle('notes-on', p > 0.82);
+  });
 
   function measure() {
     var box = track.getBoundingClientRect();
@@ -55,8 +27,7 @@
     // The stage stops below the site header, so the scene starts when
     // the top of the track reaches that line, not the top of the window.
     var start = window.innerHeight - stage.offsetHeight;
-    target = Math.min(1, Math.max(0, (start - box.top) / room));
-    if (!running) { running = true; requestAnimationFrame(frame); }
+    move(Math.min(1, Math.max(0, (start - box.top) / room)));
   }
 
   // ---- The board in the middle until the labels come --------------------

@@ -1136,6 +1136,27 @@ fieldset {
     0, 0);
 }
 
+/* Layers that come apart: one movement for every drawing. --p is how   */
+/* far the drawing has come apart, from 0 (together) to 1 (apart).      */
+/* The home page's keyboard sets it from the scroll, a product picture  */
+/* when the pointer is on it (both through Iso.explode in iso.js).      */
+/* The layers lift one after the other, from the top down: each moves   */
+/* in its own fifth of --p, and clamp() keeps each movement between     */
+/* "not started" (0) and "done" (1). Iso.stages does the same sum, to   */
+/* know when to play a sound. Where no --p is set (the shop cards, the  */
+/* thumbnails), var() has nothing to give, so nothing moves.            */
+/* The keyboards' layers: keycaps, switches, plate, sensor board.       */
+.lift-cap { transform: translateY(calc(clamp(0, var(--p) * 5, 1) * -150px)); }
+.lift-switch { transform: translateY(calc(clamp(0, (var(--p) - 0.2) * 5, 1) * -106px)); }
+.lift-plate { transform: translateY(calc(clamp(0, (var(--p) - 0.4) * 5, 1) * -68px)); }
+.lift-board { transform: translateY(calc(clamp(0, (var(--p) - 0.6) * 5, 1) * -34px)); }
+/* The small drawings, at the same times: the top part (or the lid) in  */
+/* the first fifth, the part under it in the second. They are drawn at */
+/* a smaller scale, so they lift less far.                              */
+.lift2 { transform: translateY(calc(clamp(0, var(--p) * 5, 1) * -28px)); }
+.lift1 { transform: translateY(calc(clamp(0, (var(--p) - 0.2) * 5, 1) * -14px)); }
+.hinge { --turn: calc(clamp(0, var(--p) * 5, 1) * 100deg); }
+
 .product-card h2,
 .product-card h3 {
   margin: 0;
@@ -1309,19 +1330,6 @@ fieldset {
     width: min(calc(96vw - 1.5rem), calc((92vh - 4rem) * 4 / 3));
   }
 }
-
-/* A drawing in the large view comes apart (lightbox.js). The script     */
-/* writes --t0 to --t3 on the drawing: how far each layer of            */
-/* Iso.LAYERS has gone, from 0 (home) to 1 (lifted). The keyboards'      */
-/* layers lift as far as on the home page; the parts of the small        */
-/* drawings less, since those are drawn at a smaller scale.              */
-.lightbox .lift-cap { transform: translateY(calc(var(--t0, 0) * -150px)); }
-.lightbox .lift-switch { transform: translateY(calc(var(--t1, 0) * -106px)); }
-.lightbox .lift-plate { transform: translateY(calc(var(--t2, 0) * -68px)); }
-.lightbox .lift-board { transform: translateY(calc(var(--t3, 0) * -34px)); }
-.lightbox .lift2 { transform: translateY(calc(var(--t0, 0) * -28px)); }
-.lightbox .lift1 { transform: translateY(calc(var(--t1, 0) * -14px)); }
-.lightbox .hinge { --turn: calc(var(--t0, 0) * 100deg); }
 
 /* The labels of the keyboard are for the home page. */
 .lightbox .notes { display: none; }

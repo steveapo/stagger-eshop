@@ -572,16 +572,14 @@
   // switches (or the part under it), then the plate, then the board.
   var LAYERS = ['.lift-cap, .lift2, .hinge', '.lift-switch, .lift1', '.lift-plate', '.lift-board'];
 
-  // Where each of "count" layers stands when the whole movement is at p
-  // (0 together, 1 apart). The layers move one after the other: layer k
-  // moves while p goes from k / slots to (k + 1) / slots. Each answer is
-  // between 0 (home) and 1 (lifted).
-  function stages(p, count, slots) {
-    var out = [];
-    for (var k = 0; k < count; k++) {
-      out.push(Math.min(1, Math.max(0, (p - k / slots) * slots)));
-    }
-    return out;
+  // Where each layer stands when the whole drawing is at p (0 together,
+  // 1 apart), with the same sum as the stylesheet (site.css, "Layers
+  // that come apart"): layer k moves while p goes from k/5 to (k+1)/5.
+  // Each answer is between 0 (home) and 1 (lifted).
+  function stages(p) {
+    return LAYERS.map(function (selector, k) {
+      return Math.min(1, Math.max(0, (p - k / 5) * 5));
+    });
   }
 
   // Call moved(k, lifting) for each layer that has just left its home
@@ -600,9 +598,94 @@
     });
   }
 
+  // Pull the drawings in "box" apart or put them back together, the same
+  // way everywhere: the home page's keyboard as you scroll, and the
+  // product picture under the pointer. It writes --p on box (0 together,
+  // 1 apart); the stylesheet turns it into the movement of each layer.
+  // It returns move(goal, seconds):
+  //  - move(goal) sets where p must go at once (the home page gives the
+  //    scroll position, many times a second);
+  //  - move(goal, seconds) lets that place travel to the goal in that many
+  //    seconds, like a steady scroll through the home page (a hover).
+  // Either way p follows a tenth of the way each frame, so it glides, and
+  // a change of mind halfway turns it round from where it is. The moment
+  // a layer comes loose, and the moment it seats again, clack.js plays a
+  // soft sound. onFrame(p), if given, runs after each frame.
+  // With "reduce motion", p jumps instead of gliding and nothing sounds;
+  // a hover then does nothing at all, so the drawing stays together.
+  function explode(box, onFrame) {
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var p = 0;          // where the drawing is now
+    var aim = 0;        // where it is heading this frame
+    var goal = 0;       // where the aim travels to
+    var speed = 0;      // how fast the aim travels (per second); 0: at once
+    var before = null;  // the time of the last frame
+    var running = false;
+    var home = [];      // for detaches(): which layers were home
+
+    function frame(time) {
+      var dt = before === null ? 0 : (time - before) / 1000;
+      before = time;
+      if (!speed) {
+        aim = goal;
+      } else if (goal > aim) {
+        aim = Math.min(goal, aim + dt * speed);
+      } else {
+        aim = Math.max(goal, aim - dt * speed);
+      }
+      p += (aim - p) * (calm ? 1 : 0.1);
+      if (Math.abs(aim - p) < 0.001) { p = aim; }
+      box.style.setProperty('--p', p.toFixed(4));
+      detaches(stages(p), home, function (k, lifting) {
+        if (!calm && window.Clack && box.querySelector(LAYERS[k])) {
+          window.Clack.detachSound(k, lifting);
+        }
+      });
+      if (onFrame) { onFrame(p); }
+      if (p !== goal) {
+        requestAnimationFrame(frame);
+      } else {
+        running = false;
+        before = null;
+      }
+    }
+
+    return function move(to, seconds) {
+      if (calm && seconds) {
+        return;
+      }
+      goal = to;
+      speed = seconds ? 1 / seconds : 0;
+      if (!running) {
+        running = true;
+        requestAnimationFrame(frame);
+      }
+    };
+  }
+
+  // Fit the view of a drawing around it both together and apart, so no
+  // part leaves the picture while it lifts. --p on the drawing itself
+  // places every layer for the measure; it is taken off again after.
+  function fit(svg) {
+    svg.style.setProperty('--p', 1);
+    var a = svg.getBBox();
+    svg.style.setProperty('--p', 0);
+    var b = svg.getBBox();
+    svg.style.removeProperty('--p');
+    if (!a.width) {
+      return; // not on screen: nothing to measure
+    }
+    var left = Math.min(a.x, b.x);
+    var top = Math.min(a.y, b.y);
+    var width = Math.max(a.x + a.width, b.x + b.width) - left;
+    var height = Math.max(a.y + a.height, b.y + b.height) - top;
+    var pad = Math.max(width, height) * 0.06;
+    svg.setAttribute('viewBox', [left - pad, top - pad, width + 2 * pad, height + 2 * pad].join(' '));
+  }
+
   // The few things the other scripts need.
   window.Iso = {
     block: block, legend: legend, group: group, draw: draw, place: place, mount: mount,
-    LAYERS: LAYERS, stages: stages, detaches: detaches
+    stages: stages, detaches: detaches, explode: explode, fit: fit
   };
 }());
