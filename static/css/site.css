@@ -463,6 +463,96 @@ main input[type="file"] {
   min-height: 2.75rem;
 }
 
+/* Menus (<select>) that open as the site's own dropdown panel, not the  */
+/* system list. "appearance: base-select" lets CSS style the open list   */
+/* (::picker(select)), its options, the arrow and the tick, while it     */
+/* stays a real <select>: the keyboard, screen readers, form sending and */
+/* the scripts all work as before. Browsers that do not know it skip     */
+/* this block (@supports) and show their own list under the same closed */
+/* field, styled by the rule for inputs above.                           */
+@supports (appearance: base-select) {
+  main select,
+  main select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* The closed field: the chosen option, then the arrow on the right. */
+  main select {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+
+  /* The arrow: a chevron drawn with the icon line style, used as a mask */
+  /* so it takes the muted text colour. It turns over when open.         */
+  main select::picker-icon {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    margin-left: auto;
+    background-color: var(--muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 0.15s;
+  }
+
+  main select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  /* The open list: a white panel like the mini cart, never wider than */
+  /* the screen, scrolling inside when it is long.                     */
+  main select::picker(select) {
+    margin-block: 0.375rem;
+    padding: 0.375rem;
+    max-width: calc(100vw - 2rem);
+    max-height: min(20rem, 60vh);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(15, 15, 18, 0.12);
+  }
+
+  /* One option: 44px tall for a finger, the tick on its right. */
+  main select option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+  }
+
+  main select option:hover,
+  main select option:focus-visible {
+    background: #e3eafc;  /* the pale accent blue */
+    outline: none;
+  }
+
+  /* The chosen option: accent blue, bold, with a tick. */
+  main select option:checked {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  main select option::checkmark {
+    order: 1;  /* after the words, not before */
+    margin-left: auto;
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main select::picker-icon {
+    transition: none;
+  }
+}
+
 /* Django marks a field that failed validation with aria-invalid. */
 /* ".field" makes this rule as strong as the field rule above (both     */
 /* count two classes or attributes), and coming later it wins, so the   */
