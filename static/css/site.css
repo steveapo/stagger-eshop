@@ -1035,6 +1035,118 @@ fieldset {
   list-style: none;
 }
 
+/* A picture that opens large (lightbox.js makes the box a button). It */
+/* shows no button look of its own: only the zoom pointer.             */
+.zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+}
+
+/* Two classes, so it beats Bootstrap's "pointer" rule for buttons. */
+.product-media .zoom {
+  cursor: zoom-in;
+}
+
+.zoom picture {
+  display: block;
+}
+
+.zoom .product-picture {
+  margin: 0;
+}
+
+/* The large view: a white tile in the middle of the screen, at most  */
+/* 90% of its width and 85% of its height. The dialog has no padding, */
+/* so a click on its edge counts as a click on the backdrop.          */
+.lightbox {
+  max-width: 90vw;
+  max-height: 85vh;
+  padding: 0;
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: 0 16px 48px rgba(15, 15, 18, 0.2);
+}
+
+.lightbox::backdrop {
+  background: rgba(15, 15, 18, 0.6);  /* the ink colour, dimmed */
+}
+
+/* The cross in the top-right corner, above the picture. */
+.lightbox-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.lightbox-frame {
+  padding: 1.5rem;
+}
+
+/* The copy of the picture: a 4:3 box (like everywhere else) as large as */
+/* fits, whether the width or the height runs out first. A photo is     */
+/* shown whole (object-fit: contain); a drawing scales with its box.     */
+.lightbox-frame .product-picture,
+.lightbox-frame img {
+  display: block;
+  width: min(calc(90vw - 3rem), calc((85vh - 3rem) * 4 / 3));
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* On a phone it takes almost the whole screen. */
+@media (max-width: 599px) {
+  .lightbox {
+    max-width: 96vw;
+    max-height: 92vh;
+  }
+
+  .lightbox-frame {
+    padding: 3.25rem 0.75rem 0.75rem;  /* room for the cross on top */
+  }
+
+  .lightbox-frame .product-picture,
+  .lightbox-frame img {
+    width: min(calc(96vw - 1.5rem), calc((92vh - 4rem) * 4 / 3));
+  }
+}
+
+/* A short fade and grow when it opens. */
+.lightbox[open] {
+  animation: lightbox-in 0.18s ease-out;
+}
+
+.lightbox[open]::backdrop {
+  animation: lightbox-fade 0.18s ease-out;
+}
+
+@keyframes lightbox-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lightbox-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox[open],
+  .lightbox[open]::backdrop {
+    animation: none;
+  }
+}
+
 /* The buying column: each part under the one before, evenly spaced. */
 .product-buy {
   display: grid;

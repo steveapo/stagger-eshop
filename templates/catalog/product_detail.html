@@ -24,13 +24,18 @@
 
   <div class="product">
     {# Pictures: the main one, then the gallery. With neither, the placeholder. #}
+    {# Each sits in a data-zoom box: lightbox.js turns the box into a button  #}
+    {# that shows the picture large. data-zoom holds the words for its name.  #}
     <div class="product-media">
       {% with images=product.images.all %}
         {% if product.iso_image %}
-          <img class="product-picture panel" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
+          <div class="zoom" data-zoom="{{ product.name }}">
+            <img class="product-picture panel" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
+          </div>
         {% elif not images %}
           {# Stand-in pictures by kind of product, as on the cards. #}
           {# data-product: pictures.js reads it to pick the drawing. #}
+          <div class="zoom" data-zoom="{{ product.name }}">
           <picture data-product="{{ product.slug }}">
             {% if product.layout %}
               <source srcset="{% static 'img/keyboard-60.svg' %}">
@@ -42,19 +47,37 @@
             <img class="product-picture panel" src="{% static 'img/placeholder-iso.svg' %}"
                  alt="{{ product.name }} (no picture yet)" width="400" height="300">
           </picture>
+          </div>
         {% endif %}
         {% if images %}
           <ul class="product-gallery">
             {% for picture in images %}
               {# A gallery row may exist before its file is uploaded. #}
               {% if picture.image %}
-                <li><img class="product-picture" src="{{ picture.image.url }}" alt="{{ picture.alt_text }}"></li>
+                <li>
+                  <div class="zoom" data-zoom="{{ picture.alt_text|default:product.name }}">
+                    <img class="product-picture" src="{{ picture.image.url }}" alt="{{ picture.alt_text }}">
+                  </div>
+                </li>
               {% endif %}
             {% endfor %}
           </ul>
         {% endif %}
       {% endwith %}
     </div>
+
+    {# The large view of a picture. A native <dialog> opened with           #}
+    {# showModal() dims the page behind it, keeps the keyboard inside and   #}
+    {# closes on Escape by itself. lightbox.js puts a copy of the clicked   #}
+    {# picture in the frame. method="dialog" lets the cross close it.       #}
+    <dialog id="lightbox" class="lightbox">
+      <form method="dialog">
+        <button class="icon-button lightbox-close" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </form>
+      <div class="lightbox-frame" data-lightbox-frame></div>
+    </dialog>
 
     <div class="product-buy">
       <p class="product-price">&euro;{{ product.price }}</p>
@@ -158,4 +181,6 @@
   {# iso.js makes the drawings; pictures.js puts the right one on the page. #}
   <script src="{% static 'js/iso.js' %}" defer></script>
   <script src="{% static 'js/pictures.js' %}" defer></script>
+  {# After pictures.js, so the drawings are in place before they are copied. #}
+  <script src="{% static 'js/lightbox.js' %}" defer></script>
 {% endblock %}
