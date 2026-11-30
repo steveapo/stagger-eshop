@@ -13,14 +13,25 @@
   <div class="account-layout">
     {# enctype is needed for the avatar: without it the browser sends only #}
     {# the file's name, not the file itself.                               #}
-    <form class="form panel" method="post" enctype="multipart/form-data" novalidate>
-      {% csrf_token %}
-      {{ form.non_field_errors }}
+    {# data-autosave: autosave.js saves the form a moment after the typing #}
+    {# stops, and at once when a field is left or a picture is chosen.   #}
+    {# After a save it copies the fresh form and account card (the new    #}
+    {# picture) from the answer; with errors, only the error messages.    #}
+    <div>
+      {# "Saving…" / "Saved", read out by screen readers (aria-live). #}
+      <p id="profile-status" class="autosave-status" aria-live="polite"></p>
+      <form id="profile-form" class="form panel" method="post" enctype="multipart/form-data" novalidate
+            data-autosave data-autosave-status="profile-status"
+            data-autosave-swap="profile-form account-card">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
 
-      {% include "_form_fields.html" %}
+        {% include "_form_fields.html" %}
 
-      <div><button class="button button-primary" type="submit">Save changes</button></div>
-    </form>
+        {# Without JavaScript this button saves; with it, it is hidden. #}
+        <div data-autosave-fallback><button class="button button-primary" type="submit">Save changes</button></div>
+      </form>
+    </div>
 
     {% include "accounts/_account_card.html" %}
   </div>
