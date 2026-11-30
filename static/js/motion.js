@@ -1,7 +1,6 @@
 // motion.js: everything that moves after the page is drawn.
 //  1. scroll: writes --p (0 at the start of the scene, 1 at its end)
 //  2. your keyboard: a real key presses the same key in the drawing
-//  3. click: pressing one key sends a wave through the others
 // Hover is plain CSS and needs no script.
 (function () {
   'use strict';
@@ -83,34 +82,12 @@
     keys[code] = (keys[code] || []).concat(key);
   });
 
-  // ---- The wave ---------------------------------------------------------
-  // A key in the wave gets the class "wave" for a moment. It is a
-  // different class from "down", so a wave never lets go of a key that
-  // is still held.
-  function tap(key, delay) {
-    setTimeout(function () { key.classList.add('wave'); }, delay);
-    setTimeout(function () { key.classList.remove('wave'); }, delay + 180);
-  }
-
-  function wave(from) {
-    var x = Number(from.getAttribute('data-x'));
-    var y = Number(from.getAttribute('data-y'));
-    Array.prototype.forEach.call(all, function (key) {
-      // The further a key is from the start, the later it goes down.
-      var far = Math.hypot(key.getAttribute('data-x') - x, key.getAttribute('data-y') - y);
-      // With "reduce motion" only the pressed key answers.
-      if (!calm || key === from) { tap(key, far * 45); }
-    });
-  }
-
   document.addEventListener('keydown', function (event) {
     // Leave form fields alone: typing there must stay normal typing.
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) { return; }
     var hit = keys[event.code];
     if (!hit) { return; }
     hit.forEach(function (key) { key.classList.add('down'); });
-    // A held key repeats its keydown; start the wave only on the first.
-    if (!event.repeat) { wave(hit[0]); }
   });
 
   document.addEventListener('keyup', function (event) {
@@ -120,11 +97,5 @@
   // If the window loses focus no keyup arrives, so let every key up.
   window.addEventListener('blur', function () {
     Array.prototype.forEach.call(all, function (key) { key.classList.remove('down'); });
-  });
-
-  // ---- 3. Click: the same wave ----------------------------------------------
-  track.addEventListener('click', function (event) {
-    var hit = event.target.closest('.key');
-    if (hit) { wave(hit); }
   });
 }());
