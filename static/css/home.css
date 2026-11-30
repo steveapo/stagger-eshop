@@ -172,12 +172,9 @@
 
 /* 4. What moves in the keyboard ------------------------------------------- */
 
-/* Scrolling lifts the layers one after the other, from the top down.    */
-/* clamp() keeps each movement between "not started" (0) and "done" (1). */
-.lift-cap { transform: translateY(calc(clamp(0, var(--p) * 5, 1) * -150px)); }
-.lift-switch { transform: translateY(calc(clamp(0, (var(--p) - 0.2) * 5, 1) * -106px)); }
-.lift-plate { transform: translateY(calc(clamp(0, (var(--p) - 0.4) * 5, 1) * -68px)); }
-.lift-board { transform: translateY(calc(clamp(0, (var(--p) - 0.6) * 5, 1) * -34px)); }
+/* Scrolling lifts the layers one after the other, from the top down:  */
+/* motion.js writes --p and site.css ("Layers that come apart") moves   */
+/* each layer, the same way as a product picture under the pointer.     */
 
 /* The whole board sits in the middle of the drawing (motion.js measures */
 /* --board-shift) and slides back to its place on the left when the      */
