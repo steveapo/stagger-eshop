@@ -53,7 +53,7 @@
                          value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" required>
                 </div>
                 {# Without JavaScript this button sends the form; with it, it is hidden. #}
-                <button class="button button-quiet" type="submit" data-autosave-fallback aria-label="Update the quantity of {{ item.product.name }}">Update</button>
+                <button class="button button-quiet" type="submit" data-autosave-fallback aria-label="Update the quantity of {{ item.product.name }}">{% include "icons/check.html" %} Update</button>
               </form>
 
               <p id="line-total-{{ item.product.pk }}" class="line-total">&euro;{{ item.line_total }}</p>
@@ -80,8 +80,8 @@
           <div><dt>Products</dt><dd>{{ items|length }}</dd></div>
           <div class="summary-total"><dt>Total</dt><dd>&euro;{{ total }}</dd></div>
         </dl>
-        <a class="button button-primary" href="{% url 'checkout' %}">Go to checkout</a>
-        <p class="summary-note"><a href="{% url 'product_list' %}">Continue shopping</a></p>
+        <a class="button button-primary" href="{% url 'checkout' %}">Go to checkout {% include "icons/arrow-right.html" %}</a>
+        <p class="summary-note"><a href="{% url 'product_list' %}">{% include "icons/arrow-left.html" %} Continue shopping</a></p>
       </aside>
     </div>
   {% endif %}
@@ -95,8 +95,8 @@
       <h2>Your cart is empty.</h2>
       <p>Pick a board, a set of caps or a handful of switches, and they wait here until you check out.</p>
       <p class="actions-row">
-        <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
-        <a href="{% url 'order_list' %}">Your orders</a>
+        <a class="button button-primary" href="{% url 'product_list' %}">{% include "icons/bag.html" %} Browse the shop</a>
+        <a href="{% url 'order_list' %}">{% include "icons/box.html" %} Your orders</a>
       </p>
     </div>
   </div>

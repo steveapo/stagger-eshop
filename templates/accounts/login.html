@@ -25,7 +25,7 @@
 
         {# Carries the page the person first asked for through the POST. #}
         <input type="hidden" name="next" value="{{ next }}">
-        <div><button class="button button-primary" type="submit">Log in</button></div>
+        <div><button class="button button-primary" type="submit">{% include "icons/log-in.html" %} Log in</button></div>
       </form>
 
       <p class="auth-switch">New here? <a href="{% url 'register' %}">Create an account</a></p>

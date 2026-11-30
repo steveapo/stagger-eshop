@@ -42,7 +42,7 @@
       </fieldset>
     {% endfor %}
 
-    <div {% if object %}data-autosave-fallback{% endif %}><button class="button button-primary" type="submit">{% if object %}Save product{% else %}Create product{% endif %}</button></div>
+    <div {% if object %}data-autosave-fallback{% endif %}><button class="button button-primary" type="submit">{% if object %}{% include "icons/check.html" %} Save product{% else %}{% include "icons/plus.html" %} Create product{% endif %}</button></div>
   </form>
 
   <p class="actions-row"><a href="{% url 'manage_product_list' %}">Back to products</a></p>

@@ -120,9 +120,9 @@
             <label for="id_in_stock">In stock only</label>
           </div>
           <div class="actions-row">
-            <button class="button button-primary" type="submit" data-autosave-fallback>Apply</button>
+            <button class="button button-primary" type="submit" data-autosave-fallback>{% include "icons/check.html" %} Apply</button>
             {# The bare path drops every filter. #}
-            <a href="{{ request.path }}">Reset</a>
+            <a href="{{ request.path }}">{% include "icons/rotate.html" %} Reset</a>
           </div>
         </div>
       </details>
@@ -167,11 +167,11 @@
         <nav aria-label="Pages">
           <ul class="pager">
             {% if page_obj.has_previous %}
-              <li><a class="button button-quiet" href="{% querystring page=page_obj.previous_page_number %}">Previous</a></li>
+              <li><a class="button button-quiet" href="{% querystring page=page_obj.previous_page_number %}">{% include "icons/arrow-left.html" %} Previous</a></li>
             {% endif %}
             <li class="quiet" aria-current="page">Page {{ page_obj.number }} of {{ paginator.num_pages }}</li>
             {% if page_obj.has_next %}
-              <li><a class="button button-quiet" href="{% querystring page=page_obj.next_page_number %}">Next</a></li>
+              <li><a class="button button-quiet" href="{% querystring page=page_obj.next_page_number %}">Next {% include "icons/arrow-right.html" %}</a></li>
             {% endif %}
           </ul>
         </nav>

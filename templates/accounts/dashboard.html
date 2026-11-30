@@ -99,7 +99,7 @@
     {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
-      <button class="button button-quiet" type="submit">Log out</button>
+      <button class="button button-quiet" type="submit">{% include "icons/log-out.html" %} Log out</button>
     </form>
   </div>
 {% endblock %}

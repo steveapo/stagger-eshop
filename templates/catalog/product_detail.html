@@ -76,7 +76,7 @@
       {% if user.is_authenticated %}
         <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
           {% csrf_token %}
-          <button class="button button-quiet" type="submit">{% if in_wishlist %}Remove from wishlist{% else %}Add to wishlist{% endif %}</button>
+          <button class="button button-quiet" type="submit">{% include "icons/heart.html" %} {% if in_wishlist %}Remove from wishlist{% else %}Add to wishlist{% endif %}</button>
         </form>
       {% else %}
         {# next= brings the visitor back to this product after logging in. #}
@@ -112,7 +112,7 @@
           <label for="rating-review">Your review (optional)</label>
           <textarea id="rating-review" name="review" rows="3" maxlength="2000">{{ user_rating.review }}</textarea>
         </div>
-        <div data-autosave-fallback><button class="button button-primary" type="submit">Save rating</button></div>
+        <div data-autosave-fallback><button class="button button-primary" type="submit">{% include "icons/check.html" %} Save rating</button></div>
       </form>
     </section>
   {% endif %}
