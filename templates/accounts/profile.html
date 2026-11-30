@@ -5,26 +5,23 @@
 {% block content %}
   <header class="page-head">
     <h1>Your profile</h1>
-    <p>Username: {{ user.username }}</p>
+    <p>Signed in as {{ user.username }}. The address here fills in the checkout form.</p>
   </header>
 
-  {# enctype is needed for the avatar: without it the browser sends only #}
-  {# the file's name, not the file itself.                               #}
-  <form class="form panel" method="post" enctype="multipart/form-data" novalidate>
-    {% csrf_token %}
-    {{ form.non_field_errors }}
-
-    {% include "_form_fields.html" %}
-
-    <div><button class="button button-primary" type="submit">Save changes</button></div>
-  </form>
-
-  <div class="actions-row">
-    <a href="{% url 'password_change' %}">Change password</a>
-    {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
-    <form method="post" action="{% url 'logout' %}">
+  {# The form first, then the account card. On a wide screen the stylesheet #}
+  {# shows the card in a narrow column on the left.                         #}
+  <div class="account-layout">
+    {# enctype is needed for the avatar: without it the browser sends only #}
+    {# the file's name, not the file itself.                               #}
+    <form class="form panel" method="post" enctype="multipart/form-data" novalidate>
       {% csrf_token %}
-      <button class="button button-quiet" type="submit">Log out</button>
+      {{ form.non_field_errors }}
+
+      {% include "_form_fields.html" %}
+
+      <div><button class="button button-primary" type="submit">Save changes</button></div>
     </form>
+
+    {% include "accounts/_account_card.html" %}
   </div>
 {% endblock %}

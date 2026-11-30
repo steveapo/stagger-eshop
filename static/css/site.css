@@ -435,6 +435,9 @@ legend {
 /* A form as one column of fields. */
 .form {
   display: grid;
+  /* minmax(0, 1fr): the column may shrink below the width of the file */
+  /* picker, so fields never run past the form's edge on a phone.       */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   max-width: 32rem;
 }
@@ -1037,6 +1040,7 @@ fieldset {
 /* a phone.                                                             */
 .empty-state {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
   gap: 1.5rem 3rem;
   align-items: center;
 }
@@ -1107,8 +1111,11 @@ canvas {
 /* The main part of the page and a summary box. The summary sits in a   */
 /* column on the right from 900px up (where both still have room) and   */
 /* under the main part on a narrower screen.                            */
+/* One column by default. minmax(0, 1fr) lets the column shrink below   */
+/* the width of its widest field, so nothing pushes past a phone's edge. */
 .with-summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
 }
 
@@ -1427,20 +1434,22 @@ canvas {
 /* The personal dashboard: four panels, two by two when there is room. */
 .dashboard-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
   gap: 1.25rem;
 }
 
 @media (min-width: 768px) {
   .dashboard-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* The profile pages: a narrow card about the account on the left and  */
-/* the form beside it from 768px up; the card above the form on a      */
-/* phone.                                                              */
+/* The profile pages: the form, then a card about the account. On a     */
+/* phone the card comes under the form (the form is what the page is    */
+/* for); from 768px up the card moves into a narrow column on the left.  */
 .account-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
   gap: 1.5rem;
 }
 
@@ -1450,6 +1459,11 @@ canvas {
     gap: 2.5rem;
     align-items: start;
   }
+
+  .account-layout > .account-card {
+    grid-column: 1;
+    grid-row: 1;
+  }
 }
 
 .account-card {
@@ -1458,8 +1472,23 @@ canvas {
   justify-items: start;
 }
 
+.account-card h2 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
 .account-card p {
   margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;  /* a long e-mail address breaks instead of overflowing */
+}
+
+/* The open page in the card's links: main text colour, no underline. */
+.account-card a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
 }
 
 /* The round picture of the person, or the first letter of their name  */
@@ -1494,6 +1523,7 @@ canvas {
 /* up, the table under the chart on a narrower screen.                */
 .chart-pair {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
   gap: 1.5rem;
 }
 
