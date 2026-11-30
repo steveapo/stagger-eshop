@@ -5,8 +5,10 @@
 // - A keyboard drawing with live keys (the home page's hero, the large
 //   view of a keyboard on its product page): the same click when the
 //   pointer enters a key or a key is clicked. On the home page also when
-//   a key's real key is pressed, and a soft "tink" when one of the
-//   layers stops moving (motion.js calls Clack.settle).
+//   a key's real key is pressed (motion.js calls Clack.keyClick).
+// - A soft, tactile "thunk" the moment a layer of a drawing comes loose
+//   (softer as it seats again): on the home page as you scroll, and in
+//   the large view of a product (Clack.detachSound).
 // - The speaker button in the menu turns the sounds on and off; the
 //   choice is kept in localStorage. Visitors who asked their system for
 //   less motion start with the sounds off.
@@ -95,34 +97,73 @@
     source.start(now, 0, 0.03);  // always the same 30 ms of the noise
   }
 
-  // The settle tone: a soft "tink" when a layer of the home page's
-  // keyboard stops. A sine wave is one pure pitch, with no hiss.
-  // layer: 0 (keycaps) to 3 (sensor board). opening: true when the layer
-  // has reached its lifted place, false when it is back home.
-  function settle(layer, opening) {
+  // A very short burst of filtered noise: the "tack" of two hard parts
+  // touching. It starts at "when", lasts "length" seconds, and is cut
+  // to the pitches around "pitch" Hz.
+  function tack(when, length, pitch, volume) {
+    const source = audio.createBufferSource();
+    source.buffer = noise;
+    const filter = audio.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = pitch;
+    filter.Q.value = 1.2;
+    const envelope = audio.createGain();
+    envelope.gain.setValueAtTime(0.0001, when);
+    envelope.gain.exponentialRampToValueAtTime(volume, when + 0.002);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, when + length);
+    source.connect(filter).connect(envelope).connect(master);
+    source.start(when, 0.02, length + 0.01);  // a different piece of the noise than the click's
+  }
+
+  // The detach sound: a soft, sticky "thunk" played the moment a layer
+  // of a drawing comes loose, like a keycap pulled off its stem. When a
+  // layer seats back in its place, the same sound, a little softer,
+  // plays the moment it locks in. It is used wherever layers move: the
+  // home page's keyboard as you scroll, and the large view of a product
+  // (lightbox.js); Iso.detaches finds both moments.
+  // layer: 0 (keycaps, the top) to 3 (sensor board, the bottom).
+  // lifting: true when the layer comes loose, false when it seats again.
+  //
+  // Three parts, all over in about 90 ms, with no ringing tail:
+  //   1. the body: a low sine that drops quickly in pitch (a thump),
+  //   2. the contact: a 12 ms tick of noise at the start (the "tack"),
+  //   3. a quieter second tick 16 ms later: the latch letting go.
+  // Lower layers are heavier parts, so their thump is a little deeper
+  // and louder. The steps are small, so it never sounds like a tune.
+  let lastDetach = 0;
+  function detachSound(layer, lifting) {
     if (!ready()) {
       return;
     }
     const now = audio.currentTime;
-    // 880 Hz (the note A), two semitones higher for each layer, so the
-    // four tones climb like a little tune. Closing is a fourth lower
-    // (x 0.75) and half as loud: the board settling back down.
-    const pitch = 880 * Math.pow(2, (layer * 2) / 12) * (opening ? 1 : 0.75);
-    const volume = opening ? 0.5 : 0.25;
+    // Two layers that move in the same moment (a fast scroll) make one
+    // sound, not a pile of them.
+    if (now - lastDetach < 0.06) {
+      return;
+    }
+    lastDetach = now;
+    const soft = lifting ? 1 : 0.7;
+    const weight = 1 + layer * 0.1;  // 1 for the keycaps, 1.3 for the board
 
-    const tone = audio.createOscillator();
-    tone.type = "sine";
-    tone.frequency.value = pitch;
-    // Up in 5 ms, then a fade that is gone by 150 ms.
+    // 1. The body: from 180 Hz down to 90 Hz in 40 ms (deeper for the
+    //    lower layers), gone by 85 ms.
+    const body = audio.createOscillator();
+    body.type = "sine";
+    body.frequency.setValueAtTime(180 / weight, now);
+    body.frequency.exponentialRampToValueAtTime(90 / weight, now + 0.04);
     const envelope = audio.createGain();
     envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime(volume, now + 0.005);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
-    tone.connect(envelope).connect(master);
-    tone.start(now);
-    tone.stop(now + 0.16);
+    envelope.gain.exponentialRampToValueAtTime(0.9 * weight * soft, now + 0.003);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+    body.connect(envelope).connect(master);
+    body.start(now);
+    body.stop(now + 0.09);
+
+    // 2. and 3. The contact, and the latch catching a moment later.
+    tack(now, 0.012, 1200, 0.5 * soft);
+    tack(now + 0.016, 0.008, 1500, 0.2 * soft);
   }
-  window.Clack = { settle: settle };
+  window.Clack = { detachSound: detachSound };
 
   // --- Typing in text fields ----------------------------------------------
 
@@ -190,18 +231,9 @@
   }
   document.querySelectorAll("[data-keys]").forEach(liveKeys);
 
-  // On the home page, a real key also clicks when the hero has it.
-  const track = document.querySelector("[data-scroll]");
-  if (track) {
-    document.addEventListener("keydown", function (event) {
-      if (event.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) {
-        return;
-      }
-      if (track.querySelector('.key[data-code="' + event.code + '"]')) {
-        keyClick();
-      }
-    });
-  }
+  // On the home page a real key also clicks when the hero has it: motion.js,
+  // which already presses that key in the drawing, calls keyClick().
+  window.Clack.keyClick = keyClick;
 
   // --- The speaker button -------------------------------------------------
   //

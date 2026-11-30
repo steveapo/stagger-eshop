@@ -11,7 +11,8 @@
     ['reach', 'reach'], ['shell', 'shell'], ['front', 'front'],
     ['wrist-rest', 'rest'], ['magnetic-switches', 'magswitch'],
     ['keycap-puller', 'puller'], ['travel-case', 'travelcase'],
-    ['desk-mat', 'mat'], ['field-work', 'split'], ['field-60', 'keyboard']
+    ['desk-mat', 'mat'], ['field-work', 'split'], ['field-60', 'keyboard'],
+    ['usb-c-cable', 'cable'], ['movement-set', 'grip']
   ];
 
   // Swap the stand-in picture of a product for its drawing. A product

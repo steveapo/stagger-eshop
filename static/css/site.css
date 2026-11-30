@@ -982,7 +982,7 @@ fieldset {
   transition: background-color 0.15s;
 }
 
-/* A drawing made by iso.js, put on the card by shop.js. The drawing is */
+/* A drawing made by iso.js, put on the card by pictures.js. It is    */
 /* placed inside the box, 1rem from each edge, so a tall drawing cannot */
 /* stretch the box out of its 4:3 shape.                                */
 .product-picture {
@@ -1013,6 +1013,19 @@ fieldset {
 :root {
   --stroke: #6b6b75;  /* the lines of the drawings */
   --tint: #e3eafc;    /* the pale blue of the accent parts */
+}
+
+/* A drawing is a picture, not text: its letters can never be selected. */
+/* Without this, a double click or a fast run of clicks on the keys     */
+/* paints their legends in the blue of a text selection, and Select All */
+/* (Cmd+A) does too. Every drawing iso.js makes is an svg.iso, so this  */
+/* one rule covers the hero, the loader, the cards, the product page,   */
+/* the large view, the dashboard and the suggestions. Page text stays   */
+/* selectable. (The legends already let clicks through to their key:   */
+/* see "pointer-events: none" on .legend below.)                       */
+.iso {
+  -webkit-user-select: none;  /* Safari */
+  user-select: none;
 }
 
 /* Every drawing is made of flat faces with a thin outline. */
@@ -1092,6 +1105,57 @@ fieldset {
 .iso .dot { fill: var(--accent); }
 .iso .clear .left,
 .iso .clear .right { fill-opacity: 0.35; }
+/* End of drawings. (static/img/make-svgs.cjs copies the rules from   */
+/* "Drawings:" down to here into the picture files it writes.)        */
+
+/* The lid of the travel case swings open around its back edge (on the  */
+/* home page on hover, in the large view of a product when it opens).   */
+/* transform-origin is a point on that edge, so the edge stays still.   */
+/* --turn is the angle of the lid: 0 is shut. @property tells the       */
+/* browser it is an angle, so it can change smoothly over time.         */
+@property --turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* The picture is flat, so the browser cannot turn the lid in 3D. The   */
+/* matrix does it instead: it is the isometric formula of iso.js,       */
+/* worked out for a flat lid turned by --turn around its back edge.     */
+/* 26, 15 and 30 are the pixels of that formula (30 for one key, times  */
+/* cos 30 and sin 30 degrees).                                          */
+.hinge {
+  --k: calc(1 - cos(var(--turn)));  /* 0 when shut, grows as it opens */
+  --s: sin(var(--turn));
+  transform-origin: -7.8px -6px;
+  transform: matrix(
+    calc(1 - var(--k) / 2),
+    calc((15 * var(--k) + 30 * var(--s)) / 52),
+    calc(26 * var(--k) / 30),
+    calc(1 - var(--k) / 2 - var(--s)),
+    0, 0);
+}
+
+/* Layers that come apart: one movement for every drawing. --p is how   */
+/* far the drawing has come apart, from 0 (together) to 1 (apart).      */
+/* The home page's keyboard sets it from the scroll, a product picture  */
+/* when the pointer is on it (both through Iso.explode in iso.js).      */
+/* The layers lift one after the other, from the top down: each moves   */
+/* in its own fifth of --p, and clamp() keeps each movement between     */
+/* "not started" (0) and "done" (1). Iso.stages does the same sum, to   */
+/* know when to play a sound. Where no --p is set (the shop cards, the  */
+/* thumbnails), var() has nothing to give, so nothing moves.            */
+/* The keyboards' layers: keycaps, switches, plate, sensor board.       */
+.lift-cap { transform: translateY(calc(clamp(0, var(--p) * 5, 1) * -150px)); }
+.lift-switch { transform: translateY(calc(clamp(0, (var(--p) - 0.2) * 5, 1) * -106px)); }
+.lift-plate { transform: translateY(calc(clamp(0, (var(--p) - 0.4) * 5, 1) * -68px)); }
+.lift-board { transform: translateY(calc(clamp(0, (var(--p) - 0.6) * 5, 1) * -34px)); }
+/* The small drawings, at the same times: the top part (or the lid) in  */
+/* the first fifth, the part under it in the second. They are drawn at */
+/* a smaller scale, so they lift less far.                              */
+.lift2 { transform: translateY(calc(clamp(0, var(--p) * 5, 1) * -28px)); }
+.lift1 { transform: translateY(calc(clamp(0, (var(--p) - 0.2) * 5, 1) * -14px)); }
+.hinge { --turn: calc(clamp(0, var(--p) * 5, 1) * 100deg); }
 
 .product-card h2,
 .product-card h3 {
@@ -1266,6 +1330,23 @@ fieldset {
     width: min(calc(96vw - 1.5rem), calc((92vh - 4rem) * 4 / 3));
   }
 }
+
+/* The drawings that come apart on hover take no pointer events: the box */
+/* around them (the button, the frame) is what the pointer is over, so a */
+/* lifting shape can never make it flicker (lightbox.js). Only the keys  */
+/* of the large view take them, to sink and click (pointer-events is     */
+/* inherited in SVG, so "auto" switches them back on).                   */
+.zoom svg,
+.lightbox-frame svg {
+  pointer-events: none;
+}
+
+.lightbox-frame .key {
+  pointer-events: auto;
+}
+
+/* The labels of the keyboard are for the home page. */
+.lightbox .notes { display: none; }
 
 /* A short fade and grow when it opens. */
 .lightbox[open] {
@@ -1717,8 +1798,10 @@ canvas {
   margin: 0;
 }
 
-/* A drawing made by iso.js keeps a smaller margin in so small a box. */
-.line-media svg {
+/* A drawing made by iso.js keeps a smaller margin in so small a box:  */
+/* the lines of the cart and the rows of the dashboard (.row-thumb).    */
+.line-media svg,
+.row-thumb svg {
   inset: 0.25rem;
   width: calc(100% - 0.5rem);
   height: calc(100% - 0.5rem);
@@ -2102,13 +2185,6 @@ canvas {
   height: 100%;
   aspect-ratio: auto;  /* the box above sets the shape, not 4:3 */
   margin: 0;
-}
-
-/* A drawing made by iso.js keeps a smaller margin in so small a box. */
-.row-thumb svg {
-  inset: 0.25rem;
-  width: calc(100% - 0.5rem);
-  height: calc(100% - 0.5rem);
 }
 
 /* After a picture, the name takes the free space, so the details stay */

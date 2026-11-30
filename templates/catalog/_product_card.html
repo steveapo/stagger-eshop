@@ -1,27 +1,7 @@
-{% load static %}
 {# One product in a list. Expects a variable named "product". #}
 <article class="product-card">
-  {# Every picture has alt text. A product without its own picture gets a #}
-  {# drawing of its kind. <picture> shows the first <source> it finds,    #}
-  {# and falls back to the <img> (a keycap) when there is none.           #}
-  {% if product.iso_image %}
-    <img src="{{ product.iso_image.url }}" alt="{{ product.name }}">
-  {% else %}
-    {# data-product: pictures.js reads it to pick the drawing for this card. #}
-    <picture data-product="{{ product.slug }}">
-      {# Only keyboards have a layout; of the rest, only switches have a #}
-      {# switch type. So these two fields tell the kind of product.      #}
-      {% if product.layout %}
-        <source srcset="{% static 'img/keyboard-60.svg' %}">
-      {% elif product.switch_type %}
-        <source srcset="{% static 'img/switch.svg' %}">
-      {% elif "cable" in product.slug %}
-        <source srcset="{% static 'img/cable.svg' %}">
-      {% endif %}
-      <img src="{% static 'img/placeholder-iso.svg' %}"
-           alt="{{ product.name }} (no picture yet)" width="400" height="300">
-    </picture>
-  {% endif %}
+  {# Every picture has alt text: the product's name. #}
+  {% include "catalog/_product_picture.html" with alt=product.name %}
   {# The stylesheet stretches this link over the whole card. #}
   <h2><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h2>
   <p>{{ product.brand.name }}</p>

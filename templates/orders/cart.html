@@ -63,10 +63,7 @@
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="0">
                 <button class="icon-button" type="submit" aria-label="Remove {{ item.product.name }}" title="Remove">
-                  {# A cross. aria-hidden: the label above names the button. #}
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M6 6l12 12M18 6L6 18"/>
-                  </svg>
+                  {% include "icons/close.html" %}
                 </button>
               </form>
             </li>

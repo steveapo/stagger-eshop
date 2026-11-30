@@ -59,6 +59,18 @@
       c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')">' + text.replace('<', '&lt;') + '</text>';
   }
 
+  // One key of a keyboard drawing (Field 60 and Field Work both use it):
+  // a cap w keys wide in row r, standing at height z, with its letter.
+  // "extra" is drawn between the cap and the letter (the dish of a Field
+  // 60 key); "attrs" are attributes for the group. The cap sits in a
+  // .press group inside a .key group: .key is what clack.js and motion.js
+  // look for, and .press is the part site.css sinks.
+  function key(x, r, z, w, label, accent, extra, attrs) {
+    return group('key' + (accent ? ' accent' : ''), group('press',
+      block(x + 0.04, r + 0.04, z, w - 0.08, 0.92, 0.4, 0.11) + (extra || '') +
+      legend(x + w / 2, r + 0.48, z + 0.4, label)), attrs);
+  }
+
   // ---- The keyboard: "Field 60" --------------------------------------
 
   // Each key: [label, code of the real key, width]. The code is what the
@@ -147,7 +159,7 @@
 
   // The keyboard is drawn layer by layer, from the desk upwards. Inside
   // a layer the far rows come first, so nearer things cover them.
-  function keyboard(el) {
+  function keyboard(view) {
     var body = caseBody(); // also switches the tilt on for what follows
 
     // The sensor board: a thin sheet. Under each key it carries one
@@ -175,20 +187,18 @@
 
     // The keycaps. Each one is its own group, so it can be pressed.
     var zc = FRONT + 0.3;
-    var caps = group('caps lift-cap', eachKey(function (key, r, x, cx) {
-      var w = key[2];
-      return group('key' + (ACCENT[key[1]] ? ' accent' : ''), group('press',
-        block(x + 0.04, r + 0.04, zc, w - 0.08, 0.92, 0.4, 0.11) +
+    var caps = group('caps lift-cap', eachKey(function (k, r, x, cx) {
+      var w = k[2];
+      return key(x, r, zc, w, k[0], ACCENT[k[1]],
         // The shallow dish your finger rests in.
-        flat('dish', x + 0.22, r + 0.2, zc + 0.4, w - 0.44, 0.56) +
-        legend(cx, r + 0.48, zc + 0.4, key[0])),
-        ' data-code="' + key[1] + '" data-x="' + cx + '" data-y="' + r + '"');
+        flat('dish', x + 0.22, r + 0.2, zc + 0.4, w - 0.44, 0.56),
+        ' data-code="' + k[1] + '" data-x="' + cx + '" data-y="' + r + '"');
     }));
 
     var labels = group('notes', notes());
     TILT = 0; // back to flat for every other drawing
 
-    return '<svg class="iso" viewBox="' + (el.getAttribute('data-view') || '-160 -215 800 560') + '" role="img"' +
+    return '<svg class="iso" viewBox="' + (view || '-160 -215 800 560') + '" role="img"' +
       ' aria-label="Field 60, a compact gaming keyboard with a sloped case. Its keys go down when you type.">' +
       // Thin slanted lines, used to fill the shadow.
       '<defs><pattern id="iso-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">' +
@@ -235,14 +245,35 @@
     return shaped(function (x) { return dishAt(x, h, dip); });
   }
 
+  // A circle drawn as "count" points, spaced evenly round it. For each
+  // point, at(cos, sin) gives it in space, so the circle can lie flat or
+  // stand upright.
+  function around(count, at) {
+    var points = [];
+    for (var n = 0; n < count; n++) {
+      var t = n / count * 2 * Math.PI;
+      points.push(at(Math.cos(t), Math.sin(t)));
+    }
+    return points;
+  }
+
   // A circle lying flat at height z, drawn as twelve points.
   function ring(cls, cx, cy, z, r) {
-    var points = [];
-    for (var n = 0; n < 12; n++) {
-      var t = n / 12 * 2 * Math.PI;
-      points.push(p(cx + r * Math.cos(t), cy + r * Math.sin(t), z));
-    }
-    return poly(cls, points);
+    return poly(cls, around(12, function (cos, sin) { return p(cx + r * cos, cy + r * sin, z); }));
+  }
+
+  // The stem of a switch: a cross of three boxes, h high, with its
+  // middle at (cx, cy). The far box first, so they cover correctly.
+  function stem(cx, cy, z, h) {
+    return block(cx - 0.1, cy - 0.3, z, 0.2, 0.2, h) +
+      block(cx - 0.3, cy - 0.1, z, 0.6, 0.2, h) +
+      block(cx - 0.1, cy + 0.1, z, 0.2, 0.2, h);
+  }
+
+  // A single keycap sits on a blue stem, hidden under it until the cap
+  // lifts off (the large view pulls it up: lift1). "cls" adds classes.
+  function onStem(inner, cls) {
+    return group('accent', stem(0.5, 0.5, 0, 0.3)) + group((cls ? cls + ' ' : '') + 'lift1', inner);
   }
 
   var REAL = {
@@ -255,12 +286,12 @@
           dots += ring('dot', x, 0.26 + row * 0.12, dishAt(x, 0.5, 0.07), 0.028);
         }
       }
-      return group('accent lift1', cap(0.5, 0.07) + dots);
+      return onStem(cap(0.5, 0.07) + dots, 'accent');
     },
     // Bar: a small raised line near the front edge, like the one on F
     // and J. A finger finds the key again without a look at the board.
     bar: function () {
-      return group('lift1', cap(0.5, 0.07) +
+      return onStem(cap(0.5, 0.07) +
         group('accent', block(0.36, 0.7, dishAt(0.5, 0.5, 0.07), 0.28, 0.05, 0.03)));
     },
     // Step: only part of the top is high. A finger that slides off the
@@ -275,16 +306,16 @@
         // number under the root from going a hair below zero by rounding.
         return 0.3 + Math.sqrt(Math.max(0, 0.04 - far * far));
       }
-      return group('lift1', shaped(top) + legend(0.32, 0.5, 0.5, 'caps'));
+      return onStem(shaped(top) + legend(0.32, 0.5, 0.5, 'caps'));
     },
     // Arc: for the thumb. A dish with a minus sign is the opposite of a
     // dish: the top is highest in the middle, a low round hill.
     arc: function () {
-      return group('lift1', cap(0.4, -0.1));
+      return onStem(cap(0.4, -0.1));
     },
     // Reach: a taller cap, so the little finger meets it sooner.
     reach: function () {
-      return group('lift1', cap(0.74, 0.07) + legend(0.5, 0.5, 0.67, 'shift'));
+      return onStem(cap(0.74, 0.07) + legend(0.5, 0.5, 0.67, 'shift'));
     },
     // Shell: made in two shots of plastic. The clear outer shell lets
     // you see the blue core inside it.
@@ -297,7 +328,7 @@
     // on that wall instead of laying it flat.
     front: function () {
       var c = xy(0.5, 0.93, 0.25);
-      return group('lift1', cap(0.5, 0.07) +
+      return onStem(cap(0.5, 0.07) +
         group('accent', '<text class="legend" text-anchor="middle" dy="0.35em" transform="matrix(0.866 0.5 0 1 ' +
           c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')">E</text>'));
     }
@@ -311,12 +342,7 @@
   // rule "evenodd" leaves the inner one empty, so you see through it.
   function loop(cls, cx, y, cz, outer, inner) {
     function circle(r) {
-      var points = [];
-      for (var n = 0; n < 24; n++) {
-        var t = n / 24 * 2 * Math.PI;
-        points.push(p(cx + r * Math.cos(t), y, cz + r * Math.sin(t)));
-      }
-      return 'M' + points.join(' L') + ' Z';
+      return 'M' + around(24, function (cos, sin) { return p(cx + r * cos, y, cz + r * sin); }).join(' L') + ' Z';
     }
     return '<path class="' + cls + '" fill-rule="evenodd" d="' + circle(outer) + ' ' + circle(inner) + '"/>';
   }
@@ -329,12 +355,19 @@
     },
     // One magnetic switch, drawn large: lower housing, upper housing,
     // and the blue stem in the shape of a cross that holds the keycap.
-    // The cross is three boxes, far one first, so they cover correctly.
     magswitch: function () {
       return block(0.8, 0.3, 0, 1.4, 1.4, 0.5) +
         group('lift1', block(0.9, 0.4, 0.5, 1.2, 1.2, 0.4, 0.12)) +
-        group('accent lift2', block(1.4, 0.7, 0.9, 0.2, 0.2, 0.35) +
-          block(1.2, 0.9, 0.9, 0.6, 0.2, 0.35) + block(1.4, 1.1, 0.9, 0.2, 0.2, 0.35));
+        group('accent lift2', stem(1.5, 1, 0.9, 0.35));
+    },
+    // USB-C cable: a plug at each end and a coil in the middle, lying on
+    // the desk. The near plug (blue) is the part that lifts off.
+    cable: function () {
+      var points = coil(0.95, 1, 0.2, 0.12, 1.1, 6);
+      return block(0.15, 0.92, 0, 0.45, 0.16, 0.1) + // the far plug
+        '<path class="cable" d="M' + p(0.6, 1, 0.05) + ' Q' + p(0.8, 1, 0.05) + ' ' + points[0] +
+        ' L' + points.join(' L') + ' Q' + p(2.25, 1, 0.05) + ' ' + p(2.4, 1, 0.05) + '"/>' +
+        group('accent lift2', block(2.4, 0.92, 0, 0.45, 0.16, 0.1));
     },
     // Keycap puller: two legs go down beside a keycap, a bar joins
     // them, and a ring on the bar takes one finger. The outer group moves the
@@ -381,10 +414,12 @@
       function rightRest(x) { return rightTop(x) - 0.15; }
 
       // Far things first: the cable, then the left half, then the right.
+      // The keys of each half form one layer (lift-cap), as on the Field
+      // 60, so the large view can lift them off their case.
       return cable() +
-        group('case', wedge(-0.3, 8.7, -0.3, 5.3, leftTop)) + keys(LEFT, 0, false, leftTop) +
+        group('case', wedge(-0.3, 8.7, -0.3, 5.3, leftTop)) + group('lift-cap', keys(LEFT, 0, false, leftTop)) +
         wedge(-0.3, 8.7, 5.45, 8.6, leftRest) +
-        group('case', wedge(9.7, 19.05, -0.3, 5.3, rightTop)) + keys(RIGHT, 10, true, rightTop) +
+        group('case', wedge(9.7, 19.05, -0.3, 5.3, rightTop)) + group('lift-cap', keys(RIGHT, 10, true, rightTop)) +
         wedge(9.7, 19.05, 5.45, 8.6, rightRest);
     }
   };
@@ -428,16 +463,12 @@
     rows.forEach(function (row, r) {
       var width = row.reduce(function (sum, key) { return sum + key[1]; }, 0);
       var x = alignRight ? x0 + WIDEST - width : x0;
-      row.forEach(function (key) {
-        var w = key[1];
+      row.forEach(function (k) {
+        var w = k[1];
         if (w >= 1) {
-          var z = top(x + w / 2);
-          var cap = block(x + 0.04, r + 0.04, z, w - 0.08, 0.92, 0.4, 0.11) +
-            legend(x + w / 2, r + 0.48, z + 0.4, key[0]);
-          // Each key is its own group, as on the Field 60, so in a
-          // [data-keys] box it can be hovered and pressed: .key is what
-          // clack.js listens for, .press is the part site.css sinks.
-          out += group('key' + (key[2] ? ' accent' : ''), group('press', cap));
+          // The same key as on the Field 60, so in a [data-keys] box it
+          // can be hovered and pressed too.
+          out += key(x, r, top(x + w / 2), w, k[0], k[2]);
         }
         x += w;
       });
@@ -445,40 +476,70 @@
     return out;
   }
 
-  // The cable behind the two halves. Its middle is a coil: a point that
-  // goes round a circle 14 times while it moves from left to right.
-  function cable() {
+  // A coiled cable: a point that goes round a circle of radius r "turns"
+  // times while it moves "length" to the right from (x, y, z). Twelve
+  // points for each turn.
+  function coil(x, y, z, r, length, turns) {
     var points = [];
-    for (var n = 0; n <= 14 * 12; n++) {
-      var t = n / (14 * 12);            // from 0 to 1 along the coil
-      var angle = 2 * Math.PI * 14 * t; // 14 full turns
-      points.push(p(7.2 + 4.8 * t, -1.6 + 0.3 * Math.cos(angle), 0.7 + 0.3 * Math.sin(angle)));
+    for (var n = 0; n <= turns * 12; n++) {
+      var t = n / (turns * 12);            // from 0 to 1 along the coil
+      var angle = 2 * Math.PI * turns * t; // the full turns
+      points.push(p(x + length * t, y + r * Math.cos(angle), z + r * Math.sin(angle)));
     }
+    return points;
+  }
+
+  // The cable behind the two halves, with a coil of 14 turns in it.
+  function cable() {
+    var points = coil(7.2, -1.6, 0.7, 0.3, 4.8, 14);
     // Q draws a soft bend from each case to its end of the coil.
     return '<path class="cable" d="M' + p(6.2, -0.3, 0.6) + ' Q' + p(6.2, -1.6, 0.9) + ' ' + points[0] +
       ' L' + points.join(' L') +
       ' Q' + p(13, -1.6, 0.9) + ' ' + p(13, -0.3, 0.6) + '"/>';
   }
 
+  // The whole <svg> of one drawing, by its name ("keyboard", "grip",
+  // "split", ...), or '' for a name it does not know. "view" changes the
+  // part of the keyboard that shows. The pages use it through mount()
+  // below; static/img/make-svgs.cjs uses it too, to write the picture
+  // files for the places where no script runs.
+  function draw(name, view) {
+    if (name === 'keyboard') {
+      return keyboard(view);
+    }
+    if (REAL[name]) {
+      // A keycap is small, so the view is close. It is a key like those of
+      // the keyboards (.key, .press), so in a [data-keys] box (the large
+      // view) it sinks and clicks under the pointer.
+      return '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' +
+        group('key', group('press', REAL[name]())) + '</svg>';
+    }
+    if (EXTRAS[name]) {
+      return '<svg class="iso" viewBox="' + (VIEWS[name] || '-58 -50 142 132') + '" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
+    }
+    return '';
+  }
+
+  // Put the drawing named by el's data-iso (and data-view) into el.
+  // mount() uses it for the page, lightbox.js for the large view.
+  function place(el) {
+    var svg = draw(el.getAttribute('data-iso'), el.getAttribute('data-view'));
+    if (svg) {
+      el.innerHTML = svg;
+    }
+    // Give each LED of the keyboard its colour. The site's security
+    // policy refuses a style="" attribute written in HTML, but allows a
+    // script to set the same value this way.
+    Array.prototype.forEach.call(el.querySelectorAll('.led'), function (led) {
+      led.style.setProperty('--hue', led.getAttribute('data-hue'));
+    });
+  }
+
   // Put a drawing into every element that asks for one with data-iso.
   function mount() {
     var list = document.querySelectorAll('[data-iso]');
     Array.prototype.forEach.call(list, function (el) {
-      var name = el.getAttribute('data-iso');
-      if (name === 'keyboard') {
-        el.innerHTML = keyboard(el);
-        // Give each LED its colour. The site's security policy refuses a
-        // style="" attribute written in HTML, but allows a script to set
-        // the same value this way.
-        Array.prototype.forEach.call(el.querySelectorAll('.led'), function (led) {
-          led.style.setProperty('--hue', led.getAttribute('data-hue'));
-        });
-      } else if (REAL[name]) {
-        // A keycap is small, so the view is close.
-        el.innerHTML = '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' + REAL[name]() + '</svg>';
-      } else if (EXTRAS[name]) {
-        el.innerHTML = '<svg class="iso" viewBox="' + (VIEWS[name] || '-58 -50 142 132') + '" aria-hidden="true">' + EXTRAS[name]() + '</svg>';
-      }
+      place(el);
       // A product picture (shop card, product page, dashboard, suggestions)
       // shows its drawing in the middle of its tile. The home page keeps
       // its views: there the room above a keycap is for its hover lift.
@@ -504,6 +565,127 @@
     view.y = box.y + box.height / 2 - view.height / 2;
   }
 
+  // ---- Layers that come apart ------------------------------------------
+  // The parts of a drawing that lift carry a class. LAYERS lists them
+  // from the top down, so the top layer lifts first: the keycaps of a
+  // keyboard (or the part on top of a small drawing, or a lid), then the
+  // switches (or the part under it), then the plate, then the board.
+  var LAYERS = ['.lift-cap, .lift2, .hinge', '.lift-switch, .lift1', '.lift-plate', '.lift-board'];
+
+  // Where each layer stands when the whole drawing is at p (0 together,
+  // 1 apart), with the same sum as the stylesheet (site.css, "Layers
+  // that come apart"): layer k moves while p goes from k/5 to (k+1)/5.
+  // Each answer is between 0 (home) and 1 (lifted).
+  function stages(p) {
+    return LAYERS.map(function (selector, k) {
+      return Math.min(1, Math.max(0, (p - k / 5) * 5));
+    });
+  }
+
+  // Call moved(k, lifting) for each layer that has just left its home
+  // place (lifting is true: the moment it detaches) or just come back to
+  // it (false: the moment it seats again). Where a layer stops when it
+  // is lifted makes no call. "home" remembers, for each layer, whether
+  // it was home. A layer seen for the first time only notes where it
+  // is: no sound when a page opens.
+  function detaches(now, home, moved) {
+    now.forEach(function (t, k) {
+      var atHome = t === 0;
+      if (home[k] !== undefined && home[k] !== atHome) {
+        moved(k, !atHome);
+      }
+      home[k] = atHome;
+    });
+  }
+
+  // Pull the drawings in "box" apart or put them back together, the same
+  // way everywhere: the home page's keyboard as you scroll, and the
+  // product picture under the pointer. It writes --p on box (0 together,
+  // 1 apart); the stylesheet turns it into the movement of each layer.
+  // It returns move(goal, seconds):
+  //  - move(goal) sets where p must go at once (the home page gives the
+  //    scroll position, many times a second);
+  //  - move(goal, seconds) lets that place travel to the goal in that many
+  //    seconds, like a steady scroll through the home page (a hover).
+  // Either way p follows a tenth of the way each frame, so it glides, and
+  // a change of mind halfway turns it round from where it is. The moment
+  // a layer comes loose, and the moment it seats again, clack.js plays a
+  // soft sound. onFrame(p), if given, runs after each frame.
+  // With "reduce motion", p jumps instead of gliding and nothing sounds;
+  // a hover then does nothing at all, so the drawing stays together.
+  function explode(box, onFrame) {
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var p = 0;          // where the drawing is now
+    var aim = 0;        // where it is heading this frame
+    var goal = 0;       // where the aim travels to
+    var speed = 0;      // how fast the aim travels (per second); 0: at once
+    var before = null;  // the time of the last frame
+    var running = false;
+    var home = [];      // for detaches(): which layers were home
+
+    function frame(time) {
+      var dt = before === null ? 0 : (time - before) / 1000;
+      before = time;
+      if (!speed) {
+        aim = goal;
+      } else if (goal > aim) {
+        aim = Math.min(goal, aim + dt * speed);
+      } else {
+        aim = Math.max(goal, aim - dt * speed);
+      }
+      p += (aim - p) * (calm ? 1 : 0.1);
+      if (Math.abs(aim - p) < 0.001) { p = aim; }
+      box.style.setProperty('--p', p.toFixed(4));
+      detaches(stages(p), home, function (k, lifting) {
+        if (!calm && window.Clack && box.querySelector(LAYERS[k])) {
+          window.Clack.detachSound(k, lifting);
+        }
+      });
+      if (onFrame) { onFrame(p); }
+      if (p !== goal) {
+        requestAnimationFrame(frame);
+      } else {
+        running = false;
+        before = null;
+      }
+    }
+
+    return function move(to, seconds) {
+      if (calm && seconds) {
+        return;
+      }
+      goal = to;
+      speed = seconds ? 1 / seconds : 0;
+      if (!running) {
+        running = true;
+        requestAnimationFrame(frame);
+      }
+    };
+  }
+
+  // Fit the view of a drawing around it both together and apart, so no
+  // part leaves the picture while it lifts. --p on the drawing itself
+  // places every layer for the measure; it is taken off again after.
+  function fit(svg) {
+    svg.style.setProperty('--p', 1);
+    var a = svg.getBBox();
+    svg.style.setProperty('--p', 0);
+    var b = svg.getBBox();
+    svg.style.removeProperty('--p');
+    if (!a.width) {
+      return; // not on screen: nothing to measure
+    }
+    var left = Math.min(a.x, b.x);
+    var top = Math.min(a.y, b.y);
+    var width = Math.max(a.x + a.width, b.x + b.width) - left;
+    var height = Math.max(a.y + a.height, b.y + b.height) - top;
+    var pad = Math.max(width, height) * 0.06;
+    svg.setAttribute('viewBox', [left - pad, top - pad, width + 2 * pad, height + 2 * pad].join(' '));
+  }
+
   // The few things the other scripts need.
-  window.Iso = { block: block, legend: legend, group: group, mount: mount };
+  window.Iso = {
+    block: block, legend: legend, group: group, draw: draw, place: place, mount: mount,
+    stages: stages, detaches: detaches, explode: explode, fit: fit
+  };
 }());
