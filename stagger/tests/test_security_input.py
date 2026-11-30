@@ -31,6 +31,7 @@ from catalog.tests.test_models import make_product
 from engagement.models import Rating
 from orders.models import Order
 from orders.services import add_to_cart
+from orders.tests.test_checkout import CHECKOUT_FORM
 
 PASSWORD = "correct-horse-battery-9"
 
@@ -282,7 +283,7 @@ class FormTextTests(HostileInputTestCase):
                 Order.objects.all().delete()
                 response = self.client.post(
                     reverse("checkout"),
-                    {"shipping_name": payload, "shipping_address": payload},
+                    {**CHECKOUT_FORM, "shipping_name": payload, "shipping_line1": payload},
                     follow=True,
                 )
                 self.assert_safe(response)
@@ -290,7 +291,8 @@ class FormTextTests(HostileInputTestCase):
                 if trick in ("very long text", "null byte"):
                     self.assertIsNone(order)
                 else:
-                    self.assertEqual(order.shipping_address, payload)
+                    self.assertEqual(order.shipping_name, payload)
+                    self.assertEqual(order.shipping_line1, payload)
                     self.assertContains(response, escape(payload))
                     self.assert_safe(self.client.get(reverse("order_list")))
 

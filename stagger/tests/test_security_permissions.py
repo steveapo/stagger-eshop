@@ -30,6 +30,7 @@ from accounts.models import User
 from catalog.models import Brand, Category, Product
 from orders.models import Order
 from orders.services import set_quantity
+from orders.tests.test_checkout import CHECKOUT_FORM
 
 LOGIN = "login"
 PASSWORD = "correct-horse-battery-9"
@@ -154,12 +155,13 @@ ROUTES = {
     "checkout": Route(
         get=MEMBERS,
         post=MEMBERS_SAVE,
-        data=lambda c, u: {"shipping_name": "A B", "shipping_address": "1 Street"},
+        data=lambda c, u: CHECKOUT_FORM,
     ),
     "order_list": Route(get=MEMBERS),
     # Each visitor opens an order of their own; other people's orders are
     # covered in orders/tests/test_security.py.
     "order_detail": Route(get=MEMBERS, args=lambda c, u: {"pk": c.order_of(u).pk}),
+    "order_confirmation": Route(get=MEMBERS, args=lambda c, u: {"pk": c.order_of(u).pk}),
     # --- JSON endpoints called by the product page ------------------------
     "rate_product": Route(
         get=NO_GET,

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Payment received | Stagger{% endblock %}
+
+{% block content %}
+  {# The drawing of the first product bought, with a tick on it, beside the #}
+  {# heading. It repeats what the words say, so the picture's alt is empty. #}
+  <header class="paid-head">
+    {% with first=order.items.all.0 %}
+      <div class="paid-figure">
+        {% if first.product %}
+          {% include "catalog/_product_picture.html" with product=first.product picture_class="product-picture" alt="" %}
+        {% endif %}
+        <span class="paid-badge">{% include "icons/check.html" %}</span>
+      </div>
+    {% endwith %}
+    <div class="page-head">
+      <h1>Payment received</h1>
+      <p>Thank you. Order #{{ order.pk }} is placed and will be packed soon.</p>
+    </div>
+  </header>
+
+  <div class="with-summary">
+    <section aria-labelledby="lines-title">
+      <h2 id="lines-title" class="visually-hidden">Products in this order</h2>
+      <ul class="line-list">
+        {% for item in order.items.all %}
+          <li class="paid-line">
+            <div class="line-media">
+              {% if item.product %}
+                {% include "catalog/_product_picture.html" with product=item.product picture_class="product-picture" alt="" %}
+              {% endif %}
+            </div>
+            <div class="line-info">
+              <h2>{{ item.name_snapshot }}</h2>
+              <p class="quiet">{{ item.quantity }} &times; &euro;{{ item.price_snapshot }}</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <aside class="panel summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">Order #{{ order.pk }}</h2>
+      <dl class="summary-rows">
+        <div><dt>Paid with</dt><dd>{{ order.card_brand }} &bull;&bull;&bull;&bull; {{ order.card_last4 }}</dd></div>
+        <div><dt>Reference</dt><dd><code>{{ order.payment_reference }}</code></dd></div>
+        <div class="summary-total"><dt>Total paid</dt><dd>&euro;{{ order.total }}</dd></div>
+      </dl>
+
+      <h3 class="summary-subhead">Shipping to</h3>
+      <p>{{ order.shipping_name }}</p>
+      <p class="quiet">{{ order.shipping_address|linebreaksbr }}</p>
+      {% if order.shipping_phone %}<p class="quiet">{{ order.shipping_phone }}</p>{% endif %}
+
+      <a class="button button-primary" href="{% url 'order_detail' order.pk %}">{% include "icons/box.html" %} View your order</a>
+      <p class="summary-note"><a href="{% url 'product_list' %}">{% include "icons/bag.html" %} Keep shopping</a></p>
+    </aside>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {# iso.js makes the drawings; pictures.js puts the right one on each product. #}
+  <script src="{% static 'js/iso.js' %}"></script>
+  <script src="{% static 'js/pictures.js' %}"></script>
+{% endblock %}
