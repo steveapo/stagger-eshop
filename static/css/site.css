@@ -712,6 +712,42 @@ fieldset {
   display: none;
 }
 
+/* The product page's row: quantity, Add to cart, then the heart, with  */
+/* the total on a line of its own under them. "display: contents" lets */
+/* the Add to cart form's fields take part in this row as if they were  */
+/* its own, while they still belong to their form.                     */
+.buy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.buy-row > .inline-form {
+  display: contents;
+}
+
+.buy-row .add-total {
+  order: 1;  /* after the heart */
+}
+
+/* The heart sits in the row like the logout icon: a 44px square, here */
+/* with a border so it reads as a button next to Add to cart.           */
+.wishlist-button {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* Saved: the heart filled in the accent blue. */
+.wishlist-button[aria-pressed="true"],
+.wishlist-button[aria-pressed="true"]:hover {
+  color: var(--accent);
+}
+
+.wishlist-button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
 /* 10. Tables ---------------------------------------------------------------- */
 
 /* A wide table scrolls sideways inside this box instead of making the */
