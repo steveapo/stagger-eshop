@@ -342,6 +342,11 @@ main:focus {
   border-radius: var(--radius);
 }
 
+/* No extra space under the last thing in a panel: the padding is enough. */
+.panel > :last-child {
+  margin-bottom: 0;
+}
+
 /* Boxes side by side when there is room, stacked when there is not. */
 .tiles {
   display: grid;
@@ -1252,7 +1257,8 @@ canvas {
 /* The padding makes the link 44px tall for a finger; the negative      */
 /* margin takes the same space back, so the text does not move.         */
 .line-info h2 a,
-.summary-note a {
+.summary-note a,
+.row-list a {
   display: inline-block;
   padding: 0.625rem 0;
   margin: -0.625rem 0;
@@ -1489,6 +1495,12 @@ canvas {
 
 .chart-pair canvas {
   margin-bottom: 0;
+}
+
+/* The headings of the three lists without a chart, set in .tiles. */
+.tiles > .chart-section h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
 }
 
 /* In the statistics tables every column after the first holds numbers. */
