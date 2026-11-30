@@ -17,7 +17,6 @@ answer instead of stopping the test, so "never a 500" is checked directly.
 """
 
 import json
-import unittest
 from urllib.parse import urlencode
 
 from django.http import QueryDict
@@ -163,7 +162,6 @@ class SearchAndFilterTests(HostileInputTestCase):
                     self.assertEqual(response.status_code, 200)
                     self.assert_safe(response)
 
-    @unittest.expectedFailure  # catalog/filters.py passes a null byte on to the database (backend)
     def test_null_byte_never_reaches_the_database(self):
         """Attack: /products/?q=%00, a null byte in the search text.
 
@@ -246,7 +244,6 @@ class ReviewTextTests(HostileInputTestCase):
                 self.assertIn("error", response.json())
         self.assertFalse(Rating.objects.exists())
 
-    @unittest.expectedFailure  # engagement/views.py saves a review holding a null byte (backend)
     def test_null_byte_in_review_is_refused(self):
         """Attack: a review with a null byte, written in JSON as \\u0000.
 
@@ -257,7 +254,6 @@ class ReviewTextTests(HostileInputTestCase):
         response = self.rate(json.dumps({"stars": 5, "review": "nice\x00board"}))
         self.assertEqual(response.status_code, 400)
 
-    @unittest.expectedFailure  # engagement/views.py catches ValueError only (backend)
     def test_deeply_nested_json_is_refused(self):
         """Attack: a body of 100,000 opening brackets.
 

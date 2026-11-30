@@ -5,8 +5,6 @@ data, so both the page and the JSON endpoint behind it are for the
 administrator role only.
 """
 
-import unittest
-
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
@@ -53,7 +51,6 @@ class AnalyticsAccessTests(TestCase):
         self.assertNotContains(response, "ann-private")
         self.assertNotContains(response, "ann@private.example")
 
-    @unittest.expectedFailure  # analytics/views.py: default period underflows near year 1 (backend)
     def test_date_at_the_edge_of_the_calendar_does_not_crash(self):
         """Attack: ?to=0001-01-05, a valid date that breaks the default period.
 

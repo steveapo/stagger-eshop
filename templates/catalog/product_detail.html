@@ -1,117 +1,143 @@
 {% extends "base.html" %}
 {% load static %}
-{# The page of one product. Plain markup: the look of this page is still #}
-{# to be designed.                                                       #}
+{# The page of one product: pictures on the left, price and actions on #}
+{# the right, then the description, the details and the suggestions.  #}
 
 {% block title %}{{ product.name }} | Stagger{% endblock %}
 {% block description %}{{ product.name }} by {{ product.brand.name }}, at Stagger.{% endblock %}
 
 {% block content %}
-  <nav aria-label="Breadcrumb">
-    <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
-      <li class="breadcrumb-item"><a href="{% url 'product_list' %}">Products</a></li>
-      {% if product.category.parent %}
-        <li class="breadcrumb-item"><a href="{% url 'category' product.category.parent.slug %}">{{ product.category.parent.name }}</a></li>
+  <header class="page-head">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="{% url 'home' %}">Home</a></li>
+        <li><a href="{% url 'product_list' %}">Products</a></li>
+        {% if product.category.parent %}
+          <li><a href="{% url 'category' product.category.parent.slug %}">{{ product.category.parent.name }}</a></li>
+        {% endif %}
+        <li><a href="{% url 'category' product.category.slug %}">{{ product.category.name }}</a></li>
+        <li aria-current="page">{{ product.name }}</li>
+      </ol>
+    </nav>
+    <h1>{{ product.name }}</h1>
+    <p>{{ product.brand.name }}</p>
+  </header>
+
+  <div class="product">
+    {# Pictures: the main one, then the gallery. With neither, the placeholder. #}
+    <div class="product-media">
+      {% with images=product.images.all %}
+        {% if product.iso_image %}
+          <img class="product-picture panel" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
+        {% elif not images %}
+          <img class="product-picture panel" src="{% static 'img/placeholder-iso.svg' %}"
+               alt="{{ product.name }} (no picture yet)" width="400" height="300">
+        {% endif %}
+        {% if images %}
+          <ul class="product-gallery">
+            {% for picture in images %}
+              {# A gallery row may exist before its file is uploaded. #}
+              {% if picture.image %}
+                <li><img class="product-picture" src="{{ picture.image.url }}" alt="{{ picture.alt_text }}"></li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    <div class="product-buy">
+      <p class="product-price">&euro;{{ product.price }}</p>
+      {# engagement.js rewrites this line after a rating is saved. #}
+      <p id="rating-summary">
+        {% if product.rating_count %}
+          Rated {{ product.avg_rating|floatformat:1 }} out of 5 ({{ product.rating_count }})
+        {% else %}
+          No ratings yet
+        {% endif %}
+      </p>
+
+      {# Quantity and "Add to cart" while in stock; "Out of stock" if not. #}
+      {% if product.stock > 0 %}<p><span class="tag">In stock</span></p>{% endif %}
+      {% include "orders/_add_to_cart_form.html" %}
+
+      {# The wishlist button. engagement.js sends the form in the background, #}
+      {# so the page does not reload.                                        #}
+      {% if user.is_authenticated %}
+        <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
+          {% csrf_token %}
+          <button class="button button-quiet" type="submit">{% if in_wishlist %}Remove from wishlist{% else %}Add to wishlist{% endif %}</button>
+        </form>
+      {% else %}
+        {# next= brings the visitor back to this product after logging in. #}
+        <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a> to rate this product or add it to your wishlist.</p>
       {% endif %}
-      <li class="breadcrumb-item"><a href="{% url 'category' product.category.slug %}">{{ product.category.name }}</a></li>
-      <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
-    </ol>
-  </nav>
-
-  <h1>{{ product.name }}</h1>
-
-  {# Pictures: the main one, then the gallery. With neither, the placeholder. #}
-  {% with images=product.images.all %}
-    {% if product.iso_image %}
-      <img class="img-fluid" src="{{ product.iso_image.url }}" alt="{{ product.name }}">
-    {% elif not images %}
-      <img class="img-fluid" src="{% static 'img/placeholder-iso.svg' %}"
-           alt="{{ product.name }} (no picture yet)" width="400" height="300">
-    {% endif %}
-    {% if images %}
-      <ul class="list-unstyled row row-cols-2 row-cols-md-4 g-3">
-        {% for picture in images %}
-          {# A gallery row may exist before its file is uploaded. #}
-          {% if picture.image %}
-            <li class="col"><img class="img-fluid" src="{{ picture.image.url }}" alt="{{ picture.alt_text }}"></li>
-          {% endif %}
-        {% endfor %}
-      </ul>
-    {% endif %}
-  {% endwith %}
-
-  <p class="lead">&euro;{{ product.price }}</p>
-  <p>{% if product.stock > 0 %}In stock{% else %}Out of stock{% endif %}</p>
-  {# engagement.js rewrites this line after a rating is saved. #}
-  <p id="rating-summary">
-    {% if product.rating_count %}
-      Rated {{ product.avg_rating|floatformat:1 }} out of 5 ({{ product.rating_count }})
-    {% else %}
-      No ratings yet
-    {% endif %}
-  </p>
-
-  {# Rating and wishlist. Plain markup; engagement.js sends both forms in #}
-  {# the background, so the page does not reload.                         #}
-  {% if user.is_authenticated %}
-    <form id="rating-form" method="post" action="{% url 'rate_product' product.slug %}">
-      {# The hidden token field; the script copies it into a request header. #}
-      {% csrf_token %}
-      <div>
-        <label for="rating-stars">Your rating</label>
-        <select id="rating-stars" name="stars" required>
-          <option value="">Choose</option>
-          {# "54321" gives the five options without a list from the view. #}
-          {% for value in "54321" %}
-            <option value="{{ value }}"{% if user_rating.stars|stringformat:"s" == value %} selected{% endif %}>{{ value }} out of 5</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label for="rating-review">Your review (optional)</label>
-        <textarea id="rating-review" name="review" rows="3" maxlength="2000">{{ user_rating.review }}</textarea>
-      </div>
-      <button type="submit">Save rating</button>
-    </form>
-
-    <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
-      {% csrf_token %}
-      <button type="submit">{% if in_wishlist %}Remove from wishlist{% else %}Add to wishlist{% endif %}</button>
-    </form>
-  {% else %}
-    {# next= brings the visitor back to this product after logging in. #}
-    <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a> to rate this product or add it to your wishlist.</p>
-  {% endif %}
+    </div>
+  </div>
 
   {# A live region: screen readers read new text placed here aloud, without #}
   {# moving the focus. The script writes "Rating saved" and the like here.  #}
-  <p id="engagement-status" role="status" aria-live="polite"></p>
+  {# It sits between the wishlist button and the rating form, the two      #}
+  {# forms that write to it.                                               #}
+  <p id="engagement-status" class="status-line" role="status" aria-live="polite"></p>
 
-  {# linebreaks turns the blank lines of the description into paragraphs. #}
-  {{ product.description|linebreaks }}
+  {# The rating form. engagement.js sends it in the background as well. #}
+  {% if user.is_authenticated %}
+    <section class="section" aria-labelledby="rate-title">
+      <h2 id="rate-title">Rate this product</h2>
+      <form id="rating-form" class="form" method="post" action="{% url 'rate_product' product.slug %}">
+        {# The hidden token field; the script copies it into a request header. #}
+        {% csrf_token %}
+        <div class="field">
+          <label for="rating-stars">Your rating</label>
+          <select id="rating-stars" name="stars" required>
+            <option value="">Choose</option>
+            {# "54321" gives the five options without a list from the view. #}
+            {% for value in "54321" %}
+              <option value="{{ value }}"{% if user_rating.stars|stringformat:"s" == value %} selected{% endif %}>{{ value }} out of 5</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="rating-review">Your review (optional)</label>
+          <textarea id="rating-review" name="review" rows="3" maxlength="2000">{{ user_rating.review }}</textarea>
+        </div>
+        <div><button class="button button-primary" type="submit">Save rating</button></div>
+      </form>
+    </section>
+  {% endif %}
 
-  <h2>Details</h2>
-  {# A description list: each <dt> names a trait, the <dd> gives its value. #}
-  <dl>
-    <dt>Brand</dt>
-    <dd>{{ product.brand.name }}</dd>
-    <dt>Category</dt>
-    <dd>{{ product.category.name }}</dd>
-    {% if product.colour %}
-      <dt>Colour</dt>
-      <dd>{{ product.colour|capfirst }}</dd>
-    {% endif %}
-    {% if product.layout %}
-      <dt>Layout</dt>
-      {# get_layout_display gives the readable label ("Tenkeyless", not "tkl"). #}
-      <dd>{{ product.get_layout_display }}</dd>
-    {% endif %}
-    {% if product.switch_type %}
-      <dt>Switch type</dt>
-      <dd>{{ product.get_switch_type_display }}</dd>
-    {% endif %}
-  </dl>
+  <section class="section" aria-labelledby="about-title">
+    <h2 id="about-title">About this product</h2>
+    <div class="product-text">
+      {# linebreaks turns the blank lines of the description into paragraphs. #}
+      {{ product.description|linebreaks }}
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="details-title">
+    <h2 id="details-title">Details</h2>
+    {# A description list: each <dt> names a trait, the <dd> gives its value. #}
+    <dl class="details">
+      <dt>Brand</dt>
+      <dd>{{ product.brand.name }}</dd>
+      <dt>Category</dt>
+      <dd>{{ product.category.name }}</dd>
+      {% if product.colour %}
+        <dt>Colour</dt>
+        <dd>{{ product.colour|capfirst }}</dd>
+      {% endif %}
+      {% if product.layout %}
+        <dt>Layout</dt>
+        {# get_layout_display gives the readable label ("Tenkeyless", not "tkl"). #}
+        <dd>{{ product.get_layout_display }}</dd>
+      {% endif %}
+      {% if product.switch_type %}
+        <dt>Switch type</dt>
+        <dd>{{ product.get_switch_type_display }}</dd>
+      {% endif %}
+    </dl>
+  </section>
 
   {% include "recommender/_strip.html" with strip_title="Builders also viewed" %}
 {% endblock %}

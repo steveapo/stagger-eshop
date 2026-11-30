@@ -5,15 +5,19 @@
 {# to the login page first. The price is not in the form on purpose: the  #}
 {# server reads it from the database.                                     #}
 {% if product.stock > 0 %}
-  <form method="post" action="{% url 'cart_add' product.slug %}">
+  <form class="inline-form" method="post" action="{% url 'cart_add' product.slug %}">
     {% csrf_token %}
     {# The id contains the product id so that several of these forms on #}
     {# one page (a grid of cards) keep each label tied to its own field. #}
-    <label for="quantity-{{ product.pk }}">Quantity</label>
-    <input type="number" name="quantity" id="quantity-{{ product.pk }}"
-           value="1" min="1" max="{{ product.stock }}" required>
-    <button type="submit">Add to cart</button>
+    <div class="field">
+      <label for="quantity-{{ product.pk }}">Quantity</label>
+      <input type="number" name="quantity" id="quantity-{{ product.pk }}"
+             value="1" min="1" max="{{ product.stock }}" required>
+    </div>
+    {# The product name in aria-label tells screen reader users which #}
+    {# product this button adds; on a grid there is one per card.     #}
+    <button class="button button-primary" type="submit" aria-label="Add {{ product.name }} to cart">Add to cart</button>
   </form>
 {% else %}
-  <p>Out of stock</p>
+  <p><span class="tag">Out of stock</span></p>
 {% endif %}

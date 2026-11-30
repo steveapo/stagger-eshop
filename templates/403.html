@@ -5,13 +5,9 @@
 {% block title %}Access denied | Stagger{% endblock %}
 
 {% block content %}
-  {# Decoration only; the heading below says the same in words. #}
-  <div class="keycaps" aria-hidden="true">
-    <span class="keycap">4</span>
-    <span class="keycap keycap-accent">0</span>
-    <span class="keycap">3</span>
-  </div>
-  <h1>Access denied</h1>
-  <p class="lead">Your account is not allowed to open this page. If you think it should be, contact the shop.</p>
-  <a class="btn btn-primary" href="{% url 'home' %}">Back to the home page</a>
+  <header class="page-head">
+    <h1>Access denied</h1>
+    <p>Your account is not allowed to open this page. If you think it should be, contact the shop.</p>
+  </header>
+  <a class="button button-primary" href="{% url 'home' %}">Back to the home page</a>
 {% endblock %}

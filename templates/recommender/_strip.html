@@ -1,21 +1,22 @@
 {% load static %}
 {# A row of suggested products. Expects "recommended" (a list of products) #}
 {# and optionally "strip_title". Shows nothing when the list is empty.    #}
-{# Plain markup: the look of this strip is still to be designed.          #}
 {% if recommended %}
-  <section aria-labelledby="recommended-title">
+  <section class="section" aria-labelledby="recommended-title">
     <h2 id="recommended-title">{{ strip_title|default:"Recommended for you" }}</h2>
-    <ul>
+    <ul class="product-grid">
       {% for product in recommended %}
         <li>
-          {% if product.iso_image %}
-            <img src="{{ product.iso_image.url }}" alt="{{ product.name }}" width="160">
-          {% else %}
-            <img src="{% static 'img/placeholder-iso.svg' %}"
-                 alt="{{ product.name }} (no picture yet)" width="160" height="120">
-          {% endif %}
-          <a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a>
-          &euro;{{ product.price }}
+          <article class="product-card panel">
+            {% if product.iso_image %}
+              <img src="{{ product.iso_image.url }}" alt="{{ product.name }}" width="160">
+            {% else %}
+              <img src="{% static 'img/placeholder-iso.svg' %}"
+                   alt="{{ product.name }} (no picture yet)" width="160" height="120">
+            {% endif %}
+            <h3><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
+            <p class="price">&euro;{{ product.price }}</p>
+          </article>
         </li>
       {% endfor %}
     </ul>
