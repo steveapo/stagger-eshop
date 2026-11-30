@@ -109,6 +109,8 @@
     var hit = keys[event.code];
     if (!hit) { return; }
     hit.forEach(function (key) { key.classList.add('down'); });
+    // And it clicks (clack.js), once: a held key repeats its keydown.
+    if (!event.repeat && window.Clack) { window.Clack.keyClick(); }
   });
 
   document.addEventListener('keyup', function (event) {
