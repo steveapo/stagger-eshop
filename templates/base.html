@@ -6,6 +6,11 @@
   <title>{% block title %}Stagger{% endblock %}</title>
   <meta name="description" content="{% block description %}Stagger sells mechanical keyboards, keycaps and switches.{% endblock %}">
 
+  {# The small picture on the browser tab. The .ico line is for browsers #}
+  {# that cannot show an SVG there.                                      #}
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="alternate icon" href="/favicon.ico" sizes="any">
+
   {# Bootstrap 5 from a CDN, pinned to one version. The integrity hash makes #}
   {# the browser refuse the file if its content ever differs from this one.  #}
   <link rel="stylesheet"

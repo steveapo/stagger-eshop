@@ -184,6 +184,10 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 # collectstatic copies every static file here; WhiteNoise serves this folder.
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Files in this folder are served from the top of the site, with no
+# /static/ in front. Browsers ask for /favicon.ico on their own, whatever
+# the page says, so that one file lives here.
+WHITENOISE_ROOT = BASE_DIR / "static" / "root"
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
