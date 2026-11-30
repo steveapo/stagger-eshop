@@ -18,7 +18,8 @@
 
   {# 1. The keyboard. The section is tall, to give room to scroll; the  #}
   {# stage inside it stays in view while scrolling lifts the layers.    #}
-  <section class="track" data-scroll>
+  {# data-keys: its keys sink and click under the pointer (clack.js).   #}
+  <section class="track" data-scroll data-keys>
     <div class="stage">
       <div class="hero-text">
         <h1>Field 60<br>lets go the moment you do.</h1>
@@ -241,6 +242,6 @@
 {% endblock %}
 
 {% block scripts %}
-  {# Everything that moves: the scroll, the keys you type, the wave. #}
+  {# Everything that moves: the scroll, the keys you type. #}
   <script src="{% static 'js/motion.js' %}"></script>
 {% endblock %}
