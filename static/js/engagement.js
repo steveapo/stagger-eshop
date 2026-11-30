@@ -47,12 +47,21 @@
 
   // Run `action` when the form is submitted. The button is disabled while
   // the request is on its way, so a double click cannot send it twice.
+  // The rating also sends itself (see the end of this file); a change made
+  // while a request is away waits, and goes out when that one is back.
   function onSubmit(form, action) {
     if (!form) {
       return; // Visitors who are not logged in have no forms.
     }
+    let busy = false;
+    let again = false;
     form.addEventListener("submit", async function (event) {
       event.preventDefault(); // we send the form ourselves
+      if (busy) {
+        again = true;
+        return;
+      }
+      busy = true;
       const button = form.querySelector("button[type=submit]");
       button.disabled = true;
       try {
@@ -62,11 +71,17 @@
         announce(error.message);
       } finally {
         button.disabled = false;
+        busy = false;
+        if (again) {
+          again = false;
+          form.requestSubmit();
+        }
       }
     });
   }
 
   onSubmit(ratingForm, async function () {
+    announce("Saving your rating…");
     const data = await postJson(ratingForm, {
       // The select holds text ("4"); the server wants the number 4.
       stars: Number(ratingForm.elements.stars.value),
@@ -85,4 +100,28 @@
       : "Add to wishlist";
     announce(data.in_wishlist ? "Added to your wishlist." : "Removed from your wishlist.");
   });
+
+  // The rating saves itself, with no click on Save rating: a new score is
+  // sent at once, the review once the typing has stopped for 600 ms (or
+  // when the box is left). requestSubmit() runs the submit handler above.
+  if (ratingForm) {
+    const stars = ratingForm.elements.stars;
+    const review = ratingForm.elements.review;
+    let timer = null;
+
+    function sendRating() {
+      clearTimeout(timer);
+      // The server needs a score. Without one, the review waits for it.
+      if (stars.value) {
+        ratingForm.requestSubmit();
+      }
+    }
+
+    stars.addEventListener("change", sendRating);
+    review.addEventListener("change", sendRating);
+    review.addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(sendRating, 600);
+    });
+  }
 })();

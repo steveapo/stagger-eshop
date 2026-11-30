@@ -112,7 +112,7 @@
           <label for="rating-review">Your review (optional)</label>
           <textarea id="rating-review" name="review" rows="3" maxlength="2000">{{ user_rating.review }}</textarea>
         </div>
-        <div><button class="button button-primary" type="submit">Save rating</button></div>
+        <div data-autosave-fallback><button class="button button-primary" type="submit">Save rating</button></div>
       </form>
     </section>
   {% endif %}
