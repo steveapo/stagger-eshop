@@ -5,6 +5,7 @@ functions. Having the rules in one place means they can be tested without
 a browser and cannot be skipped by a page that forgets a check.
 """
 
+import secrets
 from decimal import Decimal
 
 from django.db import transaction
@@ -29,6 +30,43 @@ class InsufficientStockError(Exception):
         """Remember the product that ran short."""
         self.product = product
         super().__init__(f"Not enough stock for {product}")
+
+
+class PaymentDeclinedError(Exception):
+    """The (simulated) bank refused the card. Nothing was charged."""
+
+
+# The test card numbers the checkout page lists. There is no real payment
+# gateway: every other valid number is accepted, this one is refused.
+DECLINED_CARD = "4000000000000002"
+
+
+def card_brand(number):
+    """Name the card scheme from the first digits of its number."""
+    if number.startswith("4"):
+        return "Visa"
+    if number[:2] in ("34", "37"):
+        return "Amex"
+    if 51 <= int(number[:2]) <= 55 or 2221 <= int(number[:4]) <= 2720:
+        return "Mastercard"
+    return "Card"
+
+
+def simulate_payment(card_number, amount):
+    """Pretend to charge `amount` to a card; return what the order keeps.
+
+    No network call is made. The answer holds only the brand, the last
+    four digits and a made-up transaction reference: the full number and
+    the CVC are never returned, so they cannot be saved by mistake.
+    Raises PaymentDeclinedError for the decline test card.
+    """
+    if card_number == DECLINED_CARD:
+        raise PaymentDeclinedError(f"Card declined for {amount}")
+    return {
+        "card_brand": card_brand(card_number),
+        "card_last4": card_number[-4:],
+        "payment_reference": "SIM-" + secrets.token_hex(6).upper(),
+    }
 
 
 def add_to_cart(user, product, quantity=1):
@@ -73,12 +111,15 @@ def set_quantity(user, product, quantity):
 
 
 @transaction.atomic
-def checkout(user, shipping):
+def checkout(user, shipping, card_number=None):
     """Turn the user's cart into a pending order and return the order.
 
-    `shipping` is a dict with the keys "shipping_name" and
-    "shipping_address". Raises EmptyCartError if there is nothing to buy
-    and InsufficientStockError(product) if a product ran short.
+    `shipping` is a dict of Order fields: at least "shipping_name" and
+    "shipping_address". With a card_number, the total is charged to it
+    (simulate_payment) once it is known. Raises EmptyCartError if there
+    is nothing to buy, InsufficientStockError(product) if a product ran
+    short and PaymentDeclinedError if the card is refused. Any of them
+    rolls everything back, so the cart is kept to try again.
 
     Two things make this safe:
 
@@ -111,12 +152,7 @@ def checkout(user, shipping):
 
     # The order needs a total before it can be saved; the real one is
     # stored once the lines are known.
-    order = Order.objects.create(
-        user=user,
-        total=Decimal("0.00"),
-        shipping_name=shipping["shipping_name"],
-        shipping_address=shipping["shipping_address"],
-    )
+    order = Order.objects.create(user=user, total=Decimal("0.00"), **shipping)
 
     total = Decimal("0.00")
     for item in sorted(items, key=lambda item: item.product_id):
@@ -144,7 +180,15 @@ def checkout(user, shipping):
         product.save(update_fields=["stock"])
 
     order.total = total
-    order.save(update_fields=["total"])
+    fields = ["total"]
+    if card_number is not None:
+        # Charged last, when stock and total are settled. A decline raises
+        # inside the transaction, so the order and stock changes are undone.
+        payment = simulate_payment(card_number, total)
+        for name, value in payment.items():
+            setattr(order, name, value)
+        fields += list(payment)
+    order.save(update_fields=fields)
 
     # The cart has become an order, so its lines are no longer needed.
     CartItem.objects.filter(cart__user=user).delete()

@@ -8,17 +8,20 @@ the person, so a full cart or an empty one is never a server error.
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
+from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from catalog.models import Product
 from recommender.services import recommend
 
-from .forms import QuantityForm, ShippingForm
+from .forms import CheckoutForm, QuantityForm
 from .models import CartItem, Order
 from .services import (
     EmptyCartError,
     InsufficientStockError,
+    PaymentDeclinedError,
     add_to_cart,
     checkout,
     set_quantity,
@@ -114,10 +117,13 @@ class CartUpdateView(CartChangeView):
         set_quantity(self.request.user, product, quantity)
 
 
+# never_cache: the page may hold typed card details after an error, so the
+# browser is told not to keep a copy of it.
+@method_decorator(never_cache, name="dispatch")
 class CheckoutView(LoginRequiredMixin, FormView):
-    """Ask where to send the order, then place it. There is no payment step."""
+    """Ask for the address and a card, take a simulated payment, place the order."""
 
-    form_class = ShippingForm
+    form_class = CheckoutForm
     template_name = "orders/checkout.html"
 
     def get(self, request, *args, **kwargs):
@@ -128,13 +134,20 @@ class CheckoutView(LoginRequiredMixin, FormView):
         return super().get(request, *args, **kwargs)
 
     def get_initial(self):
-        """Prefill the form from the profile; the person can still edit it."""
+        """Prefill the address from the last order, else from the profile.
+
+        Never the card: it is typed in each time.
+        """
         user = self.request.user
-        # filter(None, ...) drops the parts of the address that are empty.
-        address = ", ".join(filter(None, [user.address_line, user.postcode, user.city]))
+        last = Order.objects.filter(user=user).exclude(shipping_line1="").first()
+        if last:
+            return {name: getattr(last, name) for name in CheckoutForm.Meta.fields}
         return {
             "shipping_name": user.get_full_name() or user.username,
-            "shipping_address": address,
+            "shipping_line1": user.address_line,
+            "shipping_city": user.city,
+            "shipping_postcode": user.postcode,
+            "shipping_phone": user.phone,
         }
 
     def get_context_data(self, **kwargs):
@@ -146,15 +159,21 @@ class CheckoutView(LoginRequiredMixin, FormView):
     def form_valid(self, form):
         """Place the order; on a known problem go back to the cart and say why."""
         try:
-            order = checkout(self.request.user, form.cleaned_data)
+            order = checkout(self.request.user, form.shipping(), form.cleaned_data["card_number"])
+        except PaymentDeclinedError:
+            form.add_error(
+                "card_number",
+                "This card was declined and nothing was charged. Try another card.",
+            )
+            return self.form_invalid(form)
         except EmptyCartError:
             messages.error(self.request, "Your cart is empty.")
             return redirect("cart")
         except InsufficientStockError as error:
             messages.error(self.request, stock_message(error.product))
             return redirect("cart")
-        messages.success(self.request, "Thank you, your order was placed.")
-        return redirect("order_detail", pk=order.pk)
+        # Redirect after the POST, so reloading the next page cannot pay twice.
+        return redirect("order_confirmation", pk=order.pk)
 
 
 class OrderListView(LoginRequiredMixin, ListView):
@@ -183,4 +202,13 @@ class OrderDetailView(LoginRequiredMixin, DetailView):
         which order numbers are taken.
         """
         # prefetch_related loads all the lines in one extra query.
-        return Order.objects.filter(user=self.request.user).prefetch_related("items")
+        return Order.objects.filter(user=self.request.user).prefetch_related("items__product")
+
+
+class OrderConfirmationView(OrderDetailView):
+    """The page after paying: the payment, the address and what was bought.
+
+    The same lookup as OrderDetailView, so only the owner can open it.
+    """
+
+    template_name = "orders/order_confirmation.html"

@@ -6,6 +6,19 @@ from django.db import models
 
 from catalog.models import Product
 
+# Where the shop delivers: the countries of the European Union (ISO code,
+# name), sorted by name. Prices are in euro, so the list stays in the EU.
+COUNTRIES = [
+    ("AT", "Austria"), ("BE", "Belgium"), ("BG", "Bulgaria"), ("HR", "Croatia"),
+    ("CY", "Cyprus"), ("CZ", "Czechia"), ("DK", "Denmark"), ("EE", "Estonia"),
+    ("FI", "Finland"), ("FR", "France"), ("DE", "Germany"), ("GR", "Greece"),
+    ("HU", "Hungary"), ("IE", "Ireland"), ("IT", "Italy"), ("LV", "Latvia"),
+    ("LT", "Lithuania"), ("LU", "Luxembourg"), ("MT", "Malta"),
+    ("NL", "Netherlands"), ("PL", "Poland"), ("PT", "Portugal"),
+    ("RO", "Romania"), ("SK", "Slovakia"), ("SI", "Slovenia"), ("ES", "Spain"),
+    ("SE", "Sweden"),
+]
+
 
 class Cart(models.Model):
     """A user's basket. One-to-one: each user has at most one (user.cart)."""
@@ -63,7 +76,22 @@ class Order(models.Model):
     # Stored, not recalculated, so later price changes cannot alter it.
     total = models.DecimalField(max_digits=10, decimal_places=2)
     shipping_name = models.CharField(max_length=200)
+    # The whole address as lines of text, for the order pages. Orders from
+    # before the checkout asked for the parts have only this.
     shipping_address = models.TextField()
+    # The same address in parts, so the next checkout can be filled in.
+    # Blank on older orders.
+    shipping_line1 = models.CharField("address line 1", max_length=255, blank=True)
+    shipping_line2 = models.CharField("address line 2", max_length=255, blank=True)
+    shipping_city = models.CharField("city", max_length=100, blank=True)
+    shipping_postcode = models.CharField("postal code", max_length=20, blank=True)
+    shipping_country = models.CharField("country", max_length=2, choices=COUNTRIES, blank=True)
+    shipping_phone = models.CharField("phone", max_length=30, blank=True)
+    # What is kept of the (simulated) payment. Never the full card number
+    # or the CVC: only the brand, the last four digits and a reference.
+    card_brand = models.CharField(max_length=20, blank=True)
+    card_last4 = models.CharField(max_length=4, blank=True)
+    payment_reference = models.CharField(max_length=40, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
