@@ -8,8 +8,12 @@
     <h1>Your cart</h1>
     {% if items %}
       {# pluralize adds the "s" when there is more than one product. #}
-      <p>{{ items|length }} product{{ items|length|pluralize }}, ready for checkout.</p>
+      {# The id lets autosave.js refresh this line after a change.    #}
+      <p id="cart-intro">{{ items|length }} product{{ items|length|pluralize }}, ready for checkout.</p>
     {% endif %}
+    {# "Saving…" / "Saved" for the quantity fields below. aria-live makes #}
+    {# screen readers read each new message without moving the focus.    #}
+    <p id="cart-status" class="autosave-status" aria-live="polite"></p>
   </header>
 
   {% if items %}
@@ -31,7 +35,16 @@
               </div>
 
               {# Changing the cart is a POST with a CSRF token, never a link. #}
-              <form class="inline-form" method="post" action="{% url 'cart_update' item.product.slug %}">
+              {# data-autosave: autosave.js sends the form when the number   #}
+              {# changes, then copies the parts named in data-autosave-swap  #}
+              {# from the new cart page: this line's total and the summary. #}
+              {# A part the new page lacks is removed here too:              #}
+              {# the summary goes when the cart is empty. When the new page  #}
+              {# no longer has this form (quantity 0), its line is removed.  #}
+              <form id="cart-form-{{ item.product.pk }}" class="inline-form" method="post"
+                    action="{% url 'cart_update' item.product.slug %}"
+                    data-autosave data-autosave-status="cart-status"
+                    data-autosave-swap="line-total-{{ item.product.pk }} cart-intro cart-summary cart-empty">
                 {% csrf_token %}
                 <div class="field">
                   {# The label is for screen readers only; the field is clear by its place. #}
@@ -39,10 +52,11 @@
                   <input type="number" name="quantity" id="quantity-{{ item.product.pk }}"
                          value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" required>
                 </div>
-                <button class="button button-quiet" type="submit" aria-label="Update the quantity of {{ item.product.name }}">Update</button>
+                {# Without JavaScript this button sends the form; with it, it is hidden. #}
+                <button class="button button-quiet" type="submit" data-autosave-fallback aria-label="Update the quantity of {{ item.product.name }}">Update</button>
               </form>
 
-              <p class="line-total">&euro;{{ item.line_total }}</p>
+              <p id="line-total-{{ item.product.pk }}" class="line-total">&euro;{{ item.line_total }}</p>
 
               {# Removing is the same update with quantity 0. #}
               <form class="line-remove" method="post" action="{% url 'cart_update' item.product.slug %}">
@@ -60,7 +74,7 @@
         </ul>
       </section>
 
-      <aside class="panel summary" aria-labelledby="summary-title">
+      <aside id="cart-summary" class="panel summary" aria-labelledby="summary-title">
         <h2 id="summary-title">Summary</h2>
         <dl class="summary-rows">
           <div><dt>Products</dt><dd>{{ items|length }}</dd></div>
@@ -70,20 +84,22 @@
         <p class="summary-note"><a href="{% url 'product_list' %}">Continue shopping</a></p>
       </aside>
     </div>
-  {% else %}
-    {# The drawing repeats what the heading says, so its alt is empty. #}
-    <div class="empty-state">
-      <img src="{% static 'img/cart-empty.svg' %}" alt="" width="400" height="300">
-      <div>
-        <h2>Your cart is empty.</h2>
-        <p>Pick a board, a set of caps or a handful of switches, and they wait here until you check out.</p>
-        <p class="actions-row">
-          <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
-          <a href="{% url 'order_list' %}">Your orders</a>
-        </p>
-      </div>
-    </div>
   {% endif %}
+
+  {# The drawing repeats what the heading says, so its alt is empty.     #}
+  {# The message is always in the page, hidden while the cart has lines, #}
+  {# so autosave.js can bring it in when the last line is set to 0.     #}
+  <div id="cart-empty" class="empty-state" {% if items %}hidden{% endif %}>
+    <img src="{% static 'img/cart-empty.svg' %}" alt="" width="400" height="300">
+    <div>
+      <h2>Your cart is empty.</h2>
+      <p>Pick a board, a set of caps or a handful of switches, and they wait here until you check out.</p>
+      <p class="actions-row">
+        <a class="button button-primary" href="{% url 'product_list' %}">Browse the shop</a>
+        <a href="{% url 'order_list' %}">Your orders</a>
+      </p>
+    </div>
+  </div>
 
   {% include "recommender/_strip.html" %}
 {% endblock %}
