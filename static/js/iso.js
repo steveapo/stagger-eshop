@@ -245,14 +245,21 @@
     return shaped(function (x) { return dishAt(x, h, dip); });
   }
 
+  // A circle drawn as "count" points, spaced evenly round it. For each
+  // point, at(cos, sin) gives it in space, so the circle can lie flat or
+  // stand upright.
+  function around(count, at) {
+    var points = [];
+    for (var n = 0; n < count; n++) {
+      var t = n / count * 2 * Math.PI;
+      points.push(at(Math.cos(t), Math.sin(t)));
+    }
+    return points;
+  }
+
   // A circle lying flat at height z, drawn as twelve points.
   function ring(cls, cx, cy, z, r) {
-    var points = [];
-    for (var n = 0; n < 12; n++) {
-      var t = n / 12 * 2 * Math.PI;
-      points.push(p(cx + r * Math.cos(t), cy + r * Math.sin(t), z));
-    }
-    return poly(cls, points);
+    return poly(cls, around(12, function (cos, sin) { return p(cx + r * cos, cy + r * sin, z); }));
   }
 
   var REAL = {
@@ -321,12 +328,7 @@
   // rule "evenodd" leaves the inner one empty, so you see through it.
   function loop(cls, cx, y, cz, outer, inner) {
     function circle(r) {
-      var points = [];
-      for (var n = 0; n < 24; n++) {
-        var t = n / 24 * 2 * Math.PI;
-        points.push(p(cx + r * Math.cos(t), y, cz + r * Math.sin(t)));
-      }
-      return 'M' + points.join(' L') + ' Z';
+      return 'M' + around(24, function (cos, sin) { return p(cx + r * cos, y, cz + r * sin); }).join(' L') + ' Z';
     }
     return '<path class="' + cls + '" fill-rule="evenodd" d="' + circle(outer) + ' ' + circle(inner) + '"/>';
   }
