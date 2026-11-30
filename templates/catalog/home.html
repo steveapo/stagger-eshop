@@ -25,8 +25,8 @@
         <p class="hero-lead">It knows exactly how far down your finger is. You pick how deep a press has to go. Lift a hair and the key is already off. Built for hands that live on WASD.</p>
         <div class="actions">
           {# The main action goes to the shop; the quieter one to orders. #}
-          <a class="button button-primary" href="{% url 'product_list' %}">Hit the shop</a>
-          <a class="button button-quiet" href="{% url 'order_list' %}">Track my order</a>
+          <a class="button button-primary" href="{% url 'product_list' %}">{% include "icons/bag.html" %} Hit the shop</a>
+          <a class="button button-quiet" href="{% url 'order_list' %}">{% include "icons/box.html" %} Track my order</a>
         </div>
       </div>
 
@@ -160,7 +160,7 @@
     </ul>
     {# The slug is the one seed_demo creates from the category name. #}
     <div class="actions">
-      <a class="button button-quiet" href="{% url 'category' 'keycaps' %}">Shop keycaps</a>
+      <a class="button button-quiet" href="{% url 'category' 'keycaps' %}">Shop keycaps {% include "icons/arrow-right.html" %}</a>
     </div>
   </section>
 
@@ -176,7 +176,7 @@
       <li><span class="piece" data-iso="mat"></span><h3>Desk mat</h3><p>Cloth on rubber. The board stays put when the round gets sweaty.</p></li>
     </ul>
     <div class="actions">
-      <a class="button button-quiet" href="{% url 'category' 'accessories' %}">Shop accessories</a>
+      <a class="button button-quiet" href="{% url 'category' 'accessories' %}">Shop accessories {% include "icons/arrow-right.html" %}</a>
     </div>
   </section>
 
@@ -235,7 +235,7 @@
   <section class="band closing" aria-labelledby="closing-heading">
     <h2 id="closing-heading">Get the board. Build the rest later.</h2>
     <div class="actions">
-      <a class="button button-primary" href="{% url 'product_list' %}">Hit the shop</a>
+      <a class="button button-primary" href="{% url 'product_list' %}">{% include "icons/bag.html" %} Hit the shop</a>
     </div>
   </section>
 {% endblock %}

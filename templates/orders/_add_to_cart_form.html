@@ -16,7 +16,7 @@
     </div>
     {# The product name in aria-label tells screen reader users which #}
     {# product this button adds; on a grid there is one per card.     #}
-    <button class="button button-primary" type="submit" aria-label="Add {{ product.name }} to cart">Add to cart</button>
+    <button class="button button-primary" type="submit" aria-label="Add {{ product.name }} to cart">{% include "icons/cart-plus.html" %} Add to cart</button>
   </form>
 {% else %}
   <p><span class="tag">Out of stock</span></p>
