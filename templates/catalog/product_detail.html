@@ -70,13 +70,14 @@
     {# showModal() dims the page behind it, keeps the keyboard inside and   #}
     {# closes on Escape by itself. lightbox.js puts a copy of the clicked   #}
     {# picture in the frame. method="dialog" lets the cross close it.       #}
+    {# data-keys: the keys of a keyboard drawing in it press and click.     #}
     <dialog id="lightbox" class="lightbox">
       <form method="dialog">
         <button class="icon-button lightbox-close" aria-label="Close" title="Close">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </form>
-      <div class="lightbox-frame" data-lightbox-frame></div>
+      <div class="lightbox-frame" data-lightbox-frame data-keys></div>
     </dialog>
 
     <div class="product-buy">

@@ -1,43 +1,34 @@
 // clack.js: soft keyboard sounds, made on the spot (no sound files).
 //
-// - Typing in a text field: a short click per key. Space and Enter give a
-//   deeper "thock", Backspace and Delete a lighter tick. Never in a
-//   password field: the sound would tell people nearby how long it is.
-// - The keyboard drawing on the home page: a click when the pointer
-//   enters a key, and the full press sound when a key is clicked or its
-//   real key is pressed.
+// - Typing in a text field: one soft click per key. Never in a password
+//   field: the sound would tell people nearby how long it is.
+// - A keyboard drawing with live keys (the home page's hero, the large
+//   view of a keyboard on its product page): the same click when the
+//   pointer enters a key or a key is clicked. On the home page also when
+//   a key's real key is pressed, and a soft "tink" when one of the
+//   layers stops moving (motion.js calls Clack.settle).
 // - The speaker button in the menu turns the sounds on and off; the
 //   choice is kept in localStorage. Visitors who asked their system for
 //   less motion start with the sounds off.
 //
-// How a click is made (the Web Audio API):
+// How the click is made (the Web Audio API):
 //   noise -> band-pass filter -> volume envelope -> master volume -> speakers
 // White noise is every pitch at once, a hiss. The band-pass filter keeps
-// only the pitches around 3 kHz, which our ears hear as a short "tick".
-// The envelope turns the volume up in 2 ms and down again in about 20 ms:
-// that very short burst is what makes it sound like a click, not a hiss.
-// The "thock" adds a low sine tone that drops in pitch, the body of the
-// key hitting the bottom. Every sound gets a random ±8% on its pitch and
-// its volume, so a row of key presses never sounds like a machine.
+// only the pitches around 1.8 kHz, a dull, muted tick. The envelope turns
+// the volume up in 5 ms and down again by 22 ms: that very short burst is
+// what makes it a click, not a hiss. Every click is exactly the same, like
+// a quiet, well-oiled key.
 
 (function () {
   "use strict";
 
   const STORE = "stagger-sounds";  // localStorage key: "on" or "off"
-  const MASTER_VOLUME = 0.15;      // quiet: a soft click, not a beep
+  const MASTER_VOLUME = 0.09;      // quiet: heard, but never in the way
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // On unless the visitor said otherwise, or asked their system for calm.
   const saved = localStorage.getItem(STORE);
   let on = saved ? saved === "on" : !calm;
-
-  // The three sounds: the middle pitch of the filter (Hz), the length of
-  // the burst (seconds), its loudness, and whether a low body is added.
-  const SOUNDS = {
-    click: { pitch: 3000, length: 0.02, volume: 1, body: false },
-    thock: { pitch: 2200, length: 0.03, volume: 1, body: true },
-    tick: { pitch: 3800, length: 0.015, volume: 0.6, body: false },
-  };
 
   // --- The audio engine ---------------------------------------------------
   //
@@ -46,7 +37,7 @@
   // inside the first such event; until then every sound is skipped.
   let audio = null;   // the AudioContext
   let master = null;  // the master volume every sound goes through
-  let noise = null;   // one second of white noise, reused by every click
+  let noise = null;   // a short piece of white noise, reused by every click
 
   function wake() {
     if (!audio) {
@@ -59,7 +50,9 @@
       master.gain.value = MASTER_VOLUME;
       master.connect(audio.destination);
       // White noise: random values between -1 and 1, one per sample.
-      noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+      // 0.05 s is plenty: a click uses only the first 30 ms of it.
+      const length = Math.round(audio.sampleRate * 0.05);
+      noise = audio.createBuffer(1, length, audio.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) {
         samples[i] = Math.random() * 2 - 1;
@@ -73,50 +66,63 @@
   window.addEventListener("pointerdown", wake, { capture: true });
   window.addEventListener("keydown", wake, { capture: true });
 
-  // A number near 1: ±8%, so no two sounds are the same.
-  function jitter() {
-    return 1 + (Math.random() * 2 - 1) * 0.08;
+  // True when a sound may play now.
+  function ready() {
+    return on && audio && audio.state === "running";
   }
 
-  function play(name) {
-    if (!on || !audio || audio.state !== "running") {
+  // The click: the same short, soft burst every time.
+  function click() {
+    if (!ready()) {
       return;
     }
-    const sound = SOUNDS[name];
     const now = audio.currentTime;
-    const end = now + sound.length;
 
-    // The burst: a slice of the noise, from a random place in it.
     const source = audio.createBufferSource();
     source.buffer = noise;
     const filter = audio.createBiquadFilter();
     filter.type = "bandpass";
-    filter.frequency.value = sound.pitch * jitter();
-    filter.Q.value = 1.2;  // how narrow the band of kept pitches is
-    // The envelope: from silence to full in 2 ms, then a fast fade. An
-    // exponential fade sounds natural; it cannot reach 0, hence 0.0001.
+    filter.frequency.value = 1800;  // the middle of the kept pitches, in Hz
+    filter.Q.value = 0.9;           // how narrow the band is: low is wide and soft
+    // The envelope: from silence to full in 5 ms (no hard edge at the
+    // start), then a fade to silence by 22 ms. An exponential fade sounds
+    // natural; it cannot start from or reach 0, hence 0.0001.
     const envelope = audio.createGain();
     envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime(sound.volume * jitter(), now + 0.002);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, end);
+    envelope.gain.exponentialRampToValueAtTime(1, now + 0.005);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
     source.connect(filter).connect(envelope).connect(master);
-    source.start(now, Math.random() * 0.9, sound.length + 0.01);
-
-    // The body of a thock: a low tone falling from about 150 to 70 Hz.
-    if (sound.body) {
-      const tone = audio.createOscillator();
-      tone.type = "sine";
-      tone.frequency.setValueAtTime(150 * jitter(), now);
-      tone.frequency.exponentialRampToValueAtTime(70, now + 0.06);
-      const thump = audio.createGain();
-      thump.gain.setValueAtTime(0.0001, now);
-      thump.gain.exponentialRampToValueAtTime(0.8 * jitter(), now + 0.004);
-      thump.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
-      tone.connect(thump).connect(master);
-      tone.start(now);
-      tone.stop(now + 0.08);
-    }
+    source.start(now, 0, 0.03);  // always the same 30 ms of the noise
   }
+
+  // The settle tone: a soft "tink" when a layer of the home page's
+  // keyboard stops. A sine wave is one pure pitch, with no hiss.
+  // layer: 0 (keycaps) to 3 (sensor board). opening: true when the layer
+  // has reached its lifted place, false when it is back home.
+  function settle(layer, opening) {
+    if (!ready()) {
+      return;
+    }
+    const now = audio.currentTime;
+    // 880 Hz (the note A), two semitones higher for each layer, so the
+    // four tones climb like a little tune. Closing is a fourth lower
+    // (x 0.75) and half as loud: the board settling back down.
+    const pitch = 880 * Math.pow(2, (layer * 2) / 12) * (opening ? 1 : 0.75);
+    const volume = opening ? 0.5 : 0.25;
+
+    const tone = audio.createOscillator();
+    tone.type = "sine";
+    tone.frequency.value = pitch;
+    // Up in 5 ms, then a fade that is gone by 150 ms.
+    const envelope = audio.createGain();
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(volume, now + 0.005);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+    tone.connect(envelope).connect(master);
+    tone.start(now);
+    tone.stop(now + 0.16);
+  }
+  window.Clack = { settle: settle };
 
   // --- Typing in text fields ----------------------------------------------
 
@@ -135,57 +141,64 @@
     if (event.repeat || !isTextField(event.target)) {
       return;
     }
-    if (event.key === " " || event.key === "Enter") {
-      play("thock");
-    } else if (event.key === "Backspace" || event.key === "Delete") {
-      play("tick");
-    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
-      // One character: a letter, digit or sign. Shift, Tab, the arrows
-      // and other keys that type nothing have longer names ("Shift").
-      play("click");
+    // One character (a letter, digit or sign), Space, Enter or Backspace.
+    // Shift, Tab, the arrows and other keys that type nothing are silent.
+    const typed = event.key.length === 1 && !event.ctrlKey && !event.metaKey;
+    if (typed || ["Enter", "Backspace", "Delete"].includes(event.key)) {
+      click();
     }
   });
 
-  // --- The keyboard drawing on the home page ------------------------------
+  // --- Keyboard drawings with live keys ------------------------------------
+  //
+  // A box marked data-keys (the home page's hero, the large view on a
+  // keyboard's product page) clicks when the pointer enters one of its
+  // keys or presses it. The listeners sit on the box, not on each key, so
+  // a drawing put into it later (the large view) works too. site.css
+  // makes the same keys sink.
 
-  const track = document.querySelector("[data-scroll]");
-  if (track) {
-    const KEY_GAP = 80;     // ms before the same key may click again
-    const ANY_GAP = 40;     // ms between any two clicks: at most 25 a second
-    const lastByKey = new WeakMap();
-    let lastAny = 0;
+  // At most one click every 90 ms, so a fast sweep across the keys
+  // cannot pile clicks on top of each other.
+  const GAP = 90;
+  let last = 0;
+  function keyClick() {
+    const now = performance.now();
+    if (now - last >= GAP) {
+      last = now;
+      click();
+    }
+  }
 
+  function liveKeys(box) {
     // pointerover fires when the pointer enters any shape. relatedTarget
     // is where it came from: still the same key means no new click.
-    track.addEventListener("pointerover", function (event) {
+    box.addEventListener("pointerover", function (event) {
       if (event.pointerType === "touch") {
         return;  // a finger does not hover
       }
       const key = event.target.closest(".key");
-      if (!key || (event.relatedTarget && key.contains(event.relatedTarget))) {
-        return;
+      if (key && !(event.relatedTarget && key.contains(event.relatedTarget))) {
+        keyClick();
       }
-      const now = performance.now();
-      if (now - (lastByKey.get(key) || 0) < KEY_GAP || now - lastAny < ANY_GAP) {
-        return;  // sweeping fast across the board: a ripple, not a buzz
-      }
-      lastByKey.set(key, now);
-      lastAny = now;
-      play("click");
     });
-
-    // A click on a key, or its real key on the keyboard: the full press.
-    track.addEventListener("pointerdown", function (event) {
+    // A click or a tap on a key.
+    box.addEventListener("pointerdown", function (event) {
       if (event.target.closest(".key")) {
-        play("thock");
+        keyClick();
       }
     });
+  }
+  document.querySelectorAll("[data-keys]").forEach(liveKeys);
+
+  // On the home page, a real key also clicks when the hero has it.
+  const track = document.querySelector("[data-scroll]");
+  if (track) {
     document.addEventListener("keydown", function (event) {
       if (event.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) {
         return;
       }
       if (track.querySelector('.key[data-code="' + event.code + '"]')) {
-        play("thock");
+        keyClick();
       }
     });
   }
@@ -209,7 +222,7 @@
       on = !on;
       localStorage.setItem(STORE, on ? "on" : "off");
       showState();
-      play("click");  // turning them on answers with a click
+      click();  // turning them on answers with a click
     });
   }
 })();

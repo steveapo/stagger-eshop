@@ -1293,6 +1293,20 @@ fieldset {
   }
 }
 
+/* Live keys: the keyboard drawing inside a [data-keys] box (the home    */
+/* page's hero, the large view of a keyboard). A key under the pointer   */
+/* sinks a little; held down (:active) or typed (.down, motion.js) it    */
+/* sinks all the way. clack.js plays the click for the same keys.        */
+[data-keys] .key { cursor: pointer; }
+[data-keys] .key .press { transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }
+[data-keys] .key:hover .press { transform: translateY(3px); }
+[data-keys] .key:active .press,
+[data-keys] .key.down .press { transform: translateY(6px); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-keys] .key .press { transition: none; }
+}
+
 /* The buying column: each part under the one before, evenly spaced. */
 .product-buy {
   display: grid;

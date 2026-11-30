@@ -201,12 +201,8 @@
 .note circle { fill: var(--accent); }
 .note text { font-size: 13px; fill: var(--ink); }
 
-/* Hover and press: the cap goes down. */
-.key { cursor: pointer; }
-.key .press { transition: transform 0.16s var(--ease); }
-.key:hover .press { transform: translateY(3px); }
-.key.down .press,
-.key.wave .press { transform: translateY(6px); }
+/* Hover and press on the keys: site.css ([data-keys]), shared with the */
+/* large view of the keyboard on its product page.                      */
 
 /* 5. Keycaps and accessories ---------------------------------------------- */
 
@@ -651,7 +647,6 @@
 
 /* Visitors who asked for less motion get no easing between states. */
 @media (prefers-reduced-motion: reduce) {
-  .key .press,
   .hinge,
   .lift1,
   .lift2,
