@@ -55,7 +55,9 @@
     {# showModal() dims the page behind it, keeps the keyboard inside and   #}
     {# closes on Escape by itself. lightbox.js puts a copy of the clicked   #}
     {# picture in the frame. method="dialog" lets the cross close it.       #}
-    {# data-keys: the keys of a keyboard drawing in it press and click.     #}
+    {# data-keys="press": the keys of a keyboard drawing in it sink and     #}
+    {# click when pressed, not under the pointer (see site.css): hovering   #}
+    {# the large view only pulls the drawing apart.                        #}
     <dialog id="lightbox" class="lightbox">
       <form method="dialog">
         {# data-sound="none": the large view sweeping away is its sound. #}
@@ -63,7 +65,7 @@
           {% include "icons/close.html" %}
         </button>
       </form>
-      <div class="lightbox-frame" data-lightbox-frame data-keys></div>
+      <div class="lightbox-frame" data-lightbox-frame data-keys="press"></div>
     </dialog>
 
     <div class="product-buy">
