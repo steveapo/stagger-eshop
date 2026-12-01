@@ -161,11 +161,13 @@
   //            band-pass that glides the same way: a soft "fff", no hiss
   // Each play moves the level by up to 8% and the pitch by up to 5%.
   // "delay" (seconds) starts it a moment from now; "gain" and "tune"
-  // scale the whole recipe's level and pitch. All three are optional.
-  function voice(recipe, delay, gain, tune) {
+  // scale the whole recipe's level and pitch; "out" is where it goes
+  // (the master volume unless said). All four are optional.
+  function voice(recipe, delay, gain, tune, out) {
     if (!ready()) {
       return;
     }
+    out = out || master;
     const now = audio.currentTime + (delay || 0);
     const level = nudge(0.08) * (gain || 1);
     const pitch = nudge(0.05) * (tune || 1);
@@ -173,7 +175,7 @@
     if (recipe.tick) {
       const [at, peak, rise, length] = recipe.tick;
       grain(now, length, [["bandpass", at * pitch, 0.8], ["lowpass", 5000, 0.5]])
-        .connect(swell(now, peak * level, rise, length)).connect(master);
+        .connect(swell(now, peak * level, rise, length)).connect(out);
     }
     if (recipe.body) {
       const [from, to, peak, rise, length] = recipe.body;
@@ -181,7 +183,7 @@
       body.type = "sine";
       body.frequency.setValueAtTime(from * pitch, now);
       body.frequency.exponentialRampToValueAtTime(to * pitch, now + length * 0.6);
-      body.connect(swell(now, peak * level, rise, length)).connect(master);
+      body.connect(swell(now, peak * level, rise, length)).connect(out);
       body.start(now);
       body.stop(now + length + 0.01);
     }
@@ -189,7 +191,7 @@
       const [from, to, peak, rise, length] = recipe.whisper;
       const air = grain(now, length, [["bandpass", from * pitch, 0.6]]);
       air.frequency.exponentialRampToValueAtTime(to * pitch, now + length);
-      air.connect(swell(now, peak * level, rise, length)).connect(master);
+      air.connect(swell(now, peak * level, rise, length)).connect(out);
     }
   }
 
@@ -569,62 +571,86 @@
   // --- The home page's loader -----------------------------------------------
   //
   // loader.js types STAGGER with seven keycaps; home.css's loader-press
-  // animation sends each one down and back. Each key makes the press
-  // sound the moment it first bottoms out: 13% into its animation, where
-  // the loader-press keyframes put the lowest point.
+  // animation sends each one down and back, every 1.5 s. Each time a key
+  // bottoms out (13% into a round, the lowest keyframe) it makes the
+  // press sound, for as long as the loader is up.
   //
-  // The word sounds once, all seven keys or none. Each key's animation
-  // has a clock of its own (currentTime: how far in it is), so we read
-  // how long each key still has until it lands and put all seven sounds
-  // on the audio clock in one go. The audio clock then plays them on
-  // time whatever the page is busy with, and nothing depends on catching
-  // an event at the right moment. The keys press again while the loader
-  // waits or slides away; those rounds are silent.
-  // No animation under reduced motion means no sound, and nothing is
-  // ever saved for later: if the sound cannot start before the first key
-  // lands, the word stays silent.
+  // The sound must land with the key. The key moves on the animation's
+  // own clock, but this script only runs between the page's other work:
+  // on the live site, while it fetches and runs its scripts and draws the
+  // hero, the main thread is busy for a second or more, so an event such
+  // as animationiteration comes late, and several come at once. A sound
+  // played when the event arrives is late and bunched up.
+  // So the time of every press is worked out from the key's animation
+  // (when it started, its delay and its length), never from when this
+  // script got to run. A little ahead of it (EARLY) the press is put on
+  // the audio clock, which keeps time whatever the page is doing. A press
+  // the script reaches more than LATE after its moment is dropped, never
+  // played late. When the loader leaves, presses already on the audio
+  // clock are cut: nothing sounds after it has gone.
+  // Under reduced motion there is no animation, so no sound.
   const loader = document.querySelector(".loader");
-  if (loader && on) {
-    // Browsers that remember the visitor has used this site before may
-    // let the context run before any click; most leave it suspended
-    // until the first click or key, and the loader stays silent.
-    make();
+  if (loader) {
     const BOTTOM = 0.13;  // the 13% keyframe in home.css's loader-press
+    const EARLY = 120;    // ms: put a press on the audio clock this far ahead
+    const LATE = 30;      // ms: a press reached later than this is dropped
     const keys = Array.from(loader.querySelectorAll(".key"));
+    const round = keys.map(function () { return 0; });  // each key's next press
+    let bus = null;  // every press goes through it, so they can be cut at once
 
-    // Seconds until this key first bottoms out (negative: it already
-    // has). null: its animation has not started yet, or there is none.
-    // "pending": the browser has the animation but has not drawn its
-    // first frame, so its clock still stands at 0 and would be early.
-    function landing(key) {
-      const run = key.getAnimations()[0];
-      if (!run || run.pending || run.currentTime === null) {
-        return null;
+    // The audio clock's time for a moment given in performance.now() terms.
+    // getOutputTimestamp says which audio time the speakers are playing at
+    // which page time, latency included; without it, the clock and the
+    // output latency it reports.
+    function audioTime(at) {
+      const stamp = audio.getOutputTimestamp ? audio.getOutputTimestamp() : null;
+      if (stamp && stamp.performanceTime) {
+        return stamp.contextTime + (at - stamp.performanceTime) / 1000;
       }
-      const timing = run.effect.getComputedTiming();  // in milliseconds
-      return (timing.delay + timing.duration * BOTTOM - run.currentTime) / 1000;
+      return audio.currentTime + (at - performance.now()) / 1000 - (audio.outputLatency || 0);
     }
 
-    // Asked again every frame until the audio clock is moving (it takes
-    // a moment after make()), the first key has landed, or the loader
-    // is leaving.
-    function type() {
-      const first = landing(keys[0]);
-      if (loader.classList.contains("done") || (first !== null && first < 0)) {
+    function listen() {
+      if (loader.classList.contains("done")) {
         return;
       }
-      if (first !== null && ready()) {
-        // The speakers play a little after the audio clock says so.
-        const lag = audio.outputLatency || 0;
-        keys.forEach(function (key) {
-          voice(SOUNDS.press, Math.max(0, landing(key) - lag));
-        });
-        return;
-      }
-      requestAnimationFrame(type);
+      const now = performance.now();
+      keys.forEach(function (key, n) {
+        const run = key.getAnimations()[0];
+        if (!run || run.startTime === null) {
+          return;  // not started, or no animation at all (reduced motion)
+        }
+        const timing = run.effect.getComputedTiming();  // in milliseconds
+        // startTime is on the document's timeline, which counts from the
+        // same moment as performance.now().
+        for (;;) {
+          const bottom = run.startTime + timing.delay + timing.duration * (round[n] + BOTTOM);
+          if (bottom < now - LATE) {
+            round[n] += 1;  // missed: dropped
+          } else if (bottom - now <= EARLY && ready()) {
+            if (!bus) {
+              bus = audio.createGain();
+              bus.connect(master);
+            }
+            voice(SOUNDS.press, Math.max(0, audioTime(bottom) - audio.currentTime), 1, 1, bus);
+            round[n] += 1;
+          } else {
+            return;  // not yet (or the audio is not ready yet: asked again)
+          }
+        }
+      });
+      requestAnimationFrame(listen);
     }
-    type();
+    listen();
+
+    // The loader leaving: cut what is already on the audio clock.
+    new MutationObserver(function () {
+      if (bus && loader.classList.contains("done")) {
+        bus.disconnect();
+      }
+    }).observe(loader, { attributes: true, attributeFilter: ["class"] });
   }
+
 
   // --- The speaker button -------------------------------------------------
   //
