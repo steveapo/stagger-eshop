@@ -13,21 +13,28 @@
   // Iso.explode writes --p on the track and pulls the layers apart, with
   // a sound as each comes loose: the same movement as a product picture
   // under the pointer. Here the scroll position says where it must be.
+  function progress() {
+    var box = track.getBoundingClientRect();
+    var room = box.height - stage.offsetHeight; // how far the scene scrolls
+    // The stage stops below the site header, so the scene starts when
+    // the top of the track reaches that line, not the top of the window.
+    var start = window.innerHeight - stage.offsetHeight;
+    return Math.min(1, Math.max(0, (start - box.top) / room));
+  }
+
+  // The drawing starts where the scroll already is (a reload part-way
+  // down the page), instead of gliding there, with a sound per layer,
+  // while the page opens.
   var move = window.Iso.explode(track, function (p) {
     // Five layers, five captions: the stylesheet shows the one for this part.
     track.setAttribute('data-step', Math.min(4, Math.floor(p * 5)));
     // The labels fade in from 0.82 (home.css, .notes). From then on the
     // board slides back to the left to make room for them.
     track.classList.toggle('notes-on', p > 0.82);
-  });
+  }, progress());
 
   function measure() {
-    var box = track.getBoundingClientRect();
-    var room = box.height - stage.offsetHeight; // how far the scene scrolls
-    // The stage stops below the site header, so the scene starts when
-    // the top of the track reaches that line, not the top of the window.
-    var start = window.innerHeight - stage.offsetHeight;
-    move(Math.min(1, Math.max(0, (start - box.top) / room)));
+    move(progress());
   }
 
   // ---- The board in the middle until the labels come --------------------
