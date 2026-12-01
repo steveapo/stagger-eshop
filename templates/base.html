@@ -141,6 +141,11 @@
     </div>
   </footer>
 
+  {# A soft sound for every key and action, and the speaker button in the menu. #}
+  {# First of these: on the home page it times the loader's key sounds, and  #}
+  {# every script before it delays the first ones. Nothing here needs it     #}
+  {# loaded first: the others ask for window.Clack only when they play.      #}
+  <script src="{% static 'js/clack.js' %}"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
           integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
           crossorigin="anonymous"></script>
@@ -148,8 +153,6 @@
   <script src="{% static 'js/minicart.js' %}"></script>
   {# Our own up and down arrows on number fields (the browser's, without it). #}
   <script src="{% static 'js/stepper.js' %}"></script>
-  {# A soft sound for every key and action, and the speaker button in the menu. #}
-  <script src="{% static 'js/clack.js' %}"></script>
   {# Page-specific JavaScript goes here, after Bootstrap. #}
   {% block scripts %}{% endblock %}
 </body>
