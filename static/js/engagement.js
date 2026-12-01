@@ -18,6 +18,13 @@
     statusLine.textContent = message;
   }
 
+  // A sound from clack.js; "tune" (optional) moves its pitch.
+  function sound(name, tune) {
+    if (window.Clack) {
+      window.Clack.play(name, tune);
+    }
+  }
+
   // POST `payload` as JSON to the address in the form's action attribute.
   // Returns the JSON answer; throws an Error with a readable message if the
   // server refused the request.
@@ -66,6 +73,7 @@
       } catch (error) {
         // Also reached when the network is down: fetch() itself throws.
         announce(error.message);
+        sound("error");
       } finally {
         busy = false;
       }
@@ -86,6 +94,7 @@
     summary.querySelector(".rating-words").textContent =
       "Rated " + data.average.toFixed(1) + " out of 5 (" + data.count + ")";
     announce("Your rating was saved.");
+    sound("saved");
   });
 
   onSubmit(wishlistForm, async function (button) {
@@ -97,6 +106,8 @@
     button.setAttribute("aria-label", label);
     button.title = label;
     announce(data.in_wishlist ? "Added to your wishlist." : "Removed from your wishlist.");
+    // Two notes as the heart fills (rising) or empties (falling).
+    sound(data.in_wishlist ? "like" : "unlike");
   });
 
   // --- The stars -----------------------------------------------------------
@@ -147,8 +158,15 @@
     slider.addEventListener("pointerleave", function () {
       show(chosen);
     });
+    // A tick for the chosen score, higher for a higher score: half a star
+    // is the lowest (0.86 of the cap's pitch), five stars the highest (1.4).
+    function tick() {
+      sound("cap", 0.8 + chosen * 0.06);
+    }
+
     slider.addEventListener("click", function (event) {
       choose(halvesAt(event));
+      tick();
     });
 
     // Keyboard, as for any slider: the arrows move half a star, Home and
@@ -165,6 +183,7 @@
         return;  // any other key keeps its usual job (Tab, for example)
       }
       event.preventDefault();  // the arrows would scroll the page
+      tick();
     });
   }
 })();

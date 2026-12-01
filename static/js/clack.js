@@ -17,6 +17,11 @@
 //
 // - The home page's single pieces (the keycaps, switches, desk mat...):
 //   one soft sound of their own when the pointer comes onto them.
+// - Every action: a button sounds like the key it is (a heavier one for
+//   "delete", a slash for "remove"), a link is a soft tap, a menu or a
+//   folded part slides open and shut, the cart and the large picture
+//   sweep in and out. What happened next has a sound too ("saved", a
+//   problem, the heart, "paid"): the scripts that know call Clack.play.
 //
 // How the key sound is made (the Web Audio API), a tactile "tack":
 //   1. the tick: white noise -> band-pass around 2.6 kHz -> low-pass at
@@ -214,7 +219,52 @@
     // thunk, and the latch letting go a moment later.
     detach: { tick: [2000, 1.8, 0.002, 0.014], body: [560, 300, 1.0, 0.003, 0.085] },
     latch: { tick: [2400, 1.0, 0.0015, 0.01] },
+    // A link: the lightest touch, a tick and nothing else.
+    tap: { tick: [3200, 1.0, 0.0015, 0.012] },
+    // "Yes, delete": a low, heavy knock. Weight for a serious action.
+    thud: { tick: [1400, 1.6, 0.002, 0.024], body: [360, 260, 1.3, 0.003, 0.11] },
+    // A menu or a folded part sliding open: a tick as it lets go, then
+    // air rising. Shut is the same slide falling, with no tick.
+    open: { tick: [2800, 0.8, 0.0015, 0.012], whisper: [900, 2600, 1.0, 0.03, 0.12] },
+    shut: { whisper: [2600, 900, 0.9, 0.02, 0.1] },
+    // A panel sweeping away (the cart, the large picture): the swish
+    // backwards, closing down instead of opening up.
+    swoosh: { whisper: [2400, 600, 1.2, 0.03, 0.2] },
+    // Removing a line: a fast slash, sharp at the start and falling.
+    slash: { whisper: [4200, 700, 1.6, 0.008, 0.11] },
+    // A short, soft note (the heart, "saved") and a longer, ringing one
+    // ("paid"). The steps in PHRASES tune them into two-note figures.
+    note: { body: [660, 640, 0.9, 0.004, 0.09] },
+    chime: { tick: [3000, 0.6, 0.002, 0.012], body: [880, 880, 0.9, 0.005, 0.22] },
   };
+
+  // Sounds made of more than one step: [recipe, delay, gain, tune] each.
+  // Rising means "on" or "done", falling means "off", low and doubled
+  // means a problem.
+  const PHRASES = {
+    saved: [["note", 0, 0.5, 1.4]],
+    error: [["thud", 0, 0.7, 0.9], ["thud", 0.12, 0.7, 0.9]],
+    like: [["note", 0, 0.8, 1], ["note", 0.08, 0.8, 1.33]],
+    unlike: [["note", 0, 0.7, 1.33], ["note", 0.08, 0.6, 1]],
+    paid: [["chime", 0, 1, 1], ["chime", 0.11, 1, 1.5]],
+    // The arrows of a number field (stepper.js): a small key, higher
+    // when the number goes up, lower when it goes down.
+    up: [["cap", 0, 0.9, 1.25]],
+    down: [["cap", 0, 0.9, 0.85]],
+  };
+
+  // Play a phrase or a single recipe by name; "tune" (optional) moves its
+  // pitch. A name that is neither ("none") is silent. The answer says
+  // whether sounds can play right now (false while the audio is waking).
+  function play(name, tune) {
+    const steps = PHRASES[name] || [[name, 0, 1, 1]];
+    steps.forEach(function ([recipe, delay, gain, pitch]) {
+      if (SOUNDS[recipe]) {
+        voice(SOUNDS[recipe], delay, gain, pitch * (tune || 1));
+      }
+    });
+    return ready();
+  }
 
   function click() {
     voice(SOUNDS.key);
@@ -255,7 +305,7 @@
     voice(SOUNDS.detach, 0, 0.9 * weight * soft, 1 / weight);
     voice(SOUNDS.latch, 0.016, soft, 1 / weight);
   }
-  window.Clack = { detachSound: detachSound };
+  window.Clack = { detachSound: detachSound, play: play };
 
   // --- Typing in text fields ----------------------------------------------
 
@@ -274,6 +324,19 @@
     if (event.repeat || !isTextField(event.target)) {
       return;
     }
+    // The Up and Down keys change a number field: the sound of its
+    // arrows (stepper.js), unless it is at its limit and nothing changes.
+    const field = event.target;
+    if (field.type === "number" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      const up = event.key === "ArrowUp";
+      const limit = up ? field.max : field.min;
+      const atLimit = limit !== "" &&
+        (up ? field.valueAsNumber >= Number(limit) : field.valueAsNumber <= Number(limit));
+      if (!atLimit) {
+        play(up ? "up" : "down");
+      }
+      return;
+    }
     // One character (a letter, digit or sign), Space, Enter or Backspace.
     // Shift, Tab, the arrows and other keys that type nothing are silent.
     const typed = event.key.length === 1 && !event.ctrlKey && !event.metaKey;
@@ -282,13 +345,159 @@
     }
   });
 
+  // --- Buttons and links -----------------------------------------------------
+  //
+  // One listener for the whole page, so a button added to any template
+  // later sounds without more code. The sound is chosen from what the
+  // thing is; a data-sound attribute names another one ("slash" on the
+  // cross of a cart line) or none at all (data-sound="none"): a button
+  // whose action has a sound of its own (the cart and the large picture
+  // sweeping in or out, the heart) leaves the press to that sound.
+  function pressSound(element) {
+    if (element.dataset.sound) {
+      return element.dataset.sound;
+    }
+    if (element.matches(".button-danger")) {
+      return "thud";
+    }
+    if (element.matches(".button-primary")) {
+      return "key";
+    }
+    // A quiet button or an icon: a lighter cap. Anything else is a link,
+    // or a button that looks like one ("Cart" in the menu): a soft tap.
+    return element.matches(".button, .icon-button") ? "cap" : "tap";
+  }
+
+  // The button or link an event happened on. A disabled button is a dead
+  // key: silent.
+  function pressed(event) {
+    const element = event.target.closest("button, a[href], .button");
+    return element && !element.disabled ? element : null;
+  }
+
+  // A mouse sounds as the button goes down, like a key: the sound lands
+  // with the finger. A finger on a screen also goes "down" to scroll, so
+  // touch, and Enter or Space on the keyboard, sound on the click itself.
+  // So does the first mouse press on a page whose audio was still asleep:
+  // by the time the button comes up, it is awake.
+  let mouseDown = null;  // the element a mouse press has already sounded
+  document.addEventListener("pointerdown", function (event) {
+    mouseDown = null;
+    if (event.pointerType === "mouse" && event.button === 0) {
+      const element = pressed(event);
+      if (element && play(pressSound(element))) {
+        mouseDown = element;
+      }
+    }
+  });
+  // "true" (capture): this runs before the button's own click handler,
+  // which may move the focus (closing a panel gives it back to its
+  // opener) and so spoil the test below.
+  document.addEventListener("click", function (event) {
+    const element = pressed(event);
+    // Enter in a text field "clicks" the form's button for the visitor
+    // (detail 0, the focus still in the field): that key has sounded.
+    const implied = event.detail === 0 && document.activeElement !== element;
+    if (element && element !== mouseDown && !implied) {
+      play(pressSound(element));
+    }
+    mouseDown = null;
+
+    // A folded part (<details>: the questions, the shop's filters) slides
+    // open or shut. This click runs before it turns, so "open" is still
+    // its old state.
+    const summary = event.target.closest("summary");
+    if (summary) {
+      play(summary.parentElement.open ? "shut" : "open", 0.85);
+    }
+  }, true);
+
+  // --- Menus (<select>), tick boxes, files -----------------------------------
+  //
+  // A choice locks in with a clack; a tick box latches higher going on
+  // and lower coming off.
+  document.addEventListener("change", function (event) {
+    const field = event.target;
+    if (field.type === "checkbox" || field.type === "radio") {
+      play("cap", field.checked ? 1.15 : 0.8);
+    } else if (field.tagName === "SELECT" || field.type === "file") {
+      play("clack");
+    }
+  });
+
+  // A menu sliding open and shut. The browser tells no event for it, but
+  // CSS knows: select:open. So after anything that can open or close a
+  // menu, we look whether the open one changed. A menu that closes with
+  // a new value was closed by choosing an option, and that has its clack:
+  // no slide on top. A browser without :open (querySelector throws) gets
+  // the opening sound on a mouse press, and no closing one.
+  let openMenu = null;   // the menu that is open now
+  let openValue = null;  // its value when it opened
+  function menuCheck(event) {
+    const onMenu = event.target.tagName === "SELECT";
+    if (!openMenu && !onMenu) {
+      return;  // most clicks and keys: nothing to look for
+    }
+    requestAnimationFrame(function () {
+      let now = null;
+      try {
+        now = document.querySelector("select:open");
+      } catch (error) {
+        if (onMenu && event.type === "pointerdown") {
+          play("open");
+        }
+        return;
+      }
+      if (now && now !== openMenu) {
+        openValue = now.value;
+        play("open");
+      } else if (!now && openMenu && openMenu.value === openValue) {
+        play("shut");
+      }
+      openMenu = now;
+    });
+  }
+  ["pointerdown", "click", "keydown", "change", "focusout"].forEach(function (type) {
+    document.addEventListener(type, menuCheck, true);
+  });
+
+  // --- After a page load ------------------------------------------------------
+  //
+  // The page that answers a form says how it went: "Done:", "Problem:",
+  // the tick of a paid order. They sound only where the browser lets a
+  // page sound before a click (see the loader below); elsewhere they are
+  // skipped, never kept for later.
+  //
+  // The audio is made now, on every page: a browser that remembers the
+  // visitor has clicked on this site lets it run at once, so the first
+  // press on the page already sounds as it goes down.
+  const notice = document.querySelector(".message-error, .message-success");
+  const paid = document.querySelector(".paid-badge");
+  if (on) {
+    make();
+  }
+  if (notice) {
+    // A moment for the audio clock to start moving.
+    setTimeout(function () {
+      play(notice.matches(".message-error") ? "error" : "saved");
+    }, 300);
+  }
+  if (paid) {
+    // The badge pops in (site.css, paid-pop): the chime starts with it.
+    paid.addEventListener("animationstart", function () {
+      play("paid");
+    });
+  }
+
   // --- Keyboard drawings with live keys ------------------------------------
   //
   // A box marked data-keys (the home page's hero, the large view on a
   // keyboard's product page) clicks when the pointer enters one of its
   // keys or presses it. The listeners sit on the box, not on each key, so
   // a drawing put into it later (the large view) works too. site.css
-  // makes the same keys sink.
+  // makes the same keys sink. data-keys="press" (the large view): the
+  // pointer on the picture pulls it apart there, so a key clicks only
+  // when it is pressed.
 
   // At most one click every 90 ms, so a fast sweep across the keys
   // cannot pile clicks on top of each other.
@@ -306,8 +515,8 @@
     // pointerover fires when the pointer enters any shape. relatedTarget
     // is where it came from: still the same key means no new click.
     box.addEventListener("pointerover", function (event) {
-      if (event.pointerType === "touch") {
-        return;  // a finger does not hover
+      if (event.pointerType === "touch" || box.dataset.keys === "press") {
+        return;  // a finger does not hover; a "press" box ignores hovering
       }
       const key = event.target.closest(".key");
       if (key && !(event.relatedTarget && key.contains(event.relatedTarget))) {
@@ -360,14 +569,20 @@
   // --- The home page's loader -----------------------------------------------
   //
   // loader.js types STAGGER with seven keycaps; home.css's loader-press
-  // animation sends each one down and back. Every time a key's press
-  // starts (animationstart, then animationiteration each round), it
-  // makes the press sound at the moment it bottoms out: 13% into the
-  // animation, where the loader-press keyframes put the lowest point.
-  // Driven by the animation's own events, so it cannot drift from it.
+  // animation sends each one down and back. Each key makes the press
+  // sound the moment it first bottoms out: 13% into its animation, where
+  // the loader-press keyframes put the lowest point.
+  //
+  // The word sounds once, all seven keys or none. Each key's animation
+  // has a clock of its own (currentTime: how far in it is), so we read
+  // how long each key still has until it lands and put all seven sounds
+  // on the audio clock in one go. The audio clock then plays them on
+  // time whatever the page is busy with, and nothing depends on catching
+  // an event at the right moment. The keys press again while the loader
+  // waits or slides away; those rounds are silent.
   // No animation under reduced motion means no sound, and nothing is
-  // ever saved for later: a press the browser will not let us sound is
-  // simply skipped.
+  // ever saved for later: if the sound cannot start before the first key
+  // lands, the word stays silent.
   const loader = document.querySelector(".loader");
   if (loader && on) {
     // Browsers that remember the visitor has used this site before may
@@ -375,14 +590,40 @@
     // until the first click or key, and the loader stays silent.
     make();
     const BOTTOM = 0.13;  // the 13% keyframe in home.css's loader-press
-    function press(event) {
-      if (event.animationName === "loader-press") {
-        const length = parseFloat(getComputedStyle(event.target).animationDuration);
-        voice(SOUNDS.press, length * BOTTOM);
+    const keys = Array.from(loader.querySelectorAll(".key"));
+
+    // Seconds until this key first bottoms out (negative: it already
+    // has). null: its animation has not started yet, or there is none.
+    // "pending": the browser has the animation but has not drawn its
+    // first frame, so its clock still stands at 0 and would be early.
+    function landing(key) {
+      const run = key.getAnimations()[0];
+      if (!run || run.pending || run.currentTime === null) {
+        return null;
       }
+      const timing = run.effect.getComputedTiming();  // in milliseconds
+      return (timing.delay + timing.duration * BOTTOM - run.currentTime) / 1000;
     }
-    loader.addEventListener("animationstart", press);
-    loader.addEventListener("animationiteration", press);
+
+    // Asked again every frame until the audio clock is moving (it takes
+    // a moment after make()), the first key has landed, or the loader
+    // is leaving.
+    function type() {
+      const first = landing(keys[0]);
+      if (loader.classList.contains("done") || (first !== null && first < 0)) {
+        return;
+      }
+      if (first !== null && ready()) {
+        // The speakers play a little after the audio clock says so.
+        const lag = audio.outputLatency || 0;
+        keys.forEach(function (key) {
+          voice(SOUNDS.press, Math.max(0, landing(key) - lag));
+        });
+        return;
+      }
+      requestAnimationFrame(type);
+    }
+    type();
   }
 
   // --- The speaker button -------------------------------------------------
@@ -393,7 +634,7 @@
   const toggle = document.querySelector("[data-sound-toggle]");
   if (toggle) {
     function showState() {
-      const label = on ? "Turn typing sounds off" : "Turn typing sounds on";
+      const label = on ? "Turn sounds off" : "Turn sounds on";
       toggle.setAttribute("aria-pressed", String(on));
       toggle.setAttribute("aria-label", label);
       toggle.title = label;

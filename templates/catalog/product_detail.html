@@ -55,14 +55,17 @@
     {# showModal() dims the page behind it, keeps the keyboard inside and   #}
     {# closes on Escape by itself. lightbox.js puts a copy of the clicked   #}
     {# picture in the frame. method="dialog" lets the cross close it.       #}
-    {# data-keys: the keys of a keyboard drawing in it press and click.     #}
+    {# data-keys="press": the keys of a keyboard drawing in it sink and     #}
+    {# click when pressed, not under the pointer (see site.css): hovering   #}
+    {# the large view only pulls the drawing apart.                        #}
     <dialog id="lightbox" class="lightbox">
       <form method="dialog">
-        <button class="icon-button lightbox-close" aria-label="Close" title="Close">
+        {# data-sound="none": the large view sweeping away is its sound. #}
+        <button class="icon-button lightbox-close" data-sound="none" aria-label="Close" title="Close">
           {% include "icons/close.html" %}
         </button>
       </form>
-      <div class="lightbox-frame" data-lightbox-frame data-keys></div>
+      <div class="lightbox-frame" data-lightbox-frame data-keys="press"></div>
     </dialog>
 
     <div class="product-buy">
@@ -94,7 +97,8 @@
         {% if user.is_authenticated %}
           <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
             {% csrf_token %}
-            <button class="icon-button wishlist-button" type="submit"
+            {# data-sound="none": the heart sounds when it fills or empties. #}
+            <button class="icon-button wishlist-button" type="submit" data-sound="none"
                     aria-pressed="{% if in_wishlist %}true{% else %}false{% endif %}"
                     aria-label="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}"
                     title="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}">

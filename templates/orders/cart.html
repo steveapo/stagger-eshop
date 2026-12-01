@@ -62,7 +62,8 @@
               <form class="line-remove" method="post" action="{% url 'cart_update' item.product.slug %}">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="0">
-                <button class="icon-button" type="submit" aria-label="Remove {{ item.product.name }}" title="Remove">
+                {# data-sound: clack.js plays a slash, not a button's tap. #}
+                <button class="icon-button" type="submit" data-sound="slash" aria-label="Remove {{ item.product.name }}" title="Remove">
                   {% include "icons/close.html" %}
                 </button>
               </form>

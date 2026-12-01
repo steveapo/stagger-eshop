@@ -68,9 +68,11 @@
   }
 
   // Start watching a drawing. "box" carries the drawing (and its --p);
-  // wanted() says whether it should be apart now.
-  function watch(box, wanted) {
-    const item = { move: window.Iso.explode(box), wanted: wanted, apart: false };
+  // wanted() says whether it should be apart now. "from" (optional) is
+  // how far apart it starts, 0 to 1. Then "apart" is not known yet
+  // (null), so the next update() sends it to the right end either way.
+  function watch(box, wanted, from) {
+    const item = { move: window.Iso.explode(box, null, from), wanted: wanted, apart: from ? null : false };
     watched.push(item);
     return item;
   }
@@ -100,7 +102,12 @@
   // Show the drawing of "picture" (a [data-iso] box) in the large view.
   // "held": it was opened by a tap or a key, with no pointer to hover, so
   // it comes apart and stays apart while it is open.
+  // It opens as far apart as the picture on the page is at that moment
+  // (its button carries --p). A picture that the pointer had pulled
+  // apart so opens apart: it stays so if the pointer is on the large
+  // view, and goes back together if it is not.
   function openDrawing(picture, held) {
+    const from = parseFloat(picture.parentElement.style.getPropertyValue("--p")) || 0;
     // An empty copy of the box (same size and frame), drawn afresh.
     const copy = picture.cloneNode(false);
     copy.removeAttribute("data-view");  // the large view fits itself
@@ -110,7 +117,7 @@
     window.Iso.fit(copy.querySelector("svg"));
     const item = watch(copy, function () {
       return dialog.open && large === item && (held || inside(frame));
-    });
+    }, from);
     large = item;
     update();
   }
@@ -119,6 +126,8 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = box.className;
+    // No press sound (clack.js): the large view sweeping in is its sound.
+    button.dataset.sound = "none";
     // The picture inside may be a drawing with no alt, so the button gets
     // its name here: "Enlarge picture: Field 60".
     button.setAttribute("aria-label", "Enlarge picture: " + box.dataset.zoom);
@@ -152,6 +161,10 @@
     button.addEventListener("click", function (event) {
       opener = button;
       dialog.setAttribute("aria-label", box.dataset.zoom);
+      // The large view sweeps in (clack.js), a little airier than the cart.
+      if (window.Clack) {
+        window.Clack.play("swish", 1.2);
+      }
       if (isDrawing) {
         // A mouse click has pointerType "mouse"; a tap "touch"; Enter or
         // Space on the button "" (no pointer at all).
@@ -177,6 +190,9 @@
   // then forgotten, and the keyboard goes back to the picture that opened
   // it. That picture is apart only if the pointer is on it.
   dialog.addEventListener("close", function () {
+    if (window.Clack) {
+      window.Clack.play("swoosh", 1.2);  // and sweeps away
+    }
     if (opener) {
       opener.focus();
     }
