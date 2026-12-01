@@ -2257,7 +2257,9 @@ canvas {
   background: var(--accent);
   border: 3px solid var(--bg);
   border-radius: 50%;
-  animation: paid-pop 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+  /* It waits 0.3s: the page has settled, and the audio is awake for the */
+  /* chime that clack.js starts with the pop.                            */
+  animation: paid-pop 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) 0.3s both;
 }
 
 .paid-badge .icon {

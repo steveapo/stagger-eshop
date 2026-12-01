@@ -51,6 +51,13 @@
     return !panel.hidden;
   }
 
+  // A sound from clack.js (it loads after this file, before any click).
+  function sound(name) {
+    if (window.Clack) {
+      window.Clack.play(name);
+    }
+  }
+
   // focusPanel: true when the visitor opened it, so the keyboard moves
   // into it; false after "Add to cart", so the focus stays on that button.
   function open(focusPanel) {
@@ -59,6 +66,9 @@
     const header = document.querySelector(".site-header");
     const top = Math.max(0, header.getBoundingClientRect().bottom);
     panel.style.setProperty("--sheet-top", top + "px");
+    if (panel.hidden) {
+      sound("swish");  // the panel sweeps in
+    }
     panel.hidden = false;
     button.setAttribute("aria-expanded", "true");
     if (focusPanel) {
@@ -69,6 +79,7 @@
   // returnFocus: put the keyboard back on the Cart button (after Escape
   // or the close button), so the visitor does not lose their place.
   function close(returnFocus) {
+    sound("swoosh");  // and sweeps away
     panel.hidden = true;
     button.setAttribute("aria-expanded", "false");
     if (returnFocus) {
@@ -210,6 +221,8 @@
       render(page);
       const trouble = problem(page);
       say(trouble || "Added to cart", trouble ? "error" : "saved");
+      // The product lands in the cart with a knock; a problem thuds twice.
+      sound(trouble ? "error" : "knock");
       highlight(form.getAttribute("action").replace("/add/", "/update/"));
       open(false);
     } catch (error) {

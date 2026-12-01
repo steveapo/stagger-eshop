@@ -94,7 +94,8 @@
         {% if user.is_authenticated %}
           <form id="wishlist-form" method="post" action="{% url 'toggle_wishlist' product.slug %}">
             {% csrf_token %}
-            <button class="icon-button wishlist-button" type="submit"
+            {# data-sound="none": the heart sounds when it fills or empties. #}
+            <button class="icon-button wishlist-button" type="submit" data-sound="none"
                     aria-pressed="{% if in_wishlist %}true{% else %}false{% endif %}"
                     aria-label="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}"
                     title="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}">
