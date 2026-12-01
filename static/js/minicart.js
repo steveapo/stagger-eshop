@@ -42,6 +42,8 @@
   const button = document.createElement("button");
   button.type = "button";
   button.className = "nav-cart-button";
+  // No press sound (clack.js): the panel sweeping in or out is its sound.
+  button.dataset.sound = "none";
   button.textContent = link.textContent;
   button.setAttribute("aria-expanded", "false");
   button.setAttribute("aria-controls", panel.id);

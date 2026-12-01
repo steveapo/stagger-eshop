@@ -53,7 +53,8 @@
                 <div class="mini-cart-head">
                   {# tabindex="-1": focus moves here when the panel opens. #}
                   <h2 id="mini-cart-title" tabindex="-1">Your cart</h2>
-                  <button type="button" class="icon-button" data-mini-cart-close aria-label="Close the cart" title="Close">
+                  {# data-sound="none": the panel sweeping away is its sound. #}
+                  <button type="button" class="icon-button" data-mini-cart-close data-sound="none" aria-label="Close the cart" title="Close">
                     {% include "icons/close.html" %}
                   </button>
                 </div>

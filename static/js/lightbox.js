@@ -119,6 +119,8 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = box.className;
+    // No press sound (clack.js): the large view sweeping in is its sound.
+    button.dataset.sound = "none";
     // The picture inside may be a drawing with no alt, so the button gets
     // its name here: "Enlarge picture: Field 60".
     button.setAttribute("aria-label", "Enlarge picture: " + box.dataset.zoom);
