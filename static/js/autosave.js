@@ -79,10 +79,6 @@
   // readers read out. data-autosave-status holds that region's id.
   // kind is "busy", "saved" or "error"; site.css colours the last two.
   function showStatus(form, text, kind, retry) {
-    // "saved" and "error" are also the names of two sounds of clack.js.
-    if (kind !== "busy" && window.Clack) {
-      window.Clack.play(kind);
-    }
     const status = document.getElementById(form.dataset.autosaveStatus);
     if (!status) {
       return;
@@ -99,6 +95,15 @@
         save(document.getElementById(form.id));
       });
       status.append(" ", retry);
+    }
+  }
+
+  // The sound of how a save went: "saved" or "error", two sounds of
+  // clack.js. An answer that a newer change has already overtaken is
+  // silent, as it is not drawn: the newer one sounds when it is back.
+  function sound(state, kind) {
+    if (!state.again && !state.timer && window.Clack) {
+      window.Clack.play(kind);
     }
   }
 
@@ -173,10 +178,12 @@
       } else {
         showStatus(form, "Saved", "saved");
       }
+      sound(state, notice || fieldErrors.length ? "error" : "saved");
     } catch (error) {
       // The network is down or the server failed. Nothing on the page
       // changes, so the typed value is still there for "Try again".
       showStatus(form, "Couldn't save, try again.", "error", true);
+      sound(state, "error");
     } finally {
       state.busy = false;
       if (state.again) {

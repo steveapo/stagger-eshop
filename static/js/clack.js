@@ -333,7 +333,9 @@
   // One listener for the whole page, so a button added to any template
   // later sounds without more code. The sound is chosen from what the
   // thing is; a data-sound attribute names another one ("slash" on the
-  // cross of a cart line) or none at all (data-sound="none").
+  // cross of a cart line) or none at all (data-sound="none"): a button
+  // whose action has a sound of its own (the cart and the large picture
+  // sweeping in or out, the heart) leaves the press to that sound.
   function pressSound(element) {
     if (element.dataset.sound) {
       return element.dataset.sound;
@@ -371,6 +373,9 @@
       }
     }
   });
+  // "true" (capture): this runs before the button's own click handler,
+  // which may move the focus (closing a panel gives it back to its
+  // opener) and so spoil the test below.
   document.addEventListener("click", function (event) {
     const element = pressed(event);
     // Enter in a text field "clicks" the form's button for the visitor
@@ -388,7 +393,7 @@
     if (summary) {
       play(summary.parentElement.open ? "shut" : "open", 0.85);
     }
-  });
+  }, true);
 
   // --- Menus (<select>), tick boxes, files -----------------------------------
   //
