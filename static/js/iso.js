@@ -544,7 +544,7 @@
     if (REAL[name]) {
       // A keycap is small, so the view is close. It is a key like those of
       // the keyboards (.key, .press), so in a [data-keys] box (the large
-      // view) it sinks and clicks under the pointer.
+      // view) it sinks and clicks when pressed.
       return '<svg class="iso" viewBox="-31 -40 62 74" aria-hidden="true">' +
         group('key', group('press', REAL[name]())) + '</svg>';
     }
@@ -645,17 +645,22 @@
   // a change of mind halfway turns it round from where it is. The moment
   // a layer comes loose, and the moment it seats again, clack.js plays a
   // soft sound. onFrame(p), if given, runs after each frame.
+  // "from", if given, is where the drawing starts instead of together:
+  // the large view of a picture opens as far apart as the small one is.
   // With "reduce motion", p jumps instead of gliding and nothing sounds;
   // a hover then does nothing at all, so the drawing stays together.
-  function explode(box, onFrame) {
+  function explode(box, onFrame, from) {
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var p = 0;          // where the drawing is now
-    var aim = 0;        // where it is heading this frame
+    var p = from || 0;  // where the drawing is now
+    var aim = p;        // where it is heading this frame
     var goal = 0;       // where the aim travels to
     var speed = 0;      // how fast the aim travels (per second); 0: at once
     var before = null;  // the time of the last frame
     var running = false;
     var home = [];      // for detaches(): which layers were home
+    if (p) {
+      box.style.setProperty('--p', p.toFixed(4));  // drawn there at once
+    }
 
     function frame(time) {
       var dt = before === null ? 0 : (time - before) / 1000;

@@ -247,6 +247,10 @@
     like: [["note", 0, 0.8, 1], ["note", 0.08, 0.8, 1.33]],
     unlike: [["note", 0, 0.7, 1.33], ["note", 0.08, 0.6, 1]],
     paid: [["chime", 0, 1, 1], ["chime", 0.11, 1, 1.5]],
+    // The arrows of a number field (stepper.js): a small key, higher
+    // when the number goes up, lower when it goes down.
+    up: [["cap", 0, 0.9, 1.25]],
+    down: [["cap", 0, 0.9, 0.85]],
   };
 
   // Play a phrase or a single recipe by name; "tune" (optional) moves its
@@ -318,6 +322,19 @@
   document.addEventListener("keydown", function (event) {
     // A held key repeats its keydown: only the first press counts.
     if (event.repeat || !isTextField(event.target)) {
+      return;
+    }
+    // The Up and Down keys change a number field: the sound of its
+    // arrows (stepper.js), unless it is at its limit and nothing changes.
+    const field = event.target;
+    if (field.type === "number" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      const up = event.key === "ArrowUp";
+      const limit = up ? field.max : field.min;
+      const atLimit = limit !== "" &&
+        (up ? field.valueAsNumber >= Number(limit) : field.valueAsNumber <= Number(limit));
+      if (!atLimit) {
+        play(up ? "up" : "down");
+      }
       return;
     }
     // One character (a letter, digit or sign), Space, Enter or Backspace.
@@ -478,7 +495,9 @@
   // keyboard's product page) clicks when the pointer enters one of its
   // keys or presses it. The listeners sit on the box, not on each key, so
   // a drawing put into it later (the large view) works too. site.css
-  // makes the same keys sink.
+  // makes the same keys sink. data-keys="press" (the large view): the
+  // pointer on the picture pulls it apart there, so a key clicks only
+  // when it is pressed.
 
   // At most one click every 90 ms, so a fast sweep across the keys
   // cannot pile clicks on top of each other.
@@ -496,8 +515,8 @@
     // pointerover fires when the pointer enters any shape. relatedTarget
     // is where it came from: still the same key means no new click.
     box.addEventListener("pointerover", function (event) {
-      if (event.pointerType === "touch") {
-        return;  // a finger does not hover
+      if (event.pointerType === "touch" || box.dataset.keys === "press") {
+        return;  // a finger does not hover; a "press" box ignores hovering
       }
       const key = event.target.closest(".key");
       if (key && !(event.relatedTarget && key.contains(event.relatedTarget))) {
@@ -550,14 +569,20 @@
   // --- The home page's loader -----------------------------------------------
   //
   // loader.js types STAGGER with seven keycaps; home.css's loader-press
-  // animation sends each one down and back. Every time a key's press
-  // starts (animationstart, then animationiteration each round), it
-  // makes the press sound at the moment it bottoms out: 13% into the
-  // animation, where the loader-press keyframes put the lowest point.
-  // Driven by the animation's own events, so it cannot drift from it.
+  // animation sends each one down and back. Each key makes the press
+  // sound the moment it first bottoms out: 13% into its animation, where
+  // the loader-press keyframes put the lowest point.
+  //
+  // The word sounds once, all seven keys or none. Each key's animation
+  // has a clock of its own (currentTime: how far in it is), so we read
+  // how long each key still has until it lands and put all seven sounds
+  // on the audio clock in one go. The audio clock then plays them on
+  // time whatever the page is busy with, and nothing depends on catching
+  // an event at the right moment. The keys press again while the loader
+  // waits or slides away; those rounds are silent.
   // No animation under reduced motion means no sound, and nothing is
-  // ever saved for later: a press the browser will not let us sound is
-  // simply skipped.
+  // ever saved for later: if the sound cannot start before the first key
+  // lands, the word stays silent.
   const loader = document.querySelector(".loader");
   if (loader && on) {
     // Browsers that remember the visitor has used this site before may
@@ -565,14 +590,40 @@
     // until the first click or key, and the loader stays silent.
     make();
     const BOTTOM = 0.13;  // the 13% keyframe in home.css's loader-press
-    function press(event) {
-      if (event.animationName === "loader-press") {
-        const length = parseFloat(getComputedStyle(event.target).animationDuration);
-        voice(SOUNDS.press, length * BOTTOM);
+    const keys = Array.from(loader.querySelectorAll(".key"));
+
+    // Seconds until this key first bottoms out (negative: it already
+    // has). null: its animation has not started yet, or there is none.
+    // "pending": the browser has the animation but has not drawn its
+    // first frame, so its clock still stands at 0 and would be early.
+    function landing(key) {
+      const run = key.getAnimations()[0];
+      if (!run || run.pending || run.currentTime === null) {
+        return null;
       }
+      const timing = run.effect.getComputedTiming();  // in milliseconds
+      return (timing.delay + timing.duration * BOTTOM - run.currentTime) / 1000;
     }
-    loader.addEventListener("animationstart", press);
-    loader.addEventListener("animationiteration", press);
+
+    // Asked again every frame until the audio clock is moving (it takes
+    // a moment after make()), the first key has landed, or the loader
+    // is leaving.
+    function type() {
+      const first = landing(keys[0]);
+      if (loader.classList.contains("done") || (first !== null && first < 0)) {
+        return;
+      }
+      if (first !== null && ready()) {
+        // The speakers play a little after the audio clock says so.
+        const lag = audio.outputLatency || 0;
+        keys.forEach(function (key) {
+          voice(SOUNDS.press, Math.max(0, landing(key) - lag));
+        });
+        return;
+      }
+      requestAnimationFrame(type);
+    }
+    type();
   }
 
   // --- The speaker button -------------------------------------------------
