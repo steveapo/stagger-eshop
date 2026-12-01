@@ -18,12 +18,14 @@
 // - The home page's single pieces (the keycaps, switches, desk mat...):
 //   one soft sound of their own when the pointer comes onto them.
 //
-// How the key sound is made (the Web Audio API), two quiet layers:
-//   1. the thump: a low sine, 150 Hz falling to 85 Hz -> envelope -> master
-//   2. the whisper: white noise -> low-pass at 700 Hz -> envelope -> master
-// There is no bright tick at all: nothing above about 1 kHz, and both
-// layers rise over 6 to 10 ms instead of starting at full volume, so the
-// key sounds felt more than heard, like a padded key bottoming out.
+// How the key sound is made (the Web Audio API), a tactile "tack":
+//   1. the tick: white noise -> band-pass around 2.6 kHz -> low-pass at
+//      5 kHz -> a 2 ms rise and a 22 ms fade: the crisp, soft contact
+//   2. the body: a sine falling from 520 Hz to 340 Hz over about 45 ms:
+//      the key's plastic bottoming out
+// All of it sits above about 250 Hz on purpose: laptop and phone speakers
+// play almost nothing below 150-200 Hz, so a deep thump is silent there.
+// The low-pass keeps the tick from turning shrill.
 // Each press moves the pitch and level by a few percent, so a run of
 // typing sounds like fingers, not a machine.
 
@@ -60,8 +62,9 @@
       master.gain.value = MASTER_VOLUME;
       master.connect(audio.destination);
       // White noise: random values between -1 and 1, one per sample.
-      // 0.3 s is plenty: the longest whisper (the swish) uses 0.25 s.
-      const length = Math.round(audio.sampleRate * 0.3);
+      // 0.4 s is plenty: the longest whisper (the swish) uses 0.25 s,
+      // starting at most 0.1 s in.
+      const length = Math.round(audio.sampleRate * 0.4);
       noise = audio.createBuffer(1, length, audio.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) {
@@ -101,24 +104,50 @@
     return gain;
   }
 
-  // The one soft voice every key and hover sound is made with, from a
-  // recipe of two optional layers (all times in seconds, pitches in Hz):
-  //   thump:   [from, to, peak, rise, length] a low sine gliding from
-  //            one pitch to the other as it swells and fades
-  //   whisper: [from, to, peak, rise, length] noise through a low-pass
-  //            whose cut-off glides the same way: a soft "fff", no hiss
+  // A piece of the shared white noise (starting at a random point, so no
+  // two sounds share the same grain) through a chain of filters.
+  function grain(when, length, filters) {
+    const source = audio.createBufferSource();
+    source.buffer = noise;
+    let end = source;
+    filters.forEach(function ([type, frequency, q]) {
+      const filter = audio.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.setValueAtTime(frequency, when);
+      filter.Q.value = q;
+      end = end.connect(filter);
+    });
+    source.start(when, Math.random() * 0.1, length + 0.01);
+    return end;
+  }
+
+  // The one voice every sound is made with, from a recipe of up to three
+  // layers (all times in seconds, pitches in Hz):
+  //   tick:    [pitch, peak, rise, length] a burst of noise cut to the
+  //            pitches around "pitch" and softened above 5 kHz: the
+  //            crisp contact of two hard parts
+  //   body:    [from, to, peak, rise, length] a sine gliding from one
+  //            pitch to the other as it swells and fades: the part's tone
+  //   whisper: [from, to, peak, rise, length] noise through a wide
+  //            band-pass that glides the same way: a soft "fff", no hiss
   // Each play moves the level by up to 8% and the pitch by up to 5%.
-  // "delay" (seconds, optional) starts it a moment from now.
-  function voice(recipe, delay) {
+  // "delay" (seconds) starts it a moment from now; "gain" and "tune"
+  // scale the whole recipe's level and pitch. All three are optional.
+  function voice(recipe, delay, gain, tune) {
     if (!ready()) {
       return;
     }
     const now = audio.currentTime + (delay || 0);
-    const level = nudge(0.08);
-    const pitch = nudge(0.05);
+    const level = nudge(0.08) * (gain || 1);
+    const pitch = nudge(0.05) * (tune || 1);
 
-    if (recipe.thump) {
-      const [from, to, peak, rise, length] = recipe.thump;
+    if (recipe.tick) {
+      const [at, peak, rise, length] = recipe.tick;
+      grain(now, length, [["bandpass", at * pitch, 0.8], ["lowpass", 5000, 0.5]])
+        .connect(swell(now, peak * level, rise, length)).connect(master);
+    }
+    if (recipe.body) {
+      const [from, to, peak, rise, length] = recipe.body;
       const body = audio.createOscillator();
       body.type = "sine";
       body.frequency.setValueAtTime(from * pitch, now);
@@ -129,61 +158,42 @@
     }
     if (recipe.whisper) {
       const [from, to, peak, rise, length] = recipe.whisper;
-      const air = audio.createBufferSource();
-      air.buffer = noise;
-      const filter = audio.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.Q.value = 0.5;  // no bump at the cut-off: a gentle slope
-      filter.frequency.setValueAtTime(from * pitch, now);
-      filter.frequency.exponentialRampToValueAtTime(to * pitch, now + length);
-      air.connect(filter).connect(swell(now, peak * level, rise, length)).connect(master);
-      air.start(now, 0, length + 0.01);
+      const air = grain(now, length, [["bandpass", from * pitch, 0.6]]);
+      air.frequency.exponentialRampToValueAtTime(to * pitch, now + length);
+      air.connect(swell(now, peak * level, rise, length)).connect(master);
     }
   }
 
-  // The recipes. Nothing reaches far above 1 kHz and nothing starts at
-  // full volume, so they all sit in the same deep, soft family.
+  // The recipes. Every one keeps its energy above about 250 Hz, where
+  // laptop and phone speakers can play it, and below about 5 kHz, so
+  // nothing is shrill.
   const SOUNDS = {
-    // A key: a padded bottom-out, 150 Hz sinking to 85 Hz, gone by 110 ms.
-    key: { thump: [150, 85, 1.1, 0.006, 0.11], whisper: [700, 700, 0.35, 0.01, 0.07] },
-    // The loader's keys: the press alone. The key's low thump, shorter
-    // and almost without the falling glide, and no breath of air, so
-    // nothing sounds like the key travelling, only it landing.
-    press: { thump: [130, 115, 1.0, 0.004, 0.06] },
+    // A key: the tactile "tack". A soft tick around 2.6 kHz and a short
+    // plastic body falling from 520 Hz to 340 Hz, gone by about 50 ms.
+    key: { tick: [2600, 3.0, 0.002, 0.022], body: [520, 340, 1.1, 0.003, 0.045] },
+    // The loader's keys: the press alone. The same tick and body, the
+    // body almost without its glide and no air, so it sounds like the
+    // key landing, not travelling.
+    press: { tick: [2400, 2.6, 0.002, 0.02], body: [460, 420, 1.1, 0.003, 0.04] },
     // A single keycap: the same tap, lighter and a touch higher.
-    cap: { thump: [190, 120, 0.7, 0.006, 0.08], whisper: [800, 600, 0.25, 0.008, 0.05] },
+    cap: { tick: [3000, 2.2, 0.002, 0.018], body: [620, 440, 0.8, 0.003, 0.035] },
     // The keycap puller: a short, snappy plastic clack. Quicker in and out
-    // than a key, a little higher, with a brighter (still below 1.2 kHz)
-    // edge of air, but nothing like a high click.
-    clack: { thump: [240, 150, 0.9, 0.002, 0.05], whisper: [1200, 600, 0.35, 0.002, 0.035] },
+    // than a key, higher and brighter, but never a high click.
+    clack: { tick: [3400, 3.0, 0.0015, 0.02], body: [820, 520, 0.9, 0.002, 0.03] },
     // A switch: a stem sliding up, the pitch rising slowly.
-    slide: { thump: [80, 130, 0.6, 0.03, 0.16], whisper: [350, 800, 0.2, 0.04, 0.15] },
+    slide: { body: [280, 440, 0.7, 0.03, 0.16], whisper: [700, 1600, 0.8, 0.04, 0.15] },
     // Cloth (the desk mat, the wrist rest): an air-only swish that opens up.
-    swish: { whisper: [250, 1000, 0.45, 0.06, 0.24] },
-    // A hard case: a short, low wooden knock.
-    knock: { thump: [210, 170, 0.9, 0.003, 0.07], whisper: [900, 500, 0.2, 0.003, 0.04] },
+    swish: { whisper: [600, 2400, 1.4, 0.06, 0.24] },
+    // A hard case: a short wooden knock, rounder than a key.
+    knock: { tick: [1800, 1.4, 0.002, 0.02], body: [480, 380, 1.0, 0.003, 0.07] },
+    // A layer of a drawing coming loose (see detachSound): a plastic
+    // thunk, and the latch letting go a moment later.
+    detach: { tick: [2000, 1.8, 0.002, 0.014], body: [560, 300, 1.0, 0.003, 0.085] },
+    latch: { tick: [2400, 1.0, 0.0015, 0.01] },
   };
 
   function click() {
     voice(SOUNDS.key);
-  }
-
-  // A very short burst of filtered noise: the "tack" of two hard parts
-  // touching. It starts at "when", lasts "length" seconds, and is cut
-  // to the pitches around "pitch" Hz.
-  function tack(when, length, pitch, volume) {
-    const source = audio.createBufferSource();
-    source.buffer = noise;
-    const filter = audio.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = pitch;
-    filter.Q.value = 1.2;
-    const envelope = audio.createGain();
-    envelope.gain.setValueAtTime(0.0001, when);
-    envelope.gain.exponentialRampToValueAtTime(volume, when + 0.002);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, when + length);
-    source.connect(filter).connect(envelope).connect(master);
-    source.start(when, 0.02, length + 0.01);  // a different piece of the noise than the click's
   }
 
   // The detach sound: a soft, sticky "thunk" played the moment a layer
@@ -195,11 +205,11 @@
   // layer: 0 (keycaps, the top) to 3 (sensor board, the bottom).
   // lifting: true when the layer comes loose, false when it seats again.
   //
-  // Three parts, all over in about 90 ms, with no ringing tail:
-  //   1. the body: a low sine that drops quickly in pitch (a thump),
-  //   2. the contact: a 12 ms tick of noise at the start (the "tack"),
-  //   3. a quieter second tick 16 ms later: the latch letting go.
-  // Lower layers are heavier parts, so their thump is a little deeper
+  // Two recipes of the shared voice, all over in about 90 ms:
+  //   1. detach: a plastic body dropping from 560 Hz to 300 Hz, with a
+  //      14 ms tick of contact at the start,
+  //   2. latch: a quieter tick 16 ms later, the latch letting go.
+  // Lower layers are heavier parts, so their sound is a little deeper
   // and louder. The steps are small, so it never sounds like a tune.
   let lastDetach = 0;
   function detachSound(layer, lifting) {
@@ -218,24 +228,8 @@
     lastDetach = now;
     const soft = lifting ? 1 : 0.7;
     const weight = 1 + layer * 0.1;  // 1 for the keycaps, 1.3 for the board
-
-    // 1. The body: from 180 Hz down to 90 Hz in 40 ms (deeper for the
-    //    lower layers), gone by 85 ms.
-    const body = audio.createOscillator();
-    body.type = "sine";
-    body.frequency.setValueAtTime(180 / weight, now);
-    body.frequency.exponentialRampToValueAtTime(90 / weight, now + 0.04);
-    const envelope = audio.createGain();
-    envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime(0.9 * weight * soft, now + 0.003);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
-    body.connect(envelope).connect(master);
-    body.start(now);
-    body.stop(now + 0.09);
-
-    // 2. and 3. The contact, and the latch catching a moment later.
-    tack(now, 0.012, 1200, 0.5 * soft);
-    tack(now + 0.016, 0.008, 1500, 0.2 * soft);
+    voice(SOUNDS.detach, 0, 0.9 * weight * soft, 1 / weight);
+    voice(SOUNDS.latch, 0.016, soft, 1 / weight);
   }
   window.Clack = { detachSound: detachSound };
 
