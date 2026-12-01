@@ -46,8 +46,14 @@
           {# from the /cart/ page when it opens, so no page pays a query    #}
           {# for it. Only for a logged-in visitor away from the cart page:  #}
           {# for anyone else the link simply goes to /cart/ (or to login).  #}
+          {# A logged-in visitor sees a bag instead of the word; aria-label #}
+          {# keeps its name "Cart" for screen readers, title on hover.     #}
           <li class="nav-cart">
-            <a href="{% url 'cart' %}" {% if here == 'cart' %}aria-current="page"{% endif %}>Cart</a>
+            {% if user.is_authenticated %}
+              <a class="nav-icon" href="{% url 'cart' %}" aria-label="Cart" title="Cart" {% if here == 'cart' %}aria-current="page"{% endif %}>{% include "icons/bag.html" %}</a>
+            {% else %}
+              <a href="{% url 'cart' %}" {% if here == 'cart' %}aria-current="page"{% endif %}>Cart</a>
+            {% endif %}
             {% if user.is_authenticated and here != 'cart' %}
               <div id="mini-cart" class="mini-cart" role="region" aria-labelledby="mini-cart-title" hidden>
                 <div class="mini-cart-head">
@@ -65,10 +71,9 @@
             {% endif %}
           </li>
           {# Account links depend on whether the visitor is logged in. #}
+          {# Dashboard, Orders, Settings, Profile and Log out sit in the  #}
+          {# account menu at the end of this list.                        #}
           {% if user.is_authenticated %}
-            <li><a href="{% url 'dashboard' %}" {% if here == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>
-            <li><a href="{% url 'order_list' %}" {% if here == 'order_list' %}aria-current="page"{% endif %}>Orders</a></li>
-            <li><a href="{% url 'profile' %}" {% if here == 'profile' %}aria-current="page"{% endif %}>Profile</a></li>
             {# Role links: staff and administrators manage the shop; only  #}
             {# administrators see the statistics. The views check the role #}
             {# again, so hiding a link is a convenience, not the security. #}
@@ -78,24 +83,10 @@
             {% if user.is_administrator %}
               <li><a href="{% url 'analytics_dashboard' %}" {% if here == 'analytics_dashboard' %}aria-current="page"{% endif %}>Analytics</a></li>
             {% endif %}
-            <li>
-              {# Logging out changes state, so it is a POST form with a CSRF #}
-              {# token, not a link: the logout view refuses GET requests.    #}
-              <form method="post" action="{% url 'logout' %}">
-                {% csrf_token %}
-                {# An icon only: aria-label gives screen readers its name, #}
-                {# title shows the same word when the pointer rests on it. #}
-                <button type="submit" class="icon-button" aria-label="Log out" title="Log out">
-                  {# A door with an arrow leaving it. #}
-                  {% include "icons/log-out.html" %}
-                </button>
-              </form>
-            </li>
           {% else %}
             <li><a href="{% url 'register' %}" {% if here == 'register' %}aria-current="page"{% endif %}>Register</a></li>
             <li><a href="{% url 'login' %}" {% if here == 'login' %}aria-current="page"{% endif %}>Log in</a></li>
           {% endif %}
-        {% endwith %}
         {# Sounds on or off. clack.js shows it and sets its state;         #}
         {# without JavaScript there are no sounds, so it stays hidden.     #}
         {# The waves show when the sounds are on, the cross when off.      #}
@@ -111,6 +102,42 @@
             </svg>
           </button>
         </li>
+        {# The account menu: the profile picture (or the first letter of  #}
+        {# the username) opens the list under it. accountmenu.js shows    #}
+        {# the button and hides the list; without JavaScript the button   #}
+        {# stays hidden and the links simply sit in the menu bar.         #}
+        {% if user.is_authenticated %}
+          <li class="nav-account">
+            <button type="button" class="avatar-button" data-account-button hidden
+                    aria-haspopup="true" aria-expanded="false" aria-controls="account-menu"
+                    aria-label="Account menu" title="{{ user.username }}">
+              {# alt="": the button's label already names it. #}
+              {% if user.avatar %}
+                <img class="avatar" src="{{ user.avatar.url }}" alt="" width="32" height="32">
+              {% else %}
+                <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+              {% endif %}
+            </button>
+            <ul id="account-menu" class="account-menu" role="menu" aria-label="Account">
+              {# role="none": the <li> is only a frame; each item is the link. #}
+              <li role="none"><a role="menuitem" href="{% url 'dashboard' %}" {% if here == 'dashboard' %}aria-current="page"{% endif %}>{% include "icons/grid.html" %}Dashboard</a></li>
+              <li role="none"><a role="menuitem" href="{% url 'order_list' %}" {% if here == 'order_list' %}aria-current="page"{% endif %}>{% include "icons/box.html" %}Orders</a></li>
+              {# No settings page of its own: the password lives here, and #}
+              {# that page links back to the profile details.               #}
+              <li role="none"><a role="menuitem" href="{% url 'password_change' %}" {% if here == 'password_change' %}aria-current="page"{% endif %}>{% include "icons/gear.html" %}Settings</a></li>
+              <li role="none"><a role="menuitem" href="{% url 'profile' %}" {% if here == 'profile' %}aria-current="page"{% endif %}>{% include "icons/user.html" %}Profile</a></li>
+              <li role="none">
+                {# Logging out changes state, so it is a POST form with a CSRF #}
+                {# token, not a link: the logout view refuses GET requests.    #}
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" role="menuitem">{% include "icons/log-out.html" %}Log out</button>
+                </form>
+              </li>
+            </ul>
+          </li>
+        {% endif %}
+        {% endwith %}
       </ul>
     </nav>
   </header>
@@ -151,6 +178,8 @@
           crossorigin="anonymous"></script>
   {# The mini cart under "Cart" in the menu (it does nothing without #mini-cart). #}
   <script src="{% static 'js/minicart.js' %}"></script>
+  {# The account menu under the profile picture (it does nothing without it). #}
+  <script src="{% static 'js/accountmenu.js' %}"></script>
   {# Our own up and down arrows on number fields (the browser's, without it). #}
   <script src="{% static 'js/stepper.js' %}"></script>
   {# Page-specific JavaScript goes here, after Bootstrap. #}
