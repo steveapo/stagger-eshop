@@ -61,6 +61,8 @@
       master = audio.createGain();
       master.gain.value = MASTER_VOLUME;
       master.connect(audio.destination);
+      watch();
+      audio.addEventListener("statechange", watch);
       // White noise: random values between -1 and 1, one per sample.
       // 0.4 s is plenty: the longest whisper (the swish) uses 0.25 s,
       // starting at most 0.1 s in.
@@ -83,9 +85,31 @@
   window.addEventListener("pointerdown", wake, { capture: true });
   window.addEventListener("keydown", wake, { capture: true });
 
+  // Is the audio clock really moving? Safari can call the context
+  // "running" while its clock (audio.currentTime) still stands still: the
+  // speakers are waking, or it has just been resumed. A sound timed
+  // against a clock that stands still waits, and when the clock moves
+  // again every waiting sound plays at once. So the clock counts as live
+  // only once it has moved since the context last started or stopped,
+  // and only while it keeps moving: still for longer than STALL, it no
+  // longer counts. A sound asked for meanwhile is skipped, never kept.
+  // Its limit: sounds in the first STALL of a new stall still get in.
+  const STALL = 100;  // ms; browsers move currentTime in steps of 3 to 50 ms
+  let clock = null;   // the clock's last seen time, when, and if it moved
+  function watch() {
+    clock = { time: audio.currentTime, at: performance.now(), moving: false };
+  }
+
   // True when a sound may play now.
   function ready() {
-    return on && audio && audio.state === "running";
+    if (!on || !audio || audio.state !== "running") {
+      return false;
+    }
+    const now = performance.now();
+    if (audio.currentTime !== clock.time) {
+      clock = { time: audio.currentTime, at: now, moving: true };
+    }
+    return clock.moving && now - clock.at < STALL;
   }
 
   // A number near 1: at most "spread" above or below it (0.05 is ±5%).
