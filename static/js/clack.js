@@ -289,10 +289,11 @@
   // and louder. The steps are small, so it never sounds like a tune.
   let lastDetach = 0;
   function detachSound(layer, lifting) {
-    // While the loader covers the page, the only sound is its presses:
-    // layers that settle under it (a reload part-way down the page) stay
-    // silent.
-    if (!ready() || document.querySelector(".loader:not(.done)")) {
+    // While the loader is on the page, sliding away included, the only
+    // sound is its presses: layers that settle under it (a reload
+    // part-way down the page) stay silent, and do not all sound at once
+    // the moment it leaves.
+    if (!ready() || document.querySelector(".loader")) {
       return;
     }
     const now = audio.currentTime;
@@ -583,59 +584,89 @@
   // played when the event arrives is late and bunched up.
   // So the time of every press is worked out from the key's animation
   // (when it started, its delay and its length), never from when this
-  // script got to run. A little ahead of it (EARLY) the press is put on
-  // the audio clock, which keeps time whatever the page is doing. A press
-  // the script reaches more than LATE after its moment is dropped, never
-  // played late. When the loader leaves, presses already on the audio
-  // clock are cut: nothing sounds after it has gone.
+  // script got to run, and put on the audio clock ahead of time: the
+  // audio clock keeps time whatever the page is doing.
+  // Ahead by how much is counted on the audio clock, not the page's:
+  // what is put on it now reaches the speakers only after the output's
+  // latency (a few ms on a laptop's speakers, 150 to 250 ms on wireless
+  // headphones), so a press must go on it at least that early. Each press
+  // is put on it once it is less than AHEAD away; one whose moment is too
+  // close to land on time is never played late.
+  // The word is either heard in time, key after key, or not at all: once
+  // a press has been missed after the first one sounded (the page was
+  // too busy for longer than AHEAD), the loader falls silent, so a busy
+  // page never makes a stuttering rhythm.
+  // When the loader leaves, presses already on the audio clock fade out
+  // in a few ms (a cut mid-sound clicks): nothing sounds after it has gone.
   // Under reduced motion there is no animation, so no sound.
   const loader = document.querySelector(".loader");
   if (loader) {
     const BOTTOM = 0.13;  // the 13% keyframe in home.css's loader-press
-    const EARLY = 120;    // ms: put a press on the audio clock this far ahead
-    const LATE = 30;      // ms: a press reached later than this is dropped
+    const AHEAD = 0.35;   // s: put a press on the audio clock this far ahead
+    const SOON = 0.01;    // s: a press closer than this to now is missed
     const keys = Array.from(loader.querySelectorAll(".key"));
     const round = keys.map(function () { return 0; });  // each key's next press
     let bus = null;  // every press goes through it, so they can be cut at once
 
-    // The audio clock's time for a moment given in performance.now() terms.
-    // getOutputTimestamp says which audio time the speakers are playing at
-    // which page time, latency included; without it, the clock and the
-    // output latency it reports.
+    // The audio time the speakers play at a moment given in
+    // performance.now() terms, or null while that is not known yet.
+    // getOutputTimestamp says which audio time they are playing at which
+    // page time, latency included. For the first 100 to 250 ms after the
+    // audio starts it answers a context time of 0: not known yet (a guess
+    // from the clock was up to 120 ms off there, as the clock still moves
+    // in jumps). A browser without it: the clock less the output latency.
     function audioTime(at) {
-      const stamp = audio.getOutputTimestamp ? audio.getOutputTimestamp() : null;
-      if (stamp && stamp.performanceTime) {
-        return stamp.contextTime + (at - stamp.performanceTime) / 1000;
+      if (!audio.getOutputTimestamp) {
+        return audio.currentTime + (at - performance.now()) / 1000 - (audio.outputLatency || 0);
       }
-      return audio.currentTime + (at - performance.now()) / 1000 - (audio.outputLatency || 0);
+      const stamp = audio.getOutputTimestamp();
+      if (!(stamp.contextTime > 0 && stamp.performanceTime > 0)) {
+        return null;
+      }
+      return stamp.contextTime + (at - stamp.performanceTime) / 1000;
+    }
+
+    function stop() {
+      if (bus) {
+        bus.gain.setTargetAtTime(0, audio.currentTime, 0.005);
+      }
+      bus = false;  // false: no more presses
     }
 
     function listen() {
-      if (loader.classList.contains("done")) {
+      if (bus === false || loader.classList.contains("done")) {
         return;
       }
-      const now = performance.now();
+      const live = ready();
+      const clock = live ? audio.currentTime : 0;
       keys.forEach(function (key, n) {
         const run = key.getAnimations()[0];
-        if (!run || run.startTime === null) {
-          return;  // not started, or no animation at all (reduced motion)
+        if (!live || bus === false || !run || run.startTime === null) {
+          return;  // no audio yet, or no animation (reduced motion)
         }
         const timing = run.effect.getComputedTiming();  // in milliseconds
         // startTime is on the document's timeline, which counts from the
         // same moment as performance.now().
         for (;;) {
           const bottom = run.startTime + timing.delay + timing.duration * (round[n] + BOTTOM);
-          if (bottom < now - LATE) {
-            round[n] += 1;  // missed: dropped
-          } else if (bottom - now <= EARLY && ready()) {
+          const at = audioTime(bottom);
+          if (at === null) {
+            return;  // the speakers' time is not known yet: asked again
+          } else if (at < clock + SOON) {
+            round[n] += 1;  // missed
+            if (bus) {
+              stop();  // after the first press: silence, not a gap
+              return;
+            }
+          } else if (at < clock + AHEAD) {
             if (!bus) {
               bus = audio.createGain();
               bus.connect(master);
             }
-            voice(SOUNDS.press, Math.max(0, audioTime(bottom) - audio.currentTime), 1, 1, bus);
+            voice(SOUNDS.press, at - audio.currentTime, 1, 1, bus);
             round[n] += 1;
           } else {
-            return;  // not yet (or the audio is not ready yet: asked again)
+            return;  // not yet
           }
         }
       });
@@ -643,10 +674,10 @@
     }
     listen();
 
-    // The loader leaving: cut what is already on the audio clock.
+    // The loader leaving: fade out what is already on the audio clock.
     new MutationObserver(function () {
-      if (bus && loader.classList.contains("done")) {
-        bus.disconnect();
+      if (loader.classList.contains("done")) {
+        stop();
       }
     }).observe(loader, { attributes: true, attributeFilter: ["class"] });
   }
