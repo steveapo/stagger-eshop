@@ -80,7 +80,12 @@
     }
   }
 
-  function wake() {
+  // A control marked data-silent (the loader's "Continue without sound")
+  // turns the sounds off: pressing it must not wake them first.
+  function wake(event) {
+    if (event && event.target.closest && event.target.closest("[data-silent]")) {
+      return;
+    }
     make();
     if (audio && audio.state === "suspended") {
       audio.resume();
@@ -721,22 +726,40 @@
   // no sounds, so there is nothing to turn off. aria-pressed="true" means
   // the sounds are on; site.css shows the sound waves or a cross for it.
   const toggle = document.querySelector("[data-sound-toggle]");
-  if (toggle) {
-    function showState() {
-      const label = on ? "Turn sounds off" : "Turn sounds on";
-      toggle.setAttribute("aria-pressed", String(on));
-      toggle.setAttribute("aria-label", label);
-      toggle.title = label;
+  function showState() {
+    if (!toggle) {
+      return;
     }
+    const label = on ? "Turn sounds off" : "Turn sounds on";
+    toggle.setAttribute("aria-pressed", String(on));
+    toggle.setAttribute("aria-label", label);
+    toggle.title = label;
+  }
+  // Sounds on or off, kept for the next visit, and shown on the button.
+  // The loader's "Continue without sound" uses it too.
+  function setSound(value) {
+    on = value;
+    localStorage.setItem(STORE, on ? "on" : "off");
+    showState();
+  }
+  if (toggle) {
     showState();
     toggle.hidden = false;
     toggle.addEventListener("click", function () {
-      on = !on;
-      localStorage.setItem(STORE, on ? "on" : "off");
-      showState();
+      setSound(!on);
       click();  // turning them on answers with a click
     });
   }
+  window.Clack.setSound = setSound;
+  // "off" (muted, or no Web Audio), "held" (on, but the browser holds the
+  // sound until the visitor clicks or presses a key: the loader asks) or
+  // "running" (it plays, or will in a moment).
+  window.Clack.state = function () {
+    if (!on || !audio) {
+      return "off";
+    }
+    return audio.state === "running" ? "running" : "held";
+  };
 
   // loader.js runs before this script and waits for this word.
   document.dispatchEvent(new Event("clack"));
