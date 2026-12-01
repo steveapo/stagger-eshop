@@ -584,6 +584,92 @@ legend {
   max-width: 32rem;
 }
 
+/* A number field with our own arrows. stepper.js puts the field in a    */
+/* .stepper box with two buttons, up and down; only then are the        */
+/* browser's own arrows hidden, so without JavaScript they stay.        */
+.stepper {
+  position: relative;
+  display: grid;  /* the box is exactly as tall as its field */
+}
+
+/* Room for the arrows on the right, and no arrows of the browser:      */
+/* "textfield" for Firefox, the two pseudo-elements for the others.     */
+.stepper input[type="number"] {
+  padding-right: 2.75rem;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;  /* digits keep their width as they change */
+}
+
+.stepper input[type="number"]::-webkit-inner-spin-button,
+.stepper input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+/* The two arrows: one above the other, inside the field's right edge,  */
+/* behind a thin line. Each is 36px wide and half the field tall. That  */
+/* is small for a finger, but the field beside them (44px) does the     */
+/* same job: a number can always be typed.                              */
+.stepper-buttons {
+  position: absolute;
+  inset: 1px 1px 1px auto;  /* inside the field's 1px border */
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  width: 2.25rem;
+  overflow: hidden;  /* the buttons take the field's rounded corners */
+  border-left: 1px solid var(--line);
+  border-radius: 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0;
+}
+
+.stepper-buttons button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.stepper-buttons button + button {
+  border-top: 1px solid var(--line);
+}
+
+.stepper-buttons svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.08s ease-out;
+}
+
+.stepper-buttons button:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+}
+
+/* Pressed: the arrow moves the way it points, like a rocker switch. */
+.stepper-buttons button:active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.stepper-buttons [data-step="up"]:active svg { transform: translateY(-2px); }
+.stepper-buttons [data-step="down"]:active svg { transform: translateY(2px); }
+
+/* At the field's lowest or highest value that arrow is off. */
+.stepper-buttons button:disabled {
+  background: none;
+  color: var(--line);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepper-buttons svg { transition: none; }
+}
+
 /* One field: its label, the input, then help text and errors under it. */
 .field {
   display: grid;
@@ -1382,9 +1468,11 @@ fieldset {
 /* page's hero, the large view of a keyboard). A key under the pointer   */
 /* sinks a little; held down (:active) or typed (.down, motion.js) it    */
 /* sinks all the way. clack.js plays the click for the same keys.        */
+/* data-keys="press" (the large view): no sinking under the pointer,     */
+/* which there pulls the drawing apart; the keys answer a press only.    */
 [data-keys] .key { cursor: pointer; }
 [data-keys] .key .press { transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }
-[data-keys] .key:hover .press { transform: translateY(3px); }
+[data-keys]:not([data-keys="press"]) .key:hover .press { transform: translateY(3px); }
 [data-keys] .key:active .press,
 [data-keys] .key.down .press { transform: translateY(6px); }
 
@@ -1874,7 +1962,7 @@ canvas {
 /* button may wrap under it instead of pushing past the edge.           */
 .cart-line .inline-form .field {
   flex: none;
-  width: 4.5rem;
+  width: 5.5rem;  /* two digits and the arrows (stepper.js) */
 }
 
 .cart-line .inline-form .button {
@@ -2257,7 +2345,9 @@ canvas {
   background: var(--accent);
   border: 3px solid var(--bg);
   border-radius: 50%;
-  animation: paid-pop 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+  /* It waits 0.3s: the page has settled, and the audio is awake for the */
+  /* chime that clack.js starts with the pop.                            */
+  animation: paid-pop 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) 0.3s both;
 }
 
 .paid-badge .icon {

@@ -98,6 +98,15 @@
     }
   }
 
+  // The sound of how a save went: "saved" or "error", two sounds of
+  // clack.js. An answer that a newer change has already overtaken is
+  // silent, as it is not drawn: the newer one sounds when it is back.
+  function sound(state, kind) {
+    if (!state.again && !state.timer && window.Clack) {
+      window.Clack.play(kind);
+    }
+  }
+
   // POST the form in the background and show the answer.
   async function save(form) {
     const state = stateOf(form);
@@ -169,10 +178,12 @@
       } else {
         showStatus(form, "Saved", "saved");
       }
+      sound(state, notice || fieldErrors.length ? "error" : "saved");
     } catch (error) {
       // The network is down or the server failed. Nothing on the page
       // changes, so the typed value is still there for "Try again".
       showStatus(form, "Couldn't save, try again.", "error", true);
+      sound(state, "error");
     } finally {
       state.busy = false;
       if (state.again) {
