@@ -152,6 +152,10 @@
     button.addEventListener("click", function (event) {
       opener = button;
       dialog.setAttribute("aria-label", box.dataset.zoom);
+      // The large view sweeps in (clack.js), a little airier than the cart.
+      if (window.Clack) {
+        window.Clack.play("swish", 1.2);
+      }
       if (isDrawing) {
         // A mouse click has pointerType "mouse"; a tap "touch"; Enter or
         // Space on the button "" (no pointer at all).
@@ -177,6 +181,9 @@
   // then forgotten, and the keyboard goes back to the picture that opened
   // it. That picture is apart only if the pointer is on it.
   dialog.addEventListener("close", function () {
+    if (window.Clack) {
+      window.Clack.play("swoosh", 1.2);  // and sweeps away
+    }
     if (opener) {
       opener.focus();
     }

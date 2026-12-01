@@ -79,6 +79,10 @@
   // readers read out. data-autosave-status holds that region's id.
   // kind is "busy", "saved" or "error"; site.css colours the last two.
   function showStatus(form, text, kind, retry) {
+    // "saved" and "error" are also the names of two sounds of clack.js.
+    if (kind !== "busy" && window.Clack) {
+      window.Clack.play(kind);
+    }
     const status = document.getElementById(form.dataset.autosaveStatus);
     if (!status) {
       return;
