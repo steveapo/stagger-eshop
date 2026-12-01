@@ -4,6 +4,10 @@
 (function () {
   'use strict';
 
+  var WAIT = 700;   // ms: the longest the keys rest, waiting for the sound
+  var WORD = 1400;  // ms: typing lasts at least this long, so the word is typed once
+  var CAP = 4000;   // ms: the loader never stays longer than this
+
   function show() {
     // Seven keycaps in a row that spell the name.
     var caps = '';
@@ -25,23 +29,74 @@
     });
     document.body.appendChild(box);
 
-    var started = Date.now();
-    var closed = false;
+    var shown = performance.now();
+    var typed = null;   // when typing started
+    var lead = 0;       // ms the first key waits for the sound to reach the speakers
+    var loaded = false;
+    var end = Infinity; // when it leaves, once that is known
+
     function close() {
-      if (closed) { return; }
-      closed = true;
-      // Stay for at least 1.4 seconds, so the word is typed once.
-      var wait = Math.max(0, 1400 - (Date.now() - started));
-      setTimeout(function () {
-        box.classList.add('done');
-        // Remove it after the slide, so it cannot cover the page.
-        setTimeout(function () { box.remove(); }, 900);
-      }, wait);
+      if (box.classList.contains('done')) { return; }
+      box.classList.add('done');
+      // Remove it after the slide, so it cannot cover the page.
+      setTimeout(function () { box.remove(); }, 900);
     }
 
-    if (document.readyState === 'complete') { close(); } else { window.addEventListener('load', close); }
+    // Leave in "wait" ms, unless it already leaves sooner. data-end says
+    // when (performance.now() time): clack.js puts no key sound on the
+    // speakers' clock for after it, as one already on its way to them
+    // cannot be called back.
+    function leaveIn(wait) {
+      var at = performance.now() + wait;
+      if (at < end) {
+        end = at;
+        box.setAttribute('data-end', Math.round(at));
+        setTimeout(close, wait);
+      }
+    }
+
+    // Once the page has loaded and the word has been typed once.
+    function closeSoon() {
+      if (loaded && typed !== null) {
+        leaveIn(Math.max(0, typed + lead + WORD - performance.now()));
+      }
+    }
+
+    // The keys rest until the sound is ready (clack.js), so the first
+    // press already sounds and lands with its key. Without sound (muted,
+    // no click yet where the browser asks for one, no Web Audio) they
+    // start typing, silently, after WAIT.
+    // seconds: how long the sound takes to reach the speakers (false: no sound).
+    function type(seconds) {
+      if (typed !== null) { return; }
+      typed = performance.now();
+      if (seconds) {
+        lead = Math.round(seconds * 1000);
+        box.style.setProperty('--lead', lead + 'ms');
+      }
+      box.classList.add('typing');
+      closeSoon();
+    }
+    setTimeout(type, WAIT);
+    // clack.js comes later in the page: it tells when it is there.
+    function ask() {
+      window.Clack.whenReady(WAIT - (performance.now() - shown)).then(function (seconds) {
+        if (seconds !== false) { type(seconds); }
+      });
+    }
+    if (window.Clack && window.Clack.whenReady) {
+      ask();
+    } else {
+      document.addEventListener('clack', ask, { once: true });
+    }
+
+    function onLoad() {
+      loaded = true;
+      closeSoon();
+    }
+    if (document.readyState === 'complete') { onLoad(); } else { window.addEventListener('load', onLoad); }
     // Never keep the visitor waiting on a slow picture.
-    setTimeout(close, 4000);
+    leaveIn(CAP);
   }
 
   show();

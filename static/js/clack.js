@@ -101,8 +101,10 @@
   // Its limit: sounds in the first STALL of a new stall still get in.
   const STALL = 100;  // ms; browsers move currentTime in steps of 3 to 50 ms
   let clock = null;   // the clock's last seen time, when, and if it moved
+  let liveSince = 0;  // when ready() first said yes since the clock last (re)started
   function watch() {
     clock = { time: audio.currentTime, at: performance.now(), moving: false };
+    liveSince = 0;
   }
 
   // True when a sound may play now.
@@ -114,7 +116,57 @@
     if (audio.currentTime !== clock.time) {
       clock = { time: audio.currentTime, at: now, moving: true };
     }
-    return clock.moving && now - clock.at < STALL;
+    const live = clock.moving && now - clock.at < STALL;
+    if (live && !liveSince) {
+      liveSince = now;
+    }
+    return live;
+  }
+
+  // The audio time the speakers play at a moment given in
+  // performance.now() terms, or null while that is not known yet. Ask
+  // only when ready(). getOutputTimestamp says which audio time they
+  // are playing at which page time, all latency included. Right after
+  // the audio starts it answers a context time of 0: not known yet (the
+  // clock still moves in jumps then, so a guess from it is up to 120 ms
+  // off). If it still does not know once the clock has run for TRUST,
+  // or the browser has no such thing, the clock less the latencies it
+  // reports.
+  const TRUST = 250;  // ms
+  function speakerTime(at) {
+    const stamp = audio.getOutputTimestamp ? audio.getOutputTimestamp() : null;
+    if (stamp && stamp.contextTime > 0 && stamp.performanceTime > 0) {
+      return stamp.contextTime + (at - stamp.performanceTime) / 1000;
+    }
+    if (stamp && performance.now() - liveSince < TRUST) {
+      return null;
+    }
+    return audio.currentTime + (at - performance.now()) / 1000 -
+      (audio.baseLatency || 0) - (audio.outputLatency || 0);
+  }
+
+  // A promise for when sounds can play and land in time: it gives how
+  // long a sound takes to reach the speakers (seconds), or false if that
+  // is not so within "wait" ms (muted, no Web Audio, or a browser still
+  // waiting for a click). loader.js holds its keys until then.
+  function whenReady(wait) {
+    const until = performance.now() + wait;
+    return new Promise(function (resolve) {
+      (function check() {
+        if (ready()) {
+          const heard = speakerTime(performance.now());
+          if (heard !== null) {
+            resolve(Math.max(0, audio.currentTime - heard));
+            return;
+          }
+        }
+        if (!on || !audio || performance.now() >= until) {
+          resolve(false);
+          return;
+        }
+        setTimeout(check, 25);
+      })();
+    });
   }
 
   // A number near 1: at most "spread" above or below it (0.05 is ±5%).
@@ -308,7 +360,7 @@
     voice(SOUNDS.detach, 0, 0.9 * weight * soft, 1 / weight);
     voice(SOUNDS.latch, 0.016, soft, 1 / weight);
   }
-  window.Clack = { detachSound: detachSound, play: play };
+  window.Clack = { detachSound: detachSound, play: play, whenReady: whenReady };
 
   // --- Typing in text fields ----------------------------------------------
 
@@ -592,10 +644,9 @@
   // headphones), so a press must go on it at least that early. Each press
   // is put on it once it is less than AHEAD away; one whose moment is too
   // close to land on time is never played late.
-  // The word is either heard in time, key after key, or not at all: once
-  // a press has been missed after the first one sounded (the page was
-  // too busy for longer than AHEAD), the loader falls silent, so a busy
-  // page never makes a stuttering rhythm.
+  // loader.js keeps the keys still until whenReady() says the sound is
+  // ready, and starts the word that much later (--lead) than the sound
+  // takes to reach the speakers, so even the first press is in time.
   // When the loader leaves, presses already on the audio clock fade out
   // in a few ms (a cut mid-sound clicks): nothing sounds after it has gone.
   // Under reduced motion there is no animation, so no sound.
@@ -607,24 +658,6 @@
     const keys = Array.from(loader.querySelectorAll(".key"));
     const round = keys.map(function () { return 0; });  // each key's next press
     let bus = null;  // every press goes through it, so they can be cut at once
-
-    // The audio time the speakers play at a moment given in
-    // performance.now() terms, or null while that is not known yet.
-    // getOutputTimestamp says which audio time they are playing at which
-    // page time, latency included. For the first 100 to 250 ms after the
-    // audio starts it answers a context time of 0: not known yet (a guess
-    // from the clock was up to 120 ms off there, as the clock still moves
-    // in jumps). A browser without it: the clock less the output latency.
-    function audioTime(at) {
-      if (!audio.getOutputTimestamp) {
-        return audio.currentTime + (at - performance.now()) / 1000 - (audio.outputLatency || 0);
-      }
-      const stamp = audio.getOutputTimestamp();
-      if (!(stamp.contextTime > 0 && stamp.performanceTime > 0)) {
-        return null;
-      }
-      return stamp.contextTime + (at - stamp.performanceTime) / 1000;
-    }
 
     function stop() {
       if (bus) {
@@ -639,6 +672,9 @@
       }
       const live = ready();
       const clock = live ? audio.currentTime : 0;
+      // When loader.js has planned to leave (data-end): no press for
+      // after it, as one already sent to the speakers cannot be stopped.
+      const end = Number(loader.getAttribute("data-end")) || Infinity;
       keys.forEach(function (key, n) {
         const run = key.getAnimations()[0];
         if (!live || bus === false || !run || run.startTime === null) {
@@ -649,15 +685,11 @@
         // same moment as performance.now().
         for (;;) {
           const bottom = run.startTime + timing.delay + timing.duration * (round[n] + BOTTOM);
-          const at = audioTime(bottom);
-          if (at === null) {
-            return;  // the speakers' time is not known yet: asked again
+          const at = speakerTime(bottom);
+          if (at === null || bottom >= end) {
+            return;  // the speakers' time is not known yet, or the loader is gone by then
           } else if (at < clock + SOON) {
-            round[n] += 1;  // missed
-            if (bus) {
-              stop();  // after the first press: silence, not a gap
-              return;
-            }
+            round[n] += 1;  // too late to land on time: dropped
           } else if (at < clock + AHEAD) {
             if (!bus) {
               bus = audio.createGain();
@@ -705,4 +737,7 @@
       click();  // turning them on answers with a click
     });
   }
+
+  // loader.js runs before this script and waits for this word.
+  document.dispatchEvent(new Event("clack"));
 })();
