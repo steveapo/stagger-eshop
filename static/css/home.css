@@ -628,10 +628,13 @@
 }
 
 /* Each key goes down and comes back. --n is its place in the word; it   */
-/* delays the key, so the word is typed in order.                        */
-.loader .key {
+/* delays the key, so the word is typed in order. The keys rest until   */
+/* loader.js adds "typing" (when the sound is ready, or soon without    */
+/* it); --lead holds them that much longer, so the first press can     */
+/* reach the speakers in time.                                          */
+.loader.typing .key {
   animation: loader-press 1.5s cubic-bezier(0.3, 0, 0.2, 1) infinite;
-  animation-delay: calc(var(--n) * 0.11s);
+  animation-delay: calc(var(--lead, 0s) + var(--n) * 0.11s);
 }
 
 @keyframes loader-press {
@@ -682,5 +685,5 @@
   .board-ready .hero-board,
   .loader { transition: none; }
 
-  .loader .key { animation: none; }
+  .loader.typing .key { animation: none; }
 }
