@@ -44,7 +44,11 @@
   button.className = "nav-cart-button";
   // No press sound (clack.js): the panel sweeping in or out is its sound.
   button.dataset.sound = "none";
-  button.textContent = link.textContent;
+  // The bag icon moves over, and with it the name screen readers read.
+  button.className += " nav-icon";
+  button.replaceChildren(...link.childNodes);
+  button.setAttribute("aria-label", link.getAttribute("aria-label"));
+  button.title = link.title;
   button.setAttribute("aria-expanded", "false");
   button.setAttribute("aria-controls", panel.id);
   link.replaceWith(button);
