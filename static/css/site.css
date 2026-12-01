@@ -212,6 +212,136 @@ main:focus {
   display: none;
 }
 
+/* The bag that stands for "Cart" once logged in (a link, or the button */
+/* minicart.js makes of it): a 44px square around a 20px icon.          */
+.site-links .nav-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.site-links .nav-icon > .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+
+/* The account menu: the profile picture and the list under it. */
+.nav-account {
+  position: relative;
+}
+
+/* The picture is the button: a 44px round target around a 32px circle. */
+.avatar-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.avatar-button .avatar {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.875rem;
+  transition: border-color 0.15s;
+}
+
+.avatar-button:hover .avatar,
+.avatar-button[aria-expanded="true"] .avatar {
+  border-color: var(--ink);
+}
+
+/* Without JavaScript the items are a plain row in the menu bar. */
+.account-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* With it, a white panel under the picture, its right edge lined up with */
+/* the picture's, drawn like the mini cart. Absolute: opening it moves    */
+/* nothing else on the page.                                              */
+.js .account-menu {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  z-index: 20;
+  flex-direction: column;
+  gap: 0;
+  min-width: 12rem;
+  padding: 0.375rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(15, 15, 18, 0.12);
+}
+
+.account-menu[hidden] {
+  display: none;
+}
+
+/* Each item: icon and word in one 44px row. The logout button is drawn */
+/* the same as the links.                                               */
+.account-menu a,
+.account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  background: none;
+  border: 0;
+  border-radius: calc(var(--radius) - 0.25rem);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.account-menu a:hover,
+.account-menu button:hover,
+.account-menu a[aria-current="page"] {
+  color: var(--ink);
+}
+
+.js .account-menu a:hover,
+.js .account-menu button:hover,
+.js .account-menu :is(a, button):focus-visible {
+  background: var(--tint);
+}
+
+/* The ring sits just inside the row, so it is not cut by the panel. */
+.account-menu :is(a, button):focus-visible {
+  outline-offset: -2px;
+}
+
+/* .site-links in front outranks "a:not(.button) > .icon" further down, */
+/* whose margin would set the links' words right of "Log out".          */
+.site-links .account-menu :is(a, button) > .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+}
+
+/* A thin line sets Log out apart from the pages above it. */
+.js .account-menu li:last-child {
+  margin-top: 0.375rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--line);
+}
+
 /* 5. Footer --------------------------------------------------------------- */
 
 .site-footer {
@@ -2696,5 +2826,21 @@ canvas {
   .site-links > li > form > .icon-button,
   .site-links > li > .icon-button {
     margin-left: -0.5rem;
+  }
+
+  /* The account menu hangs from the whole row of links, from its left  */
+  /* edge: an administrator's row can wrap, and then a list lined up    */
+  /* with the picture would run off the left of the screen.             */
+  .site-links {
+    position: relative;
+  }
+
+  .nav-account {
+    position: static;
+  }
+
+  .js .account-menu {
+    right: auto;
+    left: 0;
   }
 }
