@@ -28,7 +28,8 @@ urlpatterns = [
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
     # No user id in the address: the view always edits the logged-in person.
     path("accounts/profile/", views.ProfileView.as_view(), name="profile"),
-    path("accounts/password/", views.PasswordChange.as_view(), name="password_change"),
+    path("accounts/settings/", views.SettingsView.as_view(), name="settings"),
+    path("accounts/password/",views.PasswordChange.as_view(), name="password_change"),
     # Where a person lands after logging in.
     path("dashboard/", dashboard, name="dashboard"),
 ]

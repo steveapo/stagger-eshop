@@ -2844,3 +2844,98 @@ canvas {
     left: 0;
   }
 }
+
+/* 17. The settings page ----------------------------------------------------- */
+
+/* Its sections, one panel under the other. */
+.settings {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* A setting: its name and a line about it, the control on the right. */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.setting-row p {
+  margin: 0;
+}
+
+.setting-name {
+  font-weight: 500;
+}
+
+.setting-row .quiet {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+
+/* The on/off switch (clack.js sets aria-checked): a pill with a round */
+/* thumb, grey when off, blue with the thumb on the right when on. The */
+/* word "On" or "Off" beside it says the same without colour.          */
+.switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;  /* a large enough target for a finger */
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.switch[hidden] {
+  display: none;
+}
+
+.switch-track {
+  position: relative;
+  width: 2.75rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--field-line);  /* 3.6:1 on the panel: visible when off */
+  transition: background-color 0.15s;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.15s;
+}
+
+.switch[aria-checked="true"] .switch-track {
+  background: var(--accent);
+}
+
+.switch[aria-checked="true"] .switch-thumb {
+  translate: 1.25rem 0;
+}
+
+.switch[aria-checked="true"] .switch-off,
+.switch[aria-checked="false"] .switch-on {
+  display: none;
+}
+
+.switch:hover .switch-track {
+  box-shadow: 0 0 0 3px var(--tint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-track,
+  .switch-thumb {
+    transition: none;
+  }
+}

@@ -10,7 +10,7 @@ from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, UpdateView
+from django.views.generic import CreateView, TemplateView, UpdateView
 
 from .forms import ProfileForm, RegistrationForm
 
@@ -50,6 +50,17 @@ class ProfileView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         ask this view for somebody else's account.
         """
         return self.request.user
+
+
+class SettingsView(LoginRequiredMixin, TemplateView):
+    """The settings page: the sound switch and links to the account pages.
+
+    Nothing is saved on the server here. The sound choice lives in the
+    browser (localStorage, see static/js/clack.js), and the profile and
+    password have their own pages with their own forms.
+    """
+
+    template_name = "accounts/settings.html"
 
 
 class PasswordChange(SuccessMessageMixin, PasswordChangeView):
