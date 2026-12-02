@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Settings | Stagger{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <h1>Settings</h1>
+    <p>Sound, your details and your password, in one place.</p>
+  </header>
+
+  {# The same layout as the profile page: the sections, then the account card. #}
+  <div class="account-layout">
+    <div class="settings">
+      <section class="panel" aria-labelledby="sound-title">
+        <h2 id="sound-title">Sound</h2>
+        {# The switch: a button with role="switch", read out as "Sounds,  #}
+        {# switch, on". clack.js sets aria-checked, the same way it sets   #}
+        {# the speaker in the menu bar, so the two always agree. It stays  #}
+        {# hidden without JavaScript, which the sounds need.               #}
+        {# data-sound="none": it answers with its own click when turned on. #}
+        <div class="setting-row">
+          <div>
+            <p class="setting-name" id="sound-label">Sounds</p>
+            <p class="quiet" id="sound-help">Soft keyboard clicks as you type, press buttons and scroll. This browser keeps the choice; the speaker in the menu bar does the same.</p>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="true"
+                  aria-labelledby="sound-label" aria-describedby="sound-help"
+                  data-sound-toggle data-sound="none" hidden>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-on" aria-hidden="true">On</span>
+            <span class="switch-off" aria-hidden="true">Off</span>
+          </button>
+        </div>
+        <noscript><p class="quiet">The sounds need JavaScript, which is turned off in this browser.</p></noscript>
+      </section>
+
+      <section class="panel" aria-labelledby="details-title">
+        <h2 id="details-title">Account</h2>
+        <p class="quiet">Your name, e-mail, picture and delivery address.</p>
+        <p><a class="button button-quiet" href="{% url 'profile' %}">{% include "icons/user.html" %} Edit your details</a></p>
+      </section>
+
+      <section class="panel" aria-labelledby="password-title">
+        <h2 id="password-title">Password</h2>
+        <p class="quiet">You will need your current password to choose a new one.</p>
+        <p><a class="button button-quiet" href="{% url 'password_change' %}">{% include "icons/lock.html" %} Change password</a></p>
+      </section>
+    </div>
+
+    {% include "accounts/_account_card.html" %}
+  </div>
+{% endblock %}
