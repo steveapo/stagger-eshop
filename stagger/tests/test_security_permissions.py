@@ -137,6 +137,7 @@ ROUTES = {
             "new_password2": PASSWORD + "-new",
         },
     ),
+    "settings": Route(get=MEMBERS),
     "dashboard": Route(get=MEMBERS),
     # --- cart and orders --------------------------------------------------
     "cart": Route(get=MEMBERS),
