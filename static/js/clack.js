@@ -720,36 +720,50 @@
   }
 
 
-  // --- The speaker button -------------------------------------------------
+  // --- The sound controls ----------------------------------------------------
   //
-  // It is in the page but hidden (base.html); without JavaScript there are
-  // no sounds, so there is nothing to turn off. aria-pressed="true" means
-  // the sounds are on; site.css shows the sound waves or a cross for it.
-  const toggle = document.querySelector("[data-sound-toggle]");
+  // Every control marked data-sound-toggle turns the sounds on and off:
+  // the speaker in the menu bar, and the switch on the settings page. They
+  // are in the page but hidden (base.html, settings.html); without
+  // JavaScript there are no sounds, so there is nothing to turn off.
+  // The speaker says it with aria-pressed="true" (site.css shows the sound
+  // waves or a cross); the switch (role="switch") with aria-checked.
+  // showState() sets them all at once, so they always agree.
+  const toggles = document.querySelectorAll("[data-sound-toggle]");
   function showState() {
-    if (!toggle) {
-      return;
-    }
-    const label = on ? "Turn sounds off" : "Turn sounds on";
-    toggle.setAttribute("aria-pressed", String(on));
-    toggle.setAttribute("aria-label", label);
-    toggle.title = label;
+    toggles.forEach(function (toggle) {
+      if (toggle.getAttribute("role") === "switch") {
+        toggle.setAttribute("aria-checked", String(on));
+        return;  // its visible label names it
+      }
+      const label = on ? "Turn sounds off" : "Turn sounds on";
+      toggle.setAttribute("aria-pressed", String(on));
+      toggle.setAttribute("aria-label", label);
+      toggle.title = label;
+    });
   }
-  // Sounds on or off, kept for the next visit, and shown on the button.
+  // Sounds on or off, kept for the next visit, and shown on the controls.
   // The loader's "Continue without sound" uses it too.
   function setSound(value) {
     on = value;
     localStorage.setItem(STORE, on ? "on" : "off");
     showState();
   }
-  if (toggle) {
-    showState();
+  showState();
+  toggles.forEach(function (toggle) {
     toggle.hidden = false;
     toggle.addEventListener("click", function () {
       setSound(!on);
-      click();  // turning them on answers with a click
+      click();  // turning them on answers with a click (off: silent)
     });
-  }
+  });
+  // The choice changed in another tab of the site: show it here too.
+  window.addEventListener("storage", function (event) {
+    if (event.key === STORE && event.newValue) {
+      on = event.newValue === "on";
+      showState();
+    }
+  });
   window.Clack.setSound = setSound;
   // "off" (muted, or no Web Audio), "held" (on, but the browser holds the
   // sound until the visitor clicks or presses a key: the loader asks) or
