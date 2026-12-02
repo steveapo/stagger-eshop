@@ -43,7 +43,7 @@ class LoggedInNavTests(TestCase):
         response = self.client.get(reverse("home"))
         menu = response.content.decode().split('id="account-menu"')[1].split("</ul>")[0]
 
-        for name in ["dashboard", "order_list", "password_change", "profile"]:
+        for name in ["dashboard", "order_list", "settings", "profile"]:
             self.assertIn(f'href="{reverse(name)}"', menu)
         for word in ["Dashboard", "Orders", "Settings", "Profile", "Log out"]:
             self.assertIn(word, menu)
