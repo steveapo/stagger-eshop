@@ -52,6 +52,12 @@ def card_brand(number):
     return "Card"
 
 
+# The most digits a card of each brand has. Visa and Mastercard numbers are
+# 16 long, Amex 15; any other card may be up to 19, the most any brand uses.
+# static/js/checkout.js stops the typing at the same lengths.
+CARD_MAX_DIGITS = {"Visa": 16, "Mastercard": 16, "Amex": 15, "Card": 19}
+
+
 def simulate_payment(card_number, amount):
     """Pretend to charge `amount` to a card; return what the order keeps.
 
