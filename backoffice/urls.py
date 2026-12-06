@@ -64,6 +64,7 @@ urlpatterns = [
     ),
     # Users (administrators only)
     path("users/", views.UserListView.as_view(), name="manage_user_list"),
+    path("users/new/", views.UserCreateView.as_view(), name="manage_user_create"),
     path(
         "users/<int:pk>/edit/",
         views.UserUpdateView.as_view(),
