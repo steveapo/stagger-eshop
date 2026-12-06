@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 
 from .models import COUNTRIES, DIAL_CODES, Order, flag
+from .services import CARD_MAX_DIGITS, card_brand
 
 # Shown in front of the phone field while no country is chosen.
 NO_DIAL_CODE = "+…"
@@ -22,22 +23,6 @@ class QuantityForm(forms.Form):
     """
 
     quantity = forms.IntegerField(min_value=0)
-
-
-def luhn_ok(digits):
-    """True if a string of digits passes the Luhn check of card numbers.
-
-    From the right, every second digit is doubled (and 9 taken off when
-    that gives two digits); the sum of all digits must end in 0. It
-    catches every single mistyped digit and most swapped neighbours.
-    """
-    total = 0
-    for position, char in enumerate(reversed(digits)):
-        digit = int(char)
-        if position % 2:
-            digit = digit * 2 - 9 if digit > 4 else digit * 2
-        total += digit
-    return total % 10 == 0
 
 
 class PhoneInput(forms.TextInput):
@@ -219,17 +204,28 @@ class CheckoutForm(forms.ModelForm):
         return number
 
     def clean_card_number(self):
-        """Accept spaces and dashes, then 12 to 19 digits that pass Luhn."""
+        """Accept spaces and dashes, then 12 digits up to the brand's most.
+
+        The payment is pretend, so any number of the right length is taken
+        (no Luhn check): 1234 1234 1234 1234 pays like a real card. Only
+        the decline test card of services.py is refused, at payment.
+        """
         digits = re.sub(r"[ -]", "", self.cleaned_data["card_number"])
-        if not re.fullmatch(r"[0-9]{12,19}", digits):
-            raise forms.ValidationError("Enter the card number: 12 to 19 digits.")
-        if not luhn_ok(digits):
-            raise forms.ValidationError("This card number is not valid. Check the digits.")
+        if not digits.isdigit():
+            raise forms.ValidationError("Enter the card number in digits only.")
+        brand = card_brand(digits) if len(digits) >= 4 else "Card"
+        most = CARD_MAX_DIGITS[brand]
+        if not 12 <= len(digits) <= most:
+            raise forms.ValidationError(f"Enter the card number: 12 to {most} digits.")
         return digits
 
     def clean_card_expiry(self):
-        """MM/YY, not before this month (a card works to the end of its month)."""
-        match = re.fullmatch(r"(0[1-9]|1[0-2]) ?/ ?([0-9]{2})", self.cleaned_data["card_expiry"].strip())
+        """MM/YY, not before this month (a card works to the end of its month).
+
+        Also takes "0925", "09 / 25" and the "09/2025" some browsers fill in.
+        """
+        match = re.fullmatch(r"(0[1-9]|1[0-2]) ?/? ?(?:20)?([0-9]{2})",
+                             self.cleaned_data["card_expiry"].strip())
         if not match:
             raise forms.ValidationError("Enter the expiry date as MM/YY, for example 08/29.")
         month, year = int(match[1]), 2000 + int(match[2])
@@ -237,6 +233,18 @@ class CheckoutForm(forms.ModelForm):
         if (year, month) < (today.year, today.month):
             raise forms.ValidationError("This card has expired.")
         return f"{month:02d}/{year % 100:02d}"
+
+    def full_clean(self):
+        """After a failed check, say why the CVC box is empty again.
+
+        The CVC is never written back into the page (render_value=False),
+        so a form sent back for any other mistake shows it empty. Its help
+        text then asks for it again, instead of leaving a silent blank.
+        """
+        super().full_clean()
+        if self._errors and "card_cvc" not in self._errors:
+            # On the bound field: it copied the help text when it was made.
+            self["card_cvc"].help_text = "For your safety the CVC is not kept. Type it again."
 
     def clean_card_cvc(self):
         """3 or 4 digits."""
