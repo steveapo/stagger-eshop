@@ -1,11 +1,16 @@
 """Forms of the orders app: a quantity, and the checkout (address and card)."""
 
+import json
 import re
 
 from django import forms
 from django.utils import timezone
+from django.utils.html import format_html
 
-from .models import Order
+from .models import COUNTRIES, DIAL_CODES, Order, flag
+
+# Shown in front of the phone field while no country is chosen.
+NO_DIAL_CODE = "+…"
 
 
 class QuantityForm(forms.Form):
@@ -33,6 +38,64 @@ def luhn_ok(digits):
             digit = digit * 2 - 9 if digit > 4 else digit * 2
         total += digit
     return total % 10 == 0
+
+
+class PhoneInput(forms.TextInput):
+    """A phone input with the country's calling code in a box in front.
+
+    The box is a <span>, not part of the input, so it cannot be typed over.
+    The form sets dial_code to the code of the chosen country. The wrapper
+    carries every code as JSON, so checkout.js can change the box as soon
+    as another country is picked; without JS the box shows the code of the
+    country the page was sent with.
+    """
+
+    input_type = "tel"
+    dial_code = NO_DIAL_CODE
+
+    def render(self, name, value, attrs=None, renderer=None):
+        """The input inside a wrapper, after the calling-code box."""
+        attrs = dict(attrs or {})
+        prefix_id = f"{attrs.get('id', name)}_prefix"
+        # The code is read out with the label; Django's own help text and
+        # error ids stay after it.
+        attrs["aria-describedby"] = " ".join(
+            filter(None, [prefix_id, attrs.get("aria-describedby")])
+        )
+        return format_html(
+            '<div class="phone-input" data-dial-codes="{}" data-empty="{}">'
+            '<span class="phone-prefix" id="{}">{}</span>{}</div>',
+            json.dumps(DIAL_CODES), NO_DIAL_CODE, prefix_id, self.dial_code,
+            super().render(name, value, attrs, renderer),
+        )
+
+
+def full_phone(typed, country):
+    """The international number for what was typed in the phone field.
+
+    A number that starts with + (or 00) is already international and is
+    kept as typed, apart from 00 becoming +. Otherwise spaces, dashes,
+    dots and brackets go, the leading 0 of the national trunk prefix goes
+    (Italy keeps it: it is part of its numbers), and the country's code
+    goes in front: "210 000 0000" in Greece gives "+30 2100000000".
+    Returns None when the result is not a plausible number: + then 7 to
+    15 digits (the international maximum), the first one not 0.
+    """
+    typed = typed.strip()
+    if typed.startswith("00"):
+        typed = "+" + typed[2:]
+    if typed.startswith("+"):
+        number = typed
+    else:
+        digits = re.sub(r"[\s().-]", "", typed)
+        if country != "IT":
+            digits = digits.lstrip("0")
+        if not country or not digits.isdigit():
+            return None
+        number = f"{DIAL_CODES[country]} {digits}"
+    if not re.fullmatch(r"\+[1-9][0-9]{6,14}", re.sub(r"[\s().-]", "", number)):
+        return None
+    return number
 
 
 class CheckoutForm(forms.ModelForm):
@@ -87,16 +150,50 @@ class CheckoutForm(forms.ModelForm):
             "shipping_city": forms.TextInput(attrs={"autocomplete": "address-level2"}),
             "shipping_postcode": forms.TextInput(attrs={"autocomplete": "postal-code"}),
             "shipping_country": forms.Select(attrs={"autocomplete": "country"}),
-            "shipping_phone": forms.TextInput(attrs={"autocomplete": "tel", "type": "tel"}),
+            # tel-national: the browser fills in the number without the
+            # country code, which the box in front of the field shows.
+            "shipping_phone": PhoneInput(attrs={"autocomplete": "tel-national"}),
+        }
+        help_texts = {
+            "shipping_phone": "The code of the country above goes in front. "
+                              "A number starting with + is kept as it is.",
         }
 
     def __init__(self, *args, **kwargs):
-        """Make the address parts the courier needs required."""
+        """Make the address parts required, add flags and the calling code."""
         super().__init__(*args, **kwargs)
         for name in self.REQUIRED:
             self.fields[name].required = True
-        country = self.fields["shipping_country"]
-        country.choices = [("", "Choose a country")] + list(country.choices)[1:]
+        # The flag goes before each name, in the text of the <option>, so
+        # the native <select> keeps its keyboard and screen-reader use.
+        self.fields["shipping_country"].choices = [("", "Choose a country")] + [
+            (code, f"{flag(code)} {name}") for code, name in COUNTRIES
+        ]
+        self.prefill_phone()
+
+    def prefill_phone(self):
+        """Show the calling code of the country the page is sent with.
+
+        A saved number such as "+30 2100000000" is split: the code goes in
+        the box, the rest in the field. If no country is known yet, the
+        code of the saved number chooses it.
+        """
+        if self.is_bound:
+            country = self.data.get(self.add_prefix("shipping_country"), "")
+        else:
+            country = self.initial.get("shipping_country", "")
+            phone = self.initial.get("shipping_phone") or ""
+            if phone.startswith("+") and not country:
+                # The longest code first, so +35 never stands in for +357.
+                for code, dial in sorted(DIAL_CODES.items(), key=lambda kv: -len(kv[1])):
+                    if phone.startswith(dial):
+                        country = self.initial["shipping_country"] = code
+                        break
+            dial = DIAL_CODES.get(country)
+            if dial and phone.startswith(dial):
+                self.initial["shipping_phone"] = phone[len(dial):].strip()
+        # A copy of the widget belongs to this form, so setting it is safe.
+        self.fields["shipping_phone"].widget.dial_code = DIAL_CODES.get(country, NO_DIAL_CODE)
 
     # The two groups of fields, for the two boxes of the page.
     def address_fields(self):
@@ -106,6 +203,20 @@ class CheckoutForm(forms.ModelForm):
     def card_fields(self):
         """The bound card fields, in order."""
         return [self[name] for name in ("card_name", "card_number", "card_expiry", "card_cvc")]
+
+    def clean_shipping_phone(self):
+        """Store the full international number (see full_phone)."""
+        typed = self.cleaned_data["shipping_phone"]
+        country = self.cleaned_data.get("shipping_country")
+        if not country and not typed.strip().startswith(("+", "00")):
+            # The country field already says what is missing.
+            return typed
+        number = full_phone(typed, country)
+        if number is None:
+            raise forms.ValidationError(
+                "Enter a phone number of digits, for example 210 000 0000."
+            )
+        return number
 
     def clean_card_number(self):
         """Accept spaces and dashes, then 12 to 19 digits that pass Luhn."""
@@ -137,7 +248,7 @@ class CheckoutForm(forms.ModelForm):
     def shipping(self):
         """The Order fields of a valid form, with the address joined into lines."""
         data = {name: self.cleaned_data[name] for name in self.Meta.fields}
-        country = dict(self.fields["shipping_country"].choices)[data["shipping_country"]]
+        country = dict(COUNTRIES)[data["shipping_country"]]  # the name, without the flag
         lines = [data["shipping_line1"], data["shipping_line2"],
                  f"{data['shipping_postcode']} {data['shipping_city']}", country]
         data["shipping_address"] = "\n".join(line for line in lines if line)
