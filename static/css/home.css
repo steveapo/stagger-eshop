@@ -693,6 +693,10 @@
 
   .hero-figure svg { max-height: 34vh; }
 
+  /* A shorter scroll on a phone (SRS 6): less thumb work for the same    */
+  /* five layers. motion.js measures the track, so the steps keep in sync. */
+  .track { height: 180vh; }
+
   /* Five names must fit in the width of a phone. */
   [data-step] .steps {
     gap: 0.9rem;
@@ -717,4 +721,16 @@
   .loader { transition: none; }
 
   .loader.typing .key { animation: none; }
+
+  /* The keyboard stays assembled (motion.js leaves --p at 0), so there  */
+  /* is nothing to scroll through: the track is just the stage, and the  */
+  /* stage grows to fit the full list of layers instead of clipping it.  */
+  .track { height: auto; }
+
+  .stage {
+    position: static;
+    height: auto;
+    min-height: calc(100vh - var(--header));
+    padding-bottom: 2rem;
+  }
 }

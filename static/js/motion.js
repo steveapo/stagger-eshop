@@ -25,7 +25,12 @@
   // The drawing starts where the scroll already is (a reload part-way
   // down the page), instead of gliding there, with a sound per layer,
   // while the page opens.
-  var move = window.Iso.explode(track, function (p) {
+  // "Reduce motion" (SRS 6): the keyboard stays together (--p stays 0),
+  // no data-step is written, so all five layers keep their sentences as a
+  // plain list, and home.css makes the track no taller than the stage.
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var move = calm ? null : window.Iso.explode(track, function (p) {
     // Five layers, five captions: the stylesheet shows the one for this part.
     track.setAttribute('data-step', Math.min(4, Math.floor(p * 5)));
     // The labels fade in from 0.82 (home.css, .notes). From then on the
@@ -34,7 +39,7 @@
   }, progress());
 
   function measure() {
-    move(progress());
+    if (move) { move(progress()); }
   }
 
   // ---- The board in the middle until the labels come --------------------
