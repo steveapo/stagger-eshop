@@ -37,21 +37,47 @@ Then open http://127.0.0.1:8000/.
   file next to `manage.py`, uploads saved under `media/`.
 - `manage.py` reads the `.env` file, so the values in it apply to every
   `manage.py` command. `.env` is git-ignored.
-- `migrate` creates the tables. `seed_demo` fills the shop with categories,
-  brands, products and three demo accounts. It can be run again safely: it
-  never makes a second copy of anything.
+- `migrate` creates the tables. `seed_demo` fills the shop with demo data
+  (see below). It can be run again safely: it never makes a second copy of
+  anything.
+
+## Demo data
+
+`seed_demo` fills an empty shop with enough to show every feature:
+
+- **Catalogue**: 10 categories, 4 brands (Stagger and three made-up makers:
+  Varnel, Loomwick, Ferrow) and 21 products in five colours (white, grey,
+  black, blue, clear), two layouts and two switch types, so the brand, colour,
+  layout and switch filters all narrow the list.
+- **Pictures**: every product gets a main picture, and the keyboards and a
+  few accessories a gallery. They are the shop's own line drawings, made from
+  `static/js/iso.js` by `catalog/demo_images/make_images.cjs` (Node and
+  Google Chrome) and stored as PNG files in `catalog/demo_images/`.
+  `seed_demo` uploads them through the default storage: `media/` on a laptop,
+  Vercel Blob on the live site.
+- **Activity over the last month**: 11 orders (pending, shipped, delivered
+  and one cancelled) placed through the real checkout, 12 ratings with short
+  reviews, about 20 searches, product views on most days and a few
+  wishlists. The dates are spread out, so the charts of
+  `/dashboard/admin/` have a shape.
+
+What already exists is kept: a product that has a picture keeps it, an order
+is found again by its `DEMO-n` payment reference, and a demo customer's own
+cart is left as it was.
 
 ## Demo logins
 
-`seed_demo` creates one account per role:
+`seed_demo` creates one account per role, plus four extra customers whose
+orders, ratings and views feed the statistics and the suggestions:
 
 | Username | Role | What it can open |
 |---|---|---|
 | `user_demo` | `user` | the shop, cart, orders, own dashboard and profile |
+| `customer2` … `customer5` | `user` | the same as `user_demo` |
 | `staff_demo` | `privileged` | the same, plus the catalogue pages under `/manage/` |
 | `admin_demo` | `admin` | everything, including user roles and `/dashboard/admin/` |
 
-All three share one password: the constant `DEMO_PASSWORD` at the top of
+All of them share one password: the constant `DEMO_PASSWORD` at the top of
 `catalog/management/commands/seed_demo.py`. The password is set only when an
 account is first created, so running `seed_demo` again does not reset a
 password that was changed later.
@@ -339,12 +365,20 @@ DATABASE_URL="<value of POSTGRES_URL_NON_POOLING>" python manage.py migrate
 ```
 
 ```bash
-DATABASE_URL="<value of POSTGRES_URL_NON_POOLING>" python manage.py seed_demo
+DATABASE_URL="<value of POSTGRES_URL_NON_POOLING>" BLOB_READ_WRITE_TOKEN="<value of BLOB_READ_WRITE_TOKEN>" python manage.py seed_demo
 ```
 
 Run `migrate` after every deployment that adds a migration. `seed_demo` is
 needed once, to fill the shop and create the demo accounts; running it again
-changes nothing that already exists.
+changes nothing that already exists. Pass the Blob token too (same place in
+the Vercel project): without it the product pictures would be written to
+your own `media/` folder instead of the Blob store, and the live site could
+not show them.
+
+On a database seeded by an older version of `seed_demo`, running it again
+adds what is new (brands, pictures, customers, activity) and gives products
+still at the old "white, Stagger" values their real brand and colour.
+Products edited since are left as they are.
 
 Use the non-pooling address, not `POSTGRES_URL`: `migrate` needs one database
 session from start to end, which the pooled address does not give. The address
