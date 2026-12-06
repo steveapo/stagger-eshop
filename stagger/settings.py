@@ -205,12 +205,28 @@ STORAGES = {
             else "django.core.files.storage.FileSystemStorage"
         ),
     },
+    # With DEBUG off (the live site), collectstatic gives every file a name
+    # that contains a hash of its content, e.g. css/home.3f2a9c1b7e44.css,
+    # and writes the list of new names to staticfiles/staticfiles.json.
+    # {% static %} looks names up in that list, so a changed file gets a new
+    # address and a browser can never keep showing an old copy. url() values
+    # inside .css files are rewritten to the new names too.
+    # WhiteNoise sends hashed files with a ten-year "immutable" cache header;
+    # the pages themselves are not cached, so they always name the latest
+    # files.
+    # With DEBUG on (development and tests) names stay plain, so no
+    # collectstatic run is needed first.
+    # A {% static %} name missing from the list raises an error (Django's
+    # default, kept on purpose): a typo shows up at once instead of a
+    # silently broken page. Vercel runs collectstatic on every deploy and
+    # keeps staticfiles.json next to the app (see README, Static files).
     # WhiteNoise also keeps a gzip copy of each static file.
-    # Simplification: file names carry no content hash, so browsers cannot
-    # cache them forever. Switch to CompressedManifestStaticFilesStorage if
-    # that matters; tests would then need collectstatic to run first.
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+        "BACKEND": (
+            "whitenoise.storage.CompressedStaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
     },
 }
 
