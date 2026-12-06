@@ -33,7 +33,7 @@ from django.utils.text import slugify
 from catalog.filters import apply_filters
 from catalog.models import Brand, Category, Product, ProductImage
 from engagement.models import ProductView, Rating, SearchLog, WishlistItem
-from orders.models import CartItem, Order
+from orders.models import COUNTRIES, CartItem, Order
 from orders.services import add_to_cart, checkout
 
 # The folder of the demo pictures: catalog/demo_images/.
@@ -369,7 +369,8 @@ class Command(BaseCommand):
                 user,
                 {
                     "shipping_name": name,
-                    "shipping_address": f"{line1}\n{postcode} {city}\n{country}",
+                    # Joined the way the checkout form does it.
+                    "shipping_address": f"{line1}\n{postcode} {city}\n{dict(COUNTRIES)[country]}",
                     "shipping_line1": line1,
                     "shipping_city": city,
                     "shipping_postcode": postcode,
