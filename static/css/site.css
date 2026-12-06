@@ -67,6 +67,14 @@ body {
 main {
   flex: 1;  /* takes the free height and pushes the footer down */
   padding-bottom: 5rem;
+  /* A Bootstrap .row reaches half its gutter past the page's padding on */
+  /* each side; with the wider gutters of the cart, account and login     */
+  /* pages that is more than the padding, so the page would scroll        */
+  /* sideways a little where the page is as wide as the window. That edge */
+  /* holds only empty column padding, so it is cut off, as Bootstrap's    */
+  /* documentation suggests. "clip" (not "hidden") leaves the sticky      */
+  /* summary and drawing working.                                         */
+  overflow-x: clip;
 }
 
 /* Narrower than Bootstrap's widest container: lines stay easy to read. */
