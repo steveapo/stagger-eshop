@@ -103,6 +103,11 @@ class ProductView(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="views")
     viewed_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        # The recommender and the dashboard count a product's views, often
+        # within a time window: one index on both columns serves both.
+        indexes = [models.Index(fields=["product", "viewed_at"], name="productview_product_time")]
+
     def __str__(self):
         """Show which product was viewed and when."""
         return f"{self.product} viewed at {self.viewed_at}"

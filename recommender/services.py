@@ -9,9 +9,12 @@ Every product that can be bought gets three numbers, called signals:
               One point each when it has a switch type, a layout or a brand
               of a product the person rated 4 or 5 stars, and one point when
               its name or brand contains one of the person's recent searches.
-  popularity  How many times the product page was viewed, by anybody.
+  popularity  "Top-rated and most-viewed overall" (SRS 7), a blend from 0 to 1:
+                popularity = 0.5 * views / most views among the candidates
+                           + 0.5 * average stars / 5          (see POPULARITY)
+              A product nobody rated counts 0 for the rating half.
 
-The signals are on different scales (popularity can be in the hundreds,
+The signals are on different scales (co_view can be in the hundreds,
 affinity is at most 4), so each one is first divided by the highest value it
 has among the candidates. That turns it into a number from 0 to 1. Then:
 
@@ -21,16 +24,16 @@ The best score is 6. Products are sorted by score, highest first.
 
 A worked example. Maria viewed board A. Nikos and Eleni viewed A too.
 
-  product   co_view      affinity   popularity
-  B         2 shoppers   1 point    10 views
-  C         1 shopper    2 points    4 views
-  D         0            0          40 views
+  product   co_view      affinity   popularity (the blend above)
+  B         2 shoppers   1 point    0.2
+  C         1 shopper    2 points   0.08
+  D         0            0          0.8
 
-The highest values are 2, 2 and 40, so:
+The highest values are 2, 2 and 0.8, so:
 
-  B = 3 * 2/2 + 2 * 1/2 + 1 * 10/40 = 3 + 1 + 0.25 = 4.25
-  C = 3 * 1/2 + 2 * 2/2 + 1 *  4/40 = 1.5 + 2 + 0.1 = 3.6
-  D = 3 * 0   + 2 * 0   + 1 * 40/40 = 1
+  B = 3 * 2/2 + 2 * 1/2 + 1 * 0.2/0.8  = 3 + 1 + 0.25 = 4.25
+  C = 3 * 1/2 + 2 * 2/2 + 1 * 0.08/0.8 = 1.5 + 2 + 0.1 = 3.6
+  D = 3 * 0   + 2 * 0   + 1 * 0.8/0.8  = 1
 
 Maria is shown B, then C, then D. A product that only "everybody looks at"
 (D) comes after the ones chosen for her.
@@ -40,9 +43,12 @@ person already bought and the product whose page they are looking at.
 
 A visitor who is not logged in has no history, so co_view and affinity are 0
 and the ranking is the popularity ranking. The same happens for a new user.
+When nothing has been viewed or rated at all (a new shop), the newest
+products are suggested, so the list is never empty while something can be
+bought.
 """
 
-from django.db.models import Case, Count, IntegerField, Q, Value, When
+from django.db.models import Avg, Case, Count, FloatField, IntegerField, Q, Value, When
 
 from catalog.models import Product
 from engagement.models import ProductView, Rating, SearchLog
@@ -51,8 +57,14 @@ from orders.models import OrderItem
 # How much each signal counts in the final score.
 WEIGHTS = {"co_view": 3, "affinity": 2, "popularity": 1}
 
-# The database returns the best 16 products of each signal, so at most
-# 3 x 16 = 48 rows are scored and sorted in Python, however big the shop is.
+# How the popularity signal mixes views and stars: half each, so a product
+# with few but excellent ratings can stand next to one that is merely busy.
+POPULARITY = {"views": 0.5, "rating": 0.5}
+MAX_STARS = 5
+
+# The database returns the best 16 products of each ranked column (co_view,
+# affinity, view_count, avg_stars), so at most 4 x 16 = 64 rows are scored and
+# sorted in Python, however big the shop is.
 CANDIDATES_PER_SIGNAL = 16
 
 # Only the last few searches say what the person wants right now.
@@ -140,34 +152,42 @@ def recommend(user, limit: int = 6, exclude_product: Product | None = None) -> l
             order__user=user, product__isnull=False
         ).values("product")
         candidates = candidates.exclude(pk__in=bought)
-        signals = {
-            "co_view": _co_view(user),
-            "affinity": _affinity(user),
-            "popularity": Count("views"),
-        }
-        ranked_by = list(WEIGHTS)  # one top list per signal
+        signals = {"co_view": _co_view(user), "affinity": _affinity(user)}
+        ranked_by = ["co_view", "affinity", "view_count", "avg_stars"]
     else:
         # No history: the two personal signals are 0 for every product.
-        signals = {
-            "co_view": Value(0),
-            "affinity": Value(0),
-            "popularity": Count("views"),
-        }
-        ranked_by = ["popularity"]
+        signals = {"co_view": Value(0), "affinity": Value(0)}
+        ranked_by = ["view_count", "avg_stars"]
 
-    # Every row now carries its three numbers: product.co_view, product.affinity
-    # and product.popularity.
+    # The two halves of popularity. Both join other tables, so the
+    # views are counted distinct (each rating would repeat them); the
+    # average is not changed by that repeat. FloatField: as in
+    # Product.objects.with_rating(), a plain float on SQLite and PostgreSQL.
+    signals["view_count"] = Count("views", distinct=True)
+    signals["avg_stars"] = Avg("ratings__stars", output_field=FloatField())
+
+    # Every row now carries product.co_view, product.affinity, product.view_count
+    # and product.avg_stars (None when nobody rated it).
     scored = candidates.annotate(**signals)
 
-    # One query per signal: its best products. A product that is in more
-    # than one top list is stored once, under its id.
+    # One query per ranked column: its best products. A product that is in
+    # more than one top list is stored once, under its id.
     rows = {}
-    for signal in ranked_by:
-        best = scored.filter(**{f"{signal}__gt": 0}).order_by(f"-{signal}", "name")
+    for column in ranked_by:
+        best = scored.filter(**{f"{column}__gt": 0}).order_by(f"-{column}", "name")
         for product in best[:CANDIDATES_PER_SIGNAL]:
             rows[product.pk] = product
     if not rows:
-        return []
+        # Nothing viewed or rated yet: the newest products, never nothing.
+        return list(candidates.order_by("-created_at", "name")[:limit])
+
+    # The popularity blend (see POPULARITY), from 0 to 1.
+    most_views = max(product.view_count for product in rows.values()) or 1
+    for product in rows.values():
+        product.popularity = (
+            POPULARITY["views"] * product.view_count / most_views
+            + POPULARITY["rating"] * (product.avg_stars or 0) / MAX_STARS
+        )
 
     # The highest value of each signal, used to bring it to the 0..1 scale.
     # "or 1" avoids dividing by zero when a signal is 0 everywhere.

@@ -1,0 +1,10 @@
+# Search engines may read the shop. Personal and staff pages stay out.
+User-agent: *
+Disallow: /manage/
+Disallow: /dashboard/
+Disallow: /admin/
+Disallow: /accounts/
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /orders/
+Allow: /
