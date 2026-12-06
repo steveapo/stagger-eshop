@@ -193,7 +193,11 @@ class ProductListPageTests(CatalogueData):
         )
         response = self.get(reverse("product_detail", args=[self.alto.slug]))
         self.assertContains(response, 'alt="Alto 60 seen from the side"')
-        self.assertNotContains(response, "img/placeholder-iso.svg")
+        # Only the product's own pictures: the suggestion cards further down
+        # may still show their placeholder.
+        media = response.content.decode().split('class="product-media"')[1]
+        media = media.split('id="lightbox"')[0]
+        self.assertNotIn("img/placeholder-iso.svg", media)
 
     def test_unknown_product_is_404(self):
         response = self.get(reverse("product_detail", args=["no-such-product"]))
