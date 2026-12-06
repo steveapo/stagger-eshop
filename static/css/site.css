@@ -70,6 +70,23 @@ main {
   max-width: 70rem;
 }
 
+/* More room at the sides on a tablet or a phone. Bootstrap pads a       */
+/* .container with half its --bs-gutter-x on each side (12px by default). */
+/* The menu bar, the page and the footer are all .container, so the three */
+/* keep one left edge. A .row inside sets its own gutter, so the gaps     */
+/* between its columns do not change. Desktop keeps Bootstrap's 12px.     */
+@media (max-width: 991.98px) {
+  .container {
+    --bs-gutter-x: 3.75rem;  /* 30px a side, 576px to 991px wide */
+  }
+}
+
+@media (max-width: 575.98px) {
+  .container {
+    --bs-gutter-x: 2.5rem;  /* 20px a side on a phone */
+  }
+}
+
 h1, h2, h3 {
   font-weight: 600;
   letter-spacing: -0.03em;  /* tight headings */
@@ -803,6 +820,9 @@ legend {
 /* One field: its label, the input, then help text and errors under it. */
 .field {
   display: grid;
+  /* As in .form: the file picker's own width must not widen the field */
+  /* past the form on a phone.                                         */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.375rem;
 }
 
