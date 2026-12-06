@@ -1,6 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Order #{{ order.pk }} | Stagger{% endblock %}
+
+{% block styles %}
+  {% if delivery %}<link rel="stylesheet" href="{% static 'css/ordermap.css' %}">{% endif %}
+{% endblock %}
 
 {% block content %}
   <header class="page-head">
@@ -13,6 +18,9 @@
     <h1>Order #{{ order.pk }}</h1>
     <p>Placed on {{ order.created_at|date:"j M Y, H:i" }}</p>
   </header>
+
+  {# Where the order is, on a demo map. A cancelled order has none. #}
+  {% if delivery %}{% include "orders/_delivery_map.html" %}{% endif %}
 
   {# The products on the left, the summary with status and address on the right. #}
   <div class="with-summary">
@@ -49,4 +57,12 @@
   </div>
 
   <p class="actions-row"><a href="{% url 'order_list' %}">All your orders</a></p>
+{% endblock %}
+
+{% block scripts %}
+  {% if delivery %}
+    {# iso.js draws the boxes; ordermap.js builds the truck and drives it. #}
+    <script src="{% static 'js/iso.js' %}"></script>
+    <script src="{% static 'js/ordermap.js' %}"></script>
+  {% endif %}
 {% endblock %}
