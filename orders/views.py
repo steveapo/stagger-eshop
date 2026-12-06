@@ -26,6 +26,7 @@ from .services import (
     checkout,
     set_quantity,
 )
+from .tracking import delivery_map
 
 
 # Session key: the number of the order just paid, until its confirmation
@@ -210,6 +211,12 @@ class OrderDetailView(LoginRequiredMixin, DetailView):
         """
         # prefetch_related loads all the lines in one extra query.
         return Order.objects.filter(user=self.request.user).prefetch_related("items__product")
+
+    def get_context_data(self, **kwargs):
+        """Add the demo delivery map (None for a cancelled order)."""
+        context = super().get_context_data(**kwargs)
+        context["delivery"] = delivery_map(self.object)
+        return context
 
 
 class OrderConfirmationView(OrderDetailView):

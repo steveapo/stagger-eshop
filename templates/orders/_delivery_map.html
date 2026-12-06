@@ -1,0 +1,69 @@
+{# The demo delivery map of an order page (orders/tracking.py works it out). #}
+{# The town is drawn here on a flat plan; the one matrix on .town turns the #}
+{# plan into the isometric view of the site's drawings. ordermap.js adds the #}
+{# warehouse, the house and the truck, and drives the truck along the route. #}
+<section class="delivery" aria-labelledby="delivery-title">
+  <h2 id="delivery-title" class="visually-hidden">Delivery</h2>
+  <figure class="delivery-figure">
+    <svg class="iso delivery-map" viewBox="-322 -6 644 382" role="img"
+         aria-label="{{ delivery.label }}"
+         data-route="{{ delivery.route }}" data-progress="{{ delivery.progress|stringformat:'.4f' }}"
+         data-stage="{{ delivery.stage }}" data-order="{{ order.pk }}">
+      <defs>
+        <pattern id="iso-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+          <line class="hatch-line" x1="0" y1="0" x2="0" y2="5"/>
+        </pattern>
+        {# Nothing of the town is drawn past its edge. #}
+        <clipPath id="town-edge"><rect width="360" height="360"/></clipPath>
+      </defs>
+
+      {# The two visible sides of the town, a slab 10 units thick, so the map #}
+      {# reads as one more isometric part. The corners are the screen points  #}
+      {# of the plan's corners (0,360), (360,360) and (360,0).                 #}
+      <polygon class="face left" points="-311.8,180 0,360 0,370 -311.8,190"/>
+      <polygon class="face right" points="0,360 311.8,180 311.8,190 0,370"/>
+
+      <g class="town" transform="matrix(0.866 0.5 -0.866 0.5 0 0)" clip-path="url(#town-edge)">
+        <rect class="ground" width="360" height="360"/>
+        <path class="river" d="{{ delivery.river }}"/>
+        {% for x in delivery.bridges %}<rect class="bridge" x="{{ x }}" y="150" width="14" height="60"/>{% endfor %}
+        {% for b in delivery.blocks %}<rect class="block" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.size }}" height="{{ b.size }}" rx="2"/>{% endfor %}
+        {% for x1, y1, x2, y2 in delivery.lots %}<line class="lot" x1="{{ x1 }}" y1="{{ y1 }}" x2="{{ x2 }}" y2="{{ y2 }}"/>{% endfor %}
+        <rect class="park" x="{{ delivery.park.x }}" y="{{ delivery.park.y }}" width="{{ delivery.park.size }}" height="{{ delivery.park.size }}" rx="2"/>
+        {% for x, y in delivery.trees %}<circle class="tree" cx="{{ x|floatformat:1 }}" cy="{{ y|floatformat:1 }}" r="4"/>{% endfor %}
+
+        {# Names lying on the ground, like the letters on a keycap. #}
+        <text class="ground-label" x="42" y="184">Old river</text>
+        <text class="ground-label" x="222" y="258">Elm Park</text>
+        <text class="ground-label" x="100" y="93">Mill Road</text>
+
+        {# The route: still to go, dashed; already driven, in blue. #}
+        <polyline class="route-todo" points="{{ delivery.todo }}"/>
+        <polyline class="route-done" points="{{ delivery.done }}"/>
+        <circle class="route-end" cx="{{ delivery.start.0 }}" cy="{{ delivery.start.1 }}" r="4"/>
+        <circle class="route-end goal" cx="{{ delivery.end.0 }}" cy="{{ delivery.end.1 }}" r="5"/>
+        {# Without JavaScript there is no truck: this dot shows where it is. #}
+        <circle class="truck-dot" cx="{{ delivery.truck.0|floatformat:1 }}" cy="{{ delivery.truck.1|floatformat:1 }}" r="6"/>
+      </g>
+
+      {# ordermap.js draws the buildings and the truck in here. #}
+      <g class="map-things"></g>
+
+      {# Name tags under the two ends of the route. #}
+      <text class="map-tag" x="{{ delivery.start_tag.0 }}" y="{{ delivery.start_tag.1 }}" text-anchor="middle">Stagger warehouse</text>
+      <text class="map-tag" x="{{ delivery.end_tag.0 }}" y="{{ delivery.end_tag.1 }}" text-anchor="end">{{ delivery.destination }}</text>
+    </svg>
+
+    <figcaption class="delivery-caption">
+      <p class="delivery-stage">
+        {% if delivery.stage == "processing" %}Being packed at the Stagger warehouse
+        {% elif delivery.stage == "shipped" %}On the road to {{ delivery.destination }}
+        {% else %}Delivered to {{ delivery.destination }}{% endif %}
+      </p>
+      {% if delivery.eta %}
+        <p class="quiet">Estimated arrival {{ delivery.eta|date:"l j F" }}</p>
+      {% endif %}
+      <p class="delivery-note">Demo tracking, not live</p>
+    </figcaption>
+  </figure>
+</section>
