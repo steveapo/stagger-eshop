@@ -21,7 +21,7 @@
 //   "delete", a slash for "remove"), a link is a soft tap, a menu or a
 //   folded part slides open and shut, the cart and the large picture
 //   sweep in and out. What happened next has a sound too ("saved", a
-//   problem, the heart, "paid"): the scripts that know call Clack.play.
+//   problem, the heart, "success"): the scripts that know call Clack.play.
 //
 // How the key sound is made (the Web Audio API), a tactile "tack":
 //   1. the tick: white noise -> band-pass around 2.6 kHz -> low-pass at
@@ -291,26 +291,52 @@
     swoosh: { whisper: [2400, 600, 1.2, 0.03, 0.2] },
     // Removing a line: a fast slash, sharp at the start and falling.
     slash: { whisper: [4200, 700, 1.6, 0.008, 0.11] },
-    // A short, soft note (the heart, "saved") and a longer, ringing one
-    // ("paid"). The steps in PHRASES tune them into two-note figures.
+    // A short, soft note (the heart, "saved"). The steps in PHRASES
+    // tune it into two-note figures.
     note: { body: [660, 640, 0.9, 0.004, 0.09] },
-    chime: { tick: [3000, 0.6, 0.002, 0.012], body: [880, 880, 0.9, 0.005, 0.22] },
   };
 
   // Sounds made of more than one step: [recipe, delay, gain, tune] each.
-  // Rising means "on" or "done", falling means "off", low and doubled
-  // means a problem.
+  // Rising means "on" or "done", falling means "off". "error" and
+  // "success" are below, in a block of their own.
   const PHRASES = {
     saved: [["note", 0, 0.5, 1.4]],
-    error: [["thud", 0, 0.7, 0.9], ["thud", 0.12, 0.7, 0.9]],
     like: [["note", 0, 0.8, 1], ["note", 0.08, 0.8, 1.33]],
     unlike: [["note", 0, 0.7, 1.33], ["note", 0.08, 0.6, 1]],
-    paid: [["chime", 0, 1, 1], ["chime", 0.11, 1, 1.5]],
     // The arrows of a number field (stepper.js): a small key, higher
     // when the number goes up, lower when it goes down.
     up: [["cap", 0, 0.9, 1.25]],
     down: [["cap", 0, 0.9, 0.85]],
   };
+
+  // --- How a form went: "error" and "success" --------------------------------
+  //
+  // A form sent back with something to fix (formfeedback.js, autosave.js,
+  // a "Problem:" notice) and a form that went through ("Done:", a paid
+  // order). Both stay in the soft, tactile family of the keys:
+  //   nope: a rounded knock, a low tick and a body falling 440 -> 360 Hz.
+  //         "error" plays it twice, the second a step lower (x0.84): a
+  //         short descending pair, never a buzz.
+  //   yes:  a light, clear note at 780 Hz with a faint tick. "success"
+  //         plays it twice, rising a major third (x1.26).
+  // The lowest partial (nope's body, second step, pitch nudged down 5%)
+  // is about 285 Hz: above the 200 Hz laptop speakers stop at.
+  SOUNDS.nope = { tick: [1600, 1.2, 0.002, 0.018], body: [440, 360, 1.0, 0.004, 0.09] };
+  SOUNDS.yes = { tick: [3200, 0.5, 0.002, 0.01], body: [780, 800, 0.8, 0.004, 0.12] };
+  PHRASES.error = [["nope", 0, 0.9, 1], ["nope", 0.11, 0.8, 0.84]];
+  PHRASES.success = [["yes", 0, 0.8, 1], ["yes", 0.09, 0.9, 1.26]];
+
+  // The same phrase, at most once per page load: a page that answers a
+  // form says "error" or "success" once, however many fields or notices
+  // it has. A sound skipped because the audio is not ready yet (a reload,
+  // before any click) is not kept for later: it simply did not sound, so
+  // a later reason (a blocked submit) may still play it.
+  const playedOnce = {};
+  function once(name) {
+    if (!playedOnce[name] && play(name)) {
+      playedOnce[name] = true;
+    }
+  }
 
   // Play a phrase or a single recipe by name; "tune" (optional) moves its
   // pitch. A name that is neither ("none") is silent. The answer says
@@ -365,7 +391,7 @@
     voice(SOUNDS.detach, 0, 0.9 * weight * soft, 1 / weight);
     voice(SOUNDS.latch, 0.016, soft, 1 / weight);
   }
-  window.Clack = { detachSound: detachSound, play: play, whenReady: whenReady };
+  window.Clack = { detachSound: detachSound, once: once, play: play, whenReady: whenReady };
 
   // --- Typing in text fields ----------------------------------------------
 
@@ -523,30 +549,39 @@
 
   // --- After a page load ------------------------------------------------------
   //
-  // The page that answers a form says how it went: "Done:", "Problem:",
-  // the tick of a paid order. They sound only where the browser lets a
-  // page sound before a click (see the loader below); elsewhere they are
-  // skipped, never kept for later.
+  // The page that answers a form says how it went: "error" for a form
+  // sent back with fields to fix (Django marks them aria-invalid and
+  // lists the errors) or a "Problem:" notice; "success" for a "Done:"
+  // notice and the tick of a paid order. Each at most once (once()).
+  // They sound only where the browser lets a page sound before a click
+  // (see the loader below); elsewhere they are skipped, never kept.
   //
   // The audio is made now, on every page: a browser that remembers the
   // visitor has clicked on this site lets it run at once, so the first
   // press on the page already sounds as it goes down.
-  const notice = document.querySelector(".message-error, .message-success");
+  const failed = document.querySelector(
+    ".message-error, main [aria-invalid='true'], main .errorlist");
+  const done = document.querySelector(".message-success");
   const paid = document.querySelector(".paid-badge");
   if (on) {
     make();
   }
-  if (notice) {
+  if (failed || done) {
     // A moment for the audio clock to start moving.
     setTimeout(function () {
-      play(notice.matches(".message-error") ? "error" : "saved");
+      once(failed ? "error" : "success");
     }, 300);
   }
   if (paid) {
-    // The badge pops in (site.css, paid-pop): the chime starts with it.
-    paid.addEventListener("animationstart", function () {
-      play("paid");
-    });
+    // The badge pops in (site.css, paid-pop): the sound starts with it.
+    // Under reduced motion it does not pop, so it sounds on the timer.
+    if (calm) {
+      setTimeout(function () { once("success"); }, 300);
+    } else {
+      paid.addEventListener("animationstart", function () {
+        once("success");
+      });
+    }
   }
 
   // --- Keyboard drawings with live keys ------------------------------------
