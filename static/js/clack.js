@@ -443,21 +443,21 @@
     if (element.dataset.sound) {
       return element.dataset.sound;
     }
-    if (element.matches(".button-danger")) {
+    if (element.matches(".button-danger, .btn-danger")) {
       return "thud";
     }
-    if (element.matches(".button-primary")) {
+    if (element.matches(".button-primary, .btn-primary")) {
       return "key";
     }
     // A quiet button or an icon: a lighter cap. Anything else is a link,
     // or a button that looks like one ("Cart" in the menu): a soft tap.
-    return element.matches(".button, .icon-button") ? "cap" : "tap";
+    return element.matches(".button, .btn, .icon-button") ? "cap" : "tap";
   }
 
   // The button or link an event happened on. A disabled button is a dead
   // key: silent.
   function pressed(event) {
-    const element = event.target.closest("button, a[href], .button");
+    const element = event.target.closest("button, a[href], .button, .btn");
     return element && !element.disabled ? element : null;
   }
 

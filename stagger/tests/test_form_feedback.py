@@ -66,4 +66,4 @@ class FormFeedbackTests(TestCase):
             follow=True,
         )
 
-        self.assertContains(response, 'class="message message-success"')
+        self.assertContains(response, 'class="alert alert-success message message-success"')

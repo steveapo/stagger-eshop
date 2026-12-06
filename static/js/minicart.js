@@ -151,7 +151,7 @@
     const viewCart = document.createElement("a");
     viewCart.href = cartPath;
     viewCart.textContent = "View cart";
-    foot.append(rows, summary.querySelector(".button-primary"), viewCart);
+    foot.append(rows, summary.querySelector(".btn-primary"), viewCart);
     return foot;
   }
 
@@ -161,7 +161,7 @@
     box.className = "mini-cart-empty";
     const text = document.createElement("p");
     text.textContent = "Your cart is empty.";
-    box.append(text, page.querySelector("#cart-empty .button-primary"));
+    box.append(text, page.querySelector("#cart-empty .btn-primary"));
     return box;
   }
 

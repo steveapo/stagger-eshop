@@ -32,15 +32,20 @@
   <a class="skip-link visually-hidden-focusable" href="#main">Skip to main content</a>
 
   <header class="site-header">
-    <nav class="container site-nav" aria-label="Main">
+    {# Bootstrap's navbar: .navbar-brand, .navbar-nav and .nav-link, themed #}
+    {# in site.css through the --bs-navbar-* and --bs-nav-link-* variables. #}
+    {# .navbar-expand keeps every item in view at every width: the cart,    #}
+    {# the speaker and the picture fit on a 375px phone, so there is no     #}
+    {# collapse button to hide them behind.                                 #}
+    <nav class="container site-nav navbar navbar-expand" aria-label="Main">
       {# The shop name is a link, not a heading: each page has its own <h1>. #}
-      <a class="site-brand" href="{% url 'home' %}">Stagger</a>
-      <ul class="site-links">
+      <a class="site-brand navbar-brand" href="{% url 'home' %}">Stagger</a>
+      <ul class="site-links navbar-nav">
         {# aria-current tells screen readers which page is open.            #}
         {# resolver_match is empty on a 404 page, and then the template     #}
         {# simply prints nothing there.                                     #}
         {% with here=request.resolver_match.url_name %}
-          <li><a href="{% url 'product_list' %}" {% if here == 'product_list' %}aria-current="page"{% endif %}>Shop</a></li>
+          <li><a class="nav-link" href="{% url 'product_list' %}" {% if here == 'product_list' %}aria-current="page"{% endif %}>Shop</a></li>
           {# The mini cart: minicart.js turns the link into a button that   #}
           {# opens the panel below it. The panel is empty here and filled   #}
           {# from the /cart/ page when it opens, so no page pays a query    #}
@@ -52,7 +57,7 @@
             {% if user.is_authenticated %}
               <a class="nav-icon" href="{% url 'cart' %}" aria-label="Cart" title="Cart" {% if here == 'cart' %}aria-current="page"{% endif %}>{% include "icons/bag.html" %}</a>
             {% else %}
-              <a href="{% url 'cart' %}" {% if here == 'cart' %}aria-current="page"{% endif %}>Cart</a>
+              <a class="nav-link" href="{% url 'cart' %}" {% if here == 'cart' %}aria-current="page"{% endif %}>Cart</a>
             {% endif %}
             {% if user.is_authenticated and here != 'cart' %}
               <div id="mini-cart" class="mini-cart" role="region" aria-labelledby="mini-cart-title" hidden>
@@ -78,14 +83,14 @@
             {# administrators see the statistics. The views check the role #}
             {# again, so hiding a link is a convenience, not the security. #}
             {% if user.is_staff_role %}
-              <li><a href="{% url 'manage_home' %}" {% if here == 'manage_home' %}aria-current="page"{% endif %}>Manage</a></li>
+              <li><a class="nav-link" href="{% url 'manage_home' %}" {% if here == 'manage_home' %}aria-current="page"{% endif %}>Manage</a></li>
             {% endif %}
             {% if user.is_administrator %}
-              <li><a href="{% url 'analytics_dashboard' %}" {% if here == 'analytics_dashboard' %}aria-current="page"{% endif %}>Analytics</a></li>
+              <li><a class="nav-link" href="{% url 'analytics_dashboard' %}" {% if here == 'analytics_dashboard' %}aria-current="page"{% endif %}>Analytics</a></li>
             {% endif %}
           {% else %}
-            <li><a href="{% url 'register' %}" {% if here == 'register' %}aria-current="page"{% endif %}>Register</a></li>
-            <li><a href="{% url 'login' %}" {% if here == 'login' %}aria-current="page"{% endif %}>Log in</a></li>
+            <li><a class="nav-link" href="{% url 'register' %}" {% if here == 'register' %}aria-current="page"{% endif %}>Register</a></li>
+            <li><a class="nav-link" href="{% url 'login' %}" {% if here == 'login' %}aria-current="page"{% endif %}>Log in</a></li>
           {% endif %}
         {# Sounds on or off. clack.js shows it and sets its state;         #}
         {# without JavaScript there are no sounds, so it stays hidden.     #}
@@ -102,14 +107,19 @@
             </svg>
           </button>
         </li>
-        {# The account menu: the profile picture (or the first letter of  #}
-        {# the username) opens the list under it. accountmenu.js shows    #}
-        {# the button and hides the list; without JavaScript the button   #}
-        {# stays hidden and the links simply sit in the menu bar.         #}
+        {# The account menu: a Bootstrap dropdown. The profile picture (or #}
+        {# the first letter of the username) is the toggle; Bootstrap's    #}
+        {# JavaScript opens and closes the list, sets aria-expanded, moves #}
+        {# through the items with the arrow keys and closes on Escape, on  #}
+        {# a click elsewhere or when Tab leaves it. data-bs-display="static" #}
+        {# lets site.css place the list (no Popper, no inline styles).     #}
+        {# Without JavaScript the picture is hidden (site.css) and the     #}
+        {# links simply sit in the menu bar.                               #}
         {% if user.is_authenticated %}
-          <li class="nav-account">
-            <button type="button" class="avatar-button" data-account-button hidden
-                    aria-haspopup="true" aria-expanded="false" aria-controls="account-menu"
+          <li class="nav-account dropdown">
+            <button type="button" class="avatar-button" data-account-button
+                    data-bs-toggle="dropdown" data-bs-display="static"
+                    aria-expanded="false" aria-controls="account-menu"
                     aria-label="Account menu" title="{{ user.username }}">
               {# alt="": the button's label already names it. #}
               {% if user.avatar %}
@@ -118,18 +128,20 @@
                 <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
               {% endif %}
             </button>
-            <ul id="account-menu" class="account-menu" role="menu" aria-label="Account">
-              {# role="none": the <li> is only a frame; each item is the link. #}
-              <li role="none"><a role="menuitem" href="{% url 'dashboard' %}" {% if here == 'dashboard' %}aria-current="page"{% endif %}>{% include "icons/grid.html" %}Dashboard</a></li>
-              <li role="none"><a role="menuitem" href="{% url 'order_list' %}" {% if here == 'order_list' %}aria-current="page"{% endif %}>{% include "icons/box.html" %}Orders</a></li>
-              <li role="none"><a role="menuitem" href="{% url 'settings' %}" {% if here == 'settings' %}aria-current="page"{% endif %}>{% include "icons/gear.html" %}Settings</a></li>
-              <li role="none"><a role="menuitem" href="{% url 'profile' %}" {% if here == 'profile' %}aria-current="page"{% endif %}>{% include "icons/user.html" %}Profile</a></li>
-              <li role="none">
+            {# .dropdown-menu-end: its right edge lines up with the picture's. #}
+            <ul id="account-menu" class="dropdown-menu dropdown-menu-end account-menu" aria-label="Account">
+              <li><a class="dropdown-item" href="{% url 'dashboard' %}" {% if here == 'dashboard' %}aria-current="page"{% endif %}>{% include "icons/grid.html" %}Dashboard</a></li>
+              <li><a class="dropdown-item" href="{% url 'order_list' %}" {% if here == 'order_list' %}aria-current="page"{% endif %}>{% include "icons/box.html" %}Orders</a></li>
+              <li><a class="dropdown-item" href="{% url 'settings' %}" {% if here == 'settings' %}aria-current="page"{% endif %}>{% include "icons/gear.html" %}Settings</a></li>
+              <li><a class="dropdown-item" href="{% url 'profile' %}" {% if here == 'profile' %}aria-current="page"{% endif %}>{% include "icons/user.html" %}Profile</a></li>
+              {# A thin line sets Log out apart from the pages above it. #}
+              <li><hr class="dropdown-divider"></li>
+              <li>
                 {# Logging out changes state, so it is a POST form with a CSRF #}
                 {# token, not a link: the logout view refuses GET requests.    #}
                 <form method="post" action="{% url 'logout' %}">
                   {% csrf_token %}
-                  <button type="submit" role="menuitem">{% include "icons/log-out.html" %}Log out</button>
+                  <button class="dropdown-item" type="submit">{% include "icons/log-out.html" %}Log out</button>
                 </form>
               </li>
             </ul>
@@ -146,10 +158,13 @@
     {# They are shown here once for every page. role="status" makes screen   #}
     {# readers read them out without moving the keyboard focus. The word in  #}
     {# front (Done / Problem) means the kind is not shown by colour alone.   #}
+    {# Each is a Bootstrap .alert of the matching kind (error is Bootstrap's #}
+    {# "danger"). message-<kind> stays for clack.js, which plays "success"  #}
+    {# or "error" for it.                                                  #}
     {% if messages %}
       <div class="messages" role="status">
         {% for message in messages %}
-          <p class="message{% if message.tags %} message-{{ message.tags }}{% endif %}">
+          <p class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} message{% if message.tags %} message-{{ message.tags }}{% endif %}">
             <strong>{% if message.tags == "error" %}Problem:{% elif message.tags == "success" %}Done:{% else %}Note:{% endif %}</strong>
             {{ message }}
           </p>
@@ -171,13 +186,12 @@
   {# every script before it delays the first ones. Nothing here needs it     #}
   {# loaded first: the others ask for window.Clack only when they play.      #}
   <script src="{% static 'js/clack.js' %}"></script>
+  {# Bootstrap's JavaScript: here it runs the account dropdown in the menu. #}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
           integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
           crossorigin="anonymous"></script>
   {# The mini cart under "Cart" in the menu (it does nothing without #mini-cart). #}
   <script src="{% static 'js/minicart.js' %}"></script>
-  {# The account menu under the profile picture (it does nothing without it). #}
-  <script src="{% static 'js/accountmenu.js' %}"></script>
   {# Our own up and down arrows on number fields (the browser's, without it). #}
   <script src="{% static 'js/stepper.js' %}"></script>
   {# A form with something to fix: its first wrong field, scrolled to and focused. #}

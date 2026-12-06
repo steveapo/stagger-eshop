@@ -56,6 +56,19 @@ class LoggedInNavTests(TestCase):
         self.assertIn(f'<form method="post" action="{reverse("logout")}">', menu)
         self.assertIn("csrfmiddlewaretoken", menu)
 
+    def test_menu_is_a_bootstrap_dropdown(self):
+        """Bootstrap's dropdown opens the menu: toggle, list and items."""
+        response = self.client.get(reverse("home"))
+        html = response.content.decode()
+        menu = html.split('id="account-menu"')[1].split("</ul>")[0]
+
+        self.assertIn('data-bs-toggle="dropdown"', html)
+        self.assertIn('class="dropdown-menu dropdown-menu-end account-menu"', html)
+        self.assertEqual(menu.count('class="dropdown-item"'), 5)
+        self.assertIn('class="dropdown-divider"', menu)
+        # Bootstrap now does the job of the old script.
+        self.assertNotContains(response, "js/accountmenu.js")
+
     def test_current_page_is_marked_in_the_menu(self):
         """aria-current still marks the open page."""
         response = self.client.get(reverse("dashboard"))
@@ -69,7 +82,7 @@ class LoggedOutNavTests(TestCase):
     def test_plain_links_and_no_menu(self):
         response = self.client.get(reverse("home"))
 
-        self.assertContains(response, f'<a href="{reverse("cart")}" >Cart</a>', html=True)
+        self.assertContains(response, f'<a class="nav-link" href="{reverse("cart")}" >Cart</a>', html=True)
         self.assertContains(response, ">Log in</a>")
         self.assertContains(response, ">Register</a>")
         self.assertNotContains(response, "data-account-button")
