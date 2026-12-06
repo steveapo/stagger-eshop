@@ -529,6 +529,21 @@
   font-size: 0.9375rem;
 }
 
+/* The release band ("Stop means stop.") stands in the middle: heading,  */
+/* lead, chart and the two columns under it share one centre line. The  */
+/* figure and the columns are both 40rem wide, so the columns sit right  */
+/* under the chart. Only this band: the others stay left-aligned.        */
+.release {
+  text-align: center;
+}
+
+.release h2,
+.release .band-lead,
+.release .release-figure,
+.release .lift {
+  margin-inline: auto;
+}
+
 /* 8. The numbers ---------------------------------------------------------- */
 
 .box-heading {
