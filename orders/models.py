@@ -19,6 +19,27 @@ COUNTRIES = [
     ("SE", "Sweden"),
 ]
 
+# The international calling code of each country above, for the phone
+# field of the checkout. A plain dict, not a model field: no migration.
+DIAL_CODES = {
+    "AT": "+43", "BE": "+32", "BG": "+359", "HR": "+385", "CY": "+357",
+    "CZ": "+420", "DK": "+45", "EE": "+372", "FI": "+358", "FR": "+33",
+    "DE": "+49", "GR": "+30", "HU": "+36", "IE": "+353", "IT": "+39",
+    "LV": "+371", "LT": "+370", "LU": "+352", "MT": "+356", "NL": "+31",
+    "PL": "+48", "PT": "+351", "RO": "+40", "SK": "+421", "SI": "+386",
+    "ES": "+34", "SE": "+46",
+}
+
+
+def flag(code):
+    """The flag emoji of a two-letter country code, e.g. "GR" gives 🇬🇷.
+
+    A flag emoji is the two letters written with the "regional indicator"
+    symbols, which start at U+1F1E6 for A. Windows has no flag pictures
+    and shows the two letters instead, which still reads fine.
+    """
+    return "".join(chr(0x1F1E6 + ord(letter) - ord("A")) for letter in code.upper())
+
 
 class Cart(models.Model):
     """A user's basket. One-to-one: each user has at most one (user.cart)."""

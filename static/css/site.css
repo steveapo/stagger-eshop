@@ -2403,6 +2403,40 @@ canvas {
   }
 }
 
+/* The phone field of the checkout: the country's calling code in a grey */
+/* box joined to the left of the input, so the two read as one field.    */
+.phone-input {
+  display: flex;
+  align-items: stretch;
+}
+
+.phone-prefix {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 3.75rem;
+  justify-content: center;
+  padding: 0 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--field-line);
+  border-right: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+main .phone-input input {
+  min-width: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* A number typed with its own + code is kept as it is: the box steps back. */
+.phone-own-code .phone-prefix {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
 /* The test cards, in a dashed box so it reads as a note, not a field. */
 .test-cards {
   margin-bottom: 1.25rem;
@@ -2419,6 +2453,20 @@ canvas {
 .test-cards ul {
   margin: 0;
   padding-left: 1.25rem;
+}
+
+/* The "Fill demo data" button and the line that says what it does. */
+.demo-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.875rem;
+  font-size: 0.875rem;
+}
+
+.demo-fill[hidden] {
+  display: none;
 }
 
 .test-cards code {

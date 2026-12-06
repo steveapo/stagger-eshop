@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Checkout | Stagger{% endblock %}
 
@@ -47,11 +48,17 @@
         <legend><h2>Payment</h2></legend>
         {# There is no real payment gateway: the shop only pretends to charge. #}
         <div class="test-cards">
-          <p><span class="tag">Test mode</span> No real money moves. Pay with a test card, any future expiry date and any CVC:</p>
+          <p><span class="tag">Test mode</span> No real money moves. Any card number of 12 to 19 digits works, with any future expiry date and any CVC:</p>
           <ul>
-            <li><code>4242 4242 4242 4242</code> is accepted</li>
+            <li><code>4242 4242 4242 4242</code> or <code>1234 1234 1234 1234</code> is accepted</li>
             <li><code>4000 0000 0000 0002</code> is declined</li>
           </ul>
+          {# hidden: checkout.js shows it, so without JS there is no dead button. #}
+          <div class="demo-fill" data-demo-fill hidden>
+            <button class="button button-quiet" type="button" aria-describedby="demo-fill-help">Fill demo data</button>
+            <span class="quiet" id="demo-fill-help">Replaces everything in the form with made-up details.</span>
+            <span class="visually-hidden" role="status" data-demo-status></span>
+          </div>
         </div>
         <div class="field-grid">
           {% include "_form_fields.html" with fields=form.card_fields %}
@@ -62,4 +69,9 @@
       <div><button class="button button-primary" type="submit">{% include "icons/lock.html" %} Pay &euro;{{ total }}</button></div>
     </form>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  {# defer: run the script after the page has been read. #}
+  <script src="{% static 'js/checkout.js' %}" defer></script>
 {% endblock %}
