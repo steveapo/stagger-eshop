@@ -4,7 +4,7 @@
 // rows on a wide column and in one column on a narrow one. This script draws
 // one winding road through the dots of the steps, paints the part already
 // travelled in blue, and drives the truck from the step before to the
-// current one, turned along the road. Only transform and opacity move;
+// current one, always upright. Only transform and opacity move;
 // with "reduce motion" the truck is simply put at its step.
 (function () {
   'use strict';
@@ -64,11 +64,14 @@
     return 'C' + xy(c1) + ' ' + xy(c2) + ' ' + xy(q);
   }
 
-  var road, done, last, measure, truck, legs, start;
+  var road, done, last, measure, truck, legs, start, vertical, side;
 
   function build() {
     var pts = centres();
-    var vertical = Math.abs(pts[1][0] - pts[0][0]) < 4;
+    vertical = Math.abs(pts[1][0] - pts[0][0]) < 4;
+    // On the column the truck stands beside the road, left of the dots:
+    // its nose stops this far left of their centre, clear of the ring.
+    side = pts[0][0] - nodes[0].offsetWidth / 2 - 11;
     start = 'M' + xy(pts[0]);
     legs = [];
     for (var k = 1; k < pts.length; k++) { legs.push(leg(pts[k - 1], pts[k], k, vertical)); }
@@ -91,52 +94,66 @@
 
   // How far along the road the dot of a step is. A cancelled order's truck
   // has pulled over just short of its step, so the cross on the dot shows.
+  // (On the column it stands beside the dot, so the cross shows anyway.)
   function lengthTo(step) {
     measure.setAttribute('d', start + legs.slice(0, step).join(''));
     var at = measure.getTotalLength();
-    return cancelled && step === current ? Math.max(0, at - 34) : at;
+    return cancelled && !vertical && step === current ? Math.max(0, at - 34) : at;
   }
 
   // ---- The truck -----------------------------------------------------------
-  // The truck of the site's drawings seen from the side, nose to the right,
-  // its wheels standing on y = 0 and the dot showing between them. The
-  // grey box, the blue cab and the blue stripe are those of the old map.
+  // The truck of the site's drawings seen from the side, nose to the right
+  // (at x = 20.5), its wheels standing on y = 0 and the dot showing between
+  // them. Plain small wheels, drawn in the same line as the body.
   function wheel(x) {
-    return '<g transform="translate(' + x + ' -3.5)"><g class="wheel">' +
-      '<circle class="tyre" r="4.5"/><circle class="hub" r="1.6"/>' +
-      '<path class="spoke" d="M-3.4 0H3.4M0 -3.4V3.4"/></g></g>';
+    return '<circle class="tyre" cx="' + x + '" cy="-3" r="3"/>' +
+      '<circle class="hub" cx="' + x + '" cy="-3" r="0.8"/>';
   }
 
   function drawTruck() {
     truck = el('g', 'truck');
     truck.innerHTML =
       '<g class="truck-body">' +
-        '<rect class="cargo" x="-22" y="-27" width="28" height="19" rx="1.5"/>' +
-        '<rect class="stripe" x="-20" y="-15" width="24" height="2.5"/>' +
-        '<path class="cab" d="M7.5 -8V-21H15.5L20.5 -14V-8Z"/>' +
-        '<path class="glass" d="M10 -19.5H14.8L18 -15H10Z"/>' +
+        '<rect class="cargo" x="-22" y="-25" width="28" height="19" rx="1.5"/>' +
+        '<rect class="stripe" x="-20" y="-13" width="24" height="2.5"/>' +
+        '<path class="cab" d="M7.5 -6V-19H15.5L20.5 -12V-6Z"/>' +
+        '<path class="glass" d="M10 -17.5H14.8L18 -13H10Z"/>' +
       '</g>' + wheel(-13) + wheel(12);
     top.innerHTML = '';
     top.appendChild(truck);
   }
 
-  // Put the truck at a length along the road, turned along it. A truck
-  // heading left (or straight down) would stand on its roof, so it is
-  // mirrored over its own length: then its roof stays up (or on the left).
-  function show(at) {
+  var TILT = 20; // the most the truck leans along a curve, in degrees
+
+  // Put the truck at a length along the road, its wheels always down.
+  // Along the rows it follows the curve, leaning at most TILT, and faces
+  // the way it goes: mirrored left to right on the way back. Down the
+  // column it stands upright to the left of the road and only slides down,
+  // leaning "lean" degrees (a few, while it drives).
+  function show(at, lean) {
     var total = road.getTotalLength();
-    var a = road.getPointAtLength(Math.max(0, Math.min(total, at)));
-    var b = road.getPointAtLength(Math.min(total, at + 1));
-    if (at + 1 > total) { b = a; a = road.getPointAtLength(total - 1); }
-    var angle = Math.atan2(b.y - a.y, b.x - a.x);
-    var upX = Math.sin(angle);
-    var upY = -Math.cos(angle);
-    var flip = upY > 0.3 || (upY > -0.3 && upX > 0);
-    var p = road.getPointAtLength(Math.max(0, Math.min(total, at)));
+    at = Math.max(0, Math.min(total, at));
+    var p = road.getPointAtLength(at);
+    var x, y, angle, mirror = 1, s = 1.25;
+    if (vertical) {
+      s = 1;
+      x = side - 20.5 * s;
+      y = p.y + 12.5 * s;   // the truck's middle level with the dot
+      angle = lean || 0;
+    } else {
+      var a = road.getPointAtLength(Math.min(at, total - 1));
+      var b = road.getPointAtLength(Math.min(at, total - 1) + 1);
+      var dx = b.x - a.x;
+      var dy = b.y - a.y;
+      if (dx < 0) { mirror = -1; dx = -dx; dy = -dy; }
+      angle = Math.max(-TILT, Math.min(TILT, Math.atan2(dy, dx) * 180 / Math.PI));
+      x = p.x;
+      y = p.y;
+    }
     // A CSS transform on an SVG shape counts in the drawing's own units,
     // here the same as pixels.
-    truck.style.transform = 'translate(' + p.x.toFixed(1) + 'px, ' + p.y.toFixed(1) + 'px) ' +
-      'rotate(' + (angle * 180 / Math.PI).toFixed(1) + 'deg) scale(1.25' + (flip ? ', -1.25)' : ')');
+    truck.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) ' +
+      'rotate(' + angle.toFixed(1) + 'deg) scale(' + (mirror * s) + ', ' + s + ')';
   }
 
   // ---- Drive -----------------------------------------------------------------
@@ -166,7 +183,8 @@
       if (started === null) { started = time; }
       var f = Math.min(1, (time - started) / duration);
       // Eased like a sine wave: it pulls away and slows to a stop.
-      show(from + (to - from) * (0.5 - Math.cos(f * Math.PI) / 2));
+      // Down the column it leans a few degrees, nose down, most at speed.
+      show(from + (to - from) * (0.5 - Math.cos(f * Math.PI) / 2), 4 * Math.sin(f * Math.PI));
       if (f < 1) { window.requestAnimationFrame(frame); } else { arrive(); }
     }
     // A short pause first, so the eye finds the truck before it moves.
