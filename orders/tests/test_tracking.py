@@ -1,4 +1,4 @@
-"""Tests for the demo delivery map on the order page."""
+"""Tests for the demo delivery path on the order page."""
 
 from datetime import timedelta
 
@@ -8,9 +8,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from orders.models import Order
-from orders.tracking import DEMO_DELIVERY, delivery_map, route_for, split, stage
+from orders.tracking import STEPS, delivery_path
 
 User = get_user_model()
+HOUR = timedelta(hours=1)
 
 
 def make_order(user, **fields):
@@ -21,67 +22,96 @@ def make_order(user, **fields):
     return Order.objects.create(**values)
 
 
-class StageTests(TestCase):
-    """Each status puts the truck in its own place on the route."""
+def keys(path, state):
+    """The keys of the steps in one state."""
+    return [step["key"] for step in path["steps"] if step["state"] == state]
+
+
+class StepTests(TestCase):
+    """Each status, with the clock, reaches its own steps."""
 
     def setUp(self):
         """One user to own the orders."""
         self.user = User.objects.create_user(username="maria", password="pw-for-tests")
 
-    def test_pending_waits_at_the_warehouse(self):
-        """A paid order not shipped yet is "processing", at the start."""
-        name, progress, eta = stage(make_order(self.user))
-        self.assertEqual((name, progress), ("processing", 0.0))
-        self.assertIsNotNone(eta)
+    def at(self, status, after):
+        """The path of an order with this status, a while after it was placed."""
+        order = make_order(self.user, status=status)
+        return delivery_path(order, order.created_at + after)
 
-    def test_shipped_moves_with_time(self):
-        """Half the demo time gone is half the route; the ends are never reached."""
-        order = make_order(self.user, status=Order.Status.SHIPPED)
-        half = order.created_at + DEMO_DELIVERY / 2
-        self.assertEqual(stage(order, half)[:2], ("shipped", 0.5))
-        self.assertEqual(stage(order, order.created_at)[1], 0.08)
-        self.assertEqual(stage(order, order.created_at + DEMO_DELIVERY * 3)[1], 0.92)
+    def test_pending_moves_through_the_first_steps(self):
+        """Placed at once, packing slip after two hours, never past "Packed"."""
+        self.assertEqual(self.at(Order.Status.PENDING, timedelta(0))["current"], 0)
+        self.assertEqual(keys(self.at(Order.Status.PENDING, 2 * HOUR), "current"), ["slip"])
+        late = self.at(Order.Status.PENDING, 100 * HOUR)
+        self.assertEqual(keys(late, "current"), ["packed"])
+        self.assertEqual(keys(late, "upcoming"), ["courier", "out", "delivered"])
 
-    def test_delivered_is_at_the_door(self):
-        """A delivered order is at the end of the route, with no ETA."""
+    def test_shipped_covers_the_middle(self):
+        """Shipped is with the courier, then out for delivery, never delivered."""
+        soon = self.at(Order.Status.SHIPPED, timedelta(minutes=5))
+        self.assertEqual(keys(soon, "current"), ["courier"])
+        self.assertEqual(len(keys(soon, "done")), 5)
+        later = self.at(Order.Status.SHIPPED, 40 * HOUR)
+        self.assertEqual(keys(later, "current"), ["out"])
+        self.assertEqual(keys(self.at(Order.Status.SHIPPED, 900 * HOUR), "upcoming"), ["delivered"])
+
+    def test_delivered_covers_every_step(self):
+        """Every step is done and the last one is current; there is no ETA."""
+        path = self.at(Order.Status.DELIVERED, HOUR)
+        self.assertEqual(path["current"], len(STEPS) - 1)
+        self.assertEqual(keys(path, "upcoming"), [])
+        self.assertIsNone(path["eta"])
+
+    def test_cancelled_stops(self):
+        """A cancelled order stops where a pending one would be, and says so."""
+        path = self.at(Order.Status.CANCELLED, 100 * HOUR)
+        self.assertTrue(path["cancelled"])
+        self.assertEqual(keys(path, "current"), ["packed"])
+        self.assertIsNone(path["eta"])
+        self.assertIn("Cancelled", path["summary"])
+
+
+class TimingTests(TestCase):
+    """The demo times: in order, never in the future, the same on every visit."""
+
+    def setUp(self):
+        """One user to own the orders."""
+        self.user = User.objects.create_user(username="maria", password="pw-for-tests")
+
+    def times(self, order, now):
+        """The times of the steps reached, in order."""
+        return [step["time"] for step in delivery_path(order, now)["steps"] if step["time"]]
+
+    def test_times_follow_the_offsets(self):
+        """Once enough time has passed, each step is placed time plus its offset."""
         order = make_order(self.user, status=Order.Status.DELIVERED)
-        self.assertEqual(stage(order), ("delivered", 1.0, None))
+        times = self.times(order, order.created_at + 100 * HOUR)
+        self.assertEqual(times, [order.created_at + offset for _, _, offset in STEPS])
 
-    def test_cancelled_has_no_map(self):
-        """A cancelled order is never delivered, so there is nothing to show."""
-        order = make_order(self.user, status=Order.Status.CANCELLED)
-        self.assertIsNone(delivery_map(order))
+    def test_times_are_stable(self):
+        """Two visits a day apart show the same times."""
+        order = make_order(self.user, status=Order.Status.SHIPPED)
+        first = self.times(order, order.created_at + 50 * HOUR)
+        self.assertEqual(self.times(order, order.created_at + 80 * HOUR), first)
 
+    def test_status_ahead_of_the_clock(self):
+        """Shipped ten minutes after placing: the times fit in those ten minutes."""
+        order = make_order(self.user, status=Order.Status.SHIPPED)
+        now = order.created_at + timedelta(minutes=10)
+        times = self.times(order, now)
+        self.assertEqual(len(times), 6)
+        self.assertEqual(times, sorted(times))
+        self.assertEqual(times[-1], now)
 
-class RouteTests(TestCase):
-    """The route comes from the order id: stable, and it varies."""
-
-    def test_same_order_same_route(self):
-        """Asking twice gives the same corners."""
-        self.assertEqual(route_for(7), route_for(7))
-
-    def test_routes_differ_between_orders(self):
-        """Many orders do not all share one route."""
-        self.assertGreater(len({tuple(route_for(n)) for n in range(1, 40)}), 3)
-
-    def test_route_runs_along_streets(self):
-        """Every leg is straight along x or y, and starts at the warehouse."""
-        for n in range(1, 40):
-            path = route_for(n)
-            self.assertEqual(path[0], (90, 270))
-            for a, b in zip(path, path[1:]):
-                self.assertTrue(a[0] == b[0] or a[1] == b[1], (n, a, b))
-
-    def test_split_cuts_at_the_right_length(self):
-        """Half of a 0 to 100 line is at 50, both parts meet there."""
-        done, todo, here = split([(0, 0), (100, 0)], 0.5)
-        self.assertEqual(here, (50.0, 0.0))
-        self.assertEqual(done[-1], todo[0])
-        self.assertEqual(split([(0, 0), (100, 0)], 1)[2], (100, 0))
+    def test_clock_behind_the_order(self):
+        """A clock a little behind the order's own time does not break."""
+        order = make_order(self.user)
+        self.assertEqual(delivery_path(order, order.created_at - HOUR)["current"], 0)
 
 
-class OrderPageMapTests(TestCase):
-    """The order page shows the map with the right words."""
+class OrderPagePathTests(TestCase):
+    """The order page shows the steps as an ordered list."""
 
     def setUp(self):
         """Maria is logged in."""
@@ -93,44 +123,33 @@ class OrderPageMapTests(TestCase):
         return self.client.get(reverse("order_detail", args=[order.pk]))
 
     def test_each_status_on_the_page(self):
-        """The stage, the words for screen readers and the demo note are there."""
+        """The list, its current step, the words and the demo note are there."""
         cases = [
-            (Order.Status.PENDING, "processing", "Being packed at the Stagger warehouse"),
-            (Order.Status.SHIPPED, "shipped", "On the road to Athens, Greece"),
-            (Order.Status.DELIVERED, "delivered", "Delivered to Athens, Greece"),
+            (Order.Status.PENDING, "Being prepared at the Stagger warehouse"),
+            (Order.Status.SHIPPED, "On the road to Athens, Greece"),
+            (Order.Status.DELIVERED, "Delivered to Athens, Greece"),
+            (Order.Status.CANCELLED, "Cancelled, the order will not be sent"),
         ]
-        for status, name, words in cases:
+        for status, words in cases:
             with self.subTest(status=status):
                 response = self.page(make_order(self.user, status=status))
-                self.assertContains(response, f'data-stage="{name}"')
-                self.assertContains(response, 'role="img"')
+                self.assertContains(response, '<ol class="path-steps">')
+                self.assertContains(response, 'aria-current="step"', count=1)
+                self.assertContains(response, 'class="path-art" aria-hidden="true"')
                 self.assertContains(response, words)
                 self.assertContains(response, "Demo tracking, not live")
-                self.assertContains(response, "js/ordermap.js")
+                self.assertContains(response, "js/orderpath.js")
+                for _, label, _ in STEPS:
+                    self.assertContains(response, label)
 
-    def test_shipped_label_says_how_far(self):
-        """The label of the picture gives the progress in words."""
-        order = make_order(self.user, status=Order.Status.SHIPPED)
-        Order.objects.filter(pk=order.pk).update(
-            created_at=timezone.now() - DEMO_DELIVERY / 4)
-        self.assertContains(self.page(order), "about 25% of the route driven")
-
-    def test_cancelled_order_has_no_map(self):
-        """No map and no map script for a cancelled order."""
+    def test_cancelled_is_marked(self):
+        """A cancelled order has the stopped class and the "Cancelled" tag."""
         response = self.page(make_order(self.user, status=Order.Status.CANCELLED))
-        self.assertNotContains(response, "delivery-map")
-        self.assertNotContains(response, "js/ordermap.js")
+        self.assertContains(response, "path is-cancelled")
+        self.assertContains(response, '<span class="path-stop">Cancelled</span>')
 
     def test_order_without_city(self):
         """An older order with no city or country still renders."""
-        order = make_order(self.user, shipping_city="", shipping_country="")
-        response = self.page(order)
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "ready to go to your address")
-
-    def test_same_route_on_every_visit(self):
-        """The route drawn on the page does not change between visits."""
         order = make_order(self.user, status=Order.Status.SHIPPED,
-                           created_at=timezone.now() - timedelta(hours=1))
-        first = self.page(order).context["delivery"]["route"]
-        self.assertEqual(self.page(order).context["delivery"]["route"], first)
+                           shipping_city="", shipping_country="")
+        self.assertContains(self.page(order), "On the road to your address")
