@@ -75,15 +75,14 @@ class EngagementOwnershipTests(TestCase):
     def test_another_persons_review_is_not_shown_to_me(self):
         """Attack: reading what another customer wrote, from my own pages.
 
-        The product page fills the form with the visitor's own review only,
-        and the dashboard lists only the visitor's ratings.
+        The product page lists every written review in public (FR-RAT), but
+        fills the form with the visitor's own review only, and the dashboard
+        lists only the visitor's ratings.
         """
-        for url in (
-            reverse("product_detail", args=[self.product.slug]),
-            reverse("dashboard"),
-        ):
-            with self.subTest(url=url):
-                self.assertNotContains(self.client.get(url), "private words")
+        page = self.client.get(reverse("product_detail", args=[self.product.slug]))
+        form = page.content.decode().split('id="rating-form"')[1].split("</form>")[0]
+        self.assertNotIn("private words", form)
+        self.assertNotContains(self.client.get(reverse("dashboard")), "private words")
 
     def test_json_answer_holds_no_personal_data(self):
         """Attack: learning who rated a product from the endpoint's answer.
