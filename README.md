@@ -271,6 +271,23 @@ servers under `/static/`, before a request reaches Django. WhiteNoise stays in
 `MIDDLEWARE` so the same files are also served when the app runs anywhere
 else: `runserver`, Gunicorn, or another host.
 
+With `DEBUG` off, the static storage is WhiteNoise's
+`CompressedManifestStaticFilesStorage`. `collectstatic` gives each file a name
+with a hash of its content (`css/home.css` becomes `css/home.81921f7ba8ca.css`)
+and writes the list of names to `staticfiles/staticfiles.json`. `{% static %}`
+looks names up in that list, so a changed file gets a new address and a
+browser can never keep an old copy. Vercel's Django build looks for this exact
+storage name: it runs `collectstatic`, puts the files on its file servers, and
+copies `staticfiles.json` into the app so `{% static %}` can read it. No build
+command is needed in `vercel.json`.
+
+With `DEBUG` on (development, and `manage.py test` with the `.env` from
+`.env.example`), names stay plain and no `collectstatic` run is needed. To
+try the hashed names locally, run `collectstatic` with `DEBUG=False` first.
+
+JavaScript files must not write `/static/...` addresses themselves, because
+those would miss the hash: pass them from the template with `{% static %}`.
+
 ### Limits of the host
 
 - The disk is read-only (only `/tmp` can be written, and it is not kept), so
