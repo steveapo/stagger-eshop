@@ -1,0 +1,21 @@
+{# One written review in the list of the product page. Expects "review", #}
+{# a Rating. The same markup, rendered empty, is the <template> that    #}
+{# engagement.js copies and fills when a review is saved, so the classes #}
+{# below are what the script looks for. Every value is auto-escaped.     #}
+{# data-review-mine marks the visitor's own review, the one the script   #}
+{# updates (the template's empty review is in their name, so it too).    #}
+<li class="list-group-item review"{% if user.is_authenticated and review.user_id == user.pk %} data-review-mine{% endif %}>
+  <p class="review-meta">
+    {# The first name when the reviewer gave one, otherwise the username. #}
+    <strong class="review-name">{{ review.user.first_name|default:review.user.username }}</strong>
+    <span class="review-stars">
+      {% widthratio review.stars 1 2 as review_halves %}
+      {% include "catalog/_stars.html" with halves=review_halves %}
+      {# The stars are hidden from screen readers; these words say the score. #}
+      {# floatformat:"-1" writes 4.0 as "4" and keeps 4.5.                   #}
+      <span class="visually-hidden review-stars-words">{{ review.stars|floatformat:"-1" }} out of 5</span>
+    </span>
+    <time class="review-date" datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"j M Y" }}</time>
+  </p>
+  <p class="review-text">{{ review.review }}</p>
+</li>

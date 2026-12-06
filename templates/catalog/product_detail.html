@@ -188,7 +188,38 @@
   </section>
   </div>
 
+  {# The written reviews, newest first: the first few, then the rest     #}
+  {# folded in a <details> ("Show more"), which needs no script. When a   #}
+  {# review is saved, engagement.js adds or updates it here in place.     #}
+  <section class="section" id="reviews" aria-labelledby="reviews-title">
+    <h2 id="reviews-title">Reviews</h2>
+    <p class="quiet" data-reviews-empty {% if reviews %}hidden{% endif %}>No written reviews yet.{% if user.is_authenticated %} Be the first: rate it above and add a few words.{% endif %}</p>
+    <ul class="list-group list-group-flush review-list" data-review-list>
+      {% for review in reviews %}
+        {% include "catalog/_review.html" %}
+      {% endfor %}
+    </ul>
+    {% if more_reviews %}
+      <details class="review-more">
+        <summary>Show {{ more_reviews|length }} more review{{ more_reviews|pluralize }}</summary>
+        <ul class="list-group list-group-flush review-list">
+          {% for review in more_reviews %}
+            {% include "catalog/_review.html" %}
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+    {# An empty review for engagement.js to copy. A <template> is never shown. #}
+    {% if blank_review %}
+      <template id="review-template">{% include "catalog/_review.html" with review=blank_review %}</template>
+    {% endif %}
+  </section>
+
   {% include "recommender/_strip.html" with strip_title="Builders also viewed" %}
+{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/catalog-extra.css' %}">
 {% endblock %}
 
 {% block scripts %}

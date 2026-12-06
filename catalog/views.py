@@ -12,6 +12,28 @@ from .filters import apply_filters
 from .models import Brand, Category, Product
 
 
+# The isometric drawing in the head of each top-level category page, as
+# (file in static/, width, height). The width and height are the drawing's
+# own, so the browser keeps its space before the file arrives. A category
+# not listed here (one an admin adds later) gets DEFAULT_SCENE.
+SCENES = {
+    "keyboards": ("img/keyboard-60.svg", 570, 381),
+    "keycaps": ("img/keycap.svg", 60, 49),
+    "accessories": ("img/cable.svg", 84, 54),
+}
+DEFAULT_SCENE = ("img/switch.svg", 82, 73)
+
+# How many written reviews the product page shows; the rest fold away
+# behind "Show more".
+REVIEWS_SHOWN = 5
+
+
+def category_scene(category):
+    """The scene of a top-level category: a dict with src, width and height."""
+    src, width, height = SCENES.get(category.slug, DEFAULT_SCENE)
+    return {"src": src, "width": width, "height": height}
+
+
 class HomeView(TemplateView):
     """The home page at "/": the introduction and the isometric keyboard.
 
@@ -57,6 +79,19 @@ class ProductListView(ListView):
         """Add the category and the choices offered by the filter form."""
         context = super().get_context_data(**kwargs)
         context["category"] = self.category
+        # The category menu comes from the database, so a category an admin
+        # adds shows up by itself. The table is small: one query fetches
+        # every category and Python splits them into the two rows.
+        categories = list(Category.objects.all())
+        context["top_categories"] = [c for c in categories if c.parent_id is None]
+        if self.category:
+            # The open top category: the category itself, or the parent of
+            # an open sub-category. Sub-categories share their parent's
+            # scene and the row of sub-category chips.
+            top = self.category.parent or self.category
+            context["top_category"] = top
+            context["sub_categories"] = [c for c in categories if c.parent_id == top.pk]
+            context["scene"] = category_scene(top)
         context["brands"] = Brand.objects.all()
         # Every colour in use, once each, for the colour drop-down.
         context["colours"] = (
@@ -123,6 +158,22 @@ class ProductDetailView(DetailView):
             context["in_wishlist"] = WishlistItem.objects.filter(
                 user=user, product=self.object
             ).exists()
+            # An empty, unsaved review in the user's name: the page renders
+            # it into a <template> that engagement.js copies when the user
+            # writes their first review, so their name comes from here and
+            # the rating endpoint's answer needs nothing about people.
+            context["blank_review"] = Rating(user=user)
+        # The written reviews, newest first. A rating with no text has
+        # nothing to read, so it only counts in the average.
+        # select_related: the reviewer's name comes in the same query.
+        # ponytail: capped at 50; a product with more would need real paging.
+        reviews = list(
+            self.object.ratings.exclude(review="")
+            .select_related("user")
+            .order_by("-created_at")[:50]
+        )
+        context["reviews"] = reviews[:REVIEWS_SHOWN]
+        context["more_reviews"] = reviews[REVIEWS_SHOWN:]
         # "Builders also viewed": suggestions, without this product itself.
         context["recommended"] = recommend(user, exclude_product=self.object)
         return context
