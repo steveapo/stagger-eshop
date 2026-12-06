@@ -1,16 +1,28 @@
+{% load bootstrap_forms %}
 {# The fields of one form, one under the other. Expects "form".            #}
 {# Used by every page with a form, so all forms look and behave the same.  #}
+{# Bootstrap's form classes: bs_label gives the label .form-label, and     #}
+{# bs_widget gives the input .form-control (.form-select for a menu) and   #}
+{# .is-invalid when the field has errors (accounts/templatetags).          #}
 {# Django gives each input aria-describedby pointing at its help text      #}
-{# ("<input id>_helptext") and at its error list ("<input id>_error"), so  #}
-{# screen readers read both out together with the label.                   #}
+{# ("<input id>_helptext") and at its error list ("<input id>_error"), and #}
+{# aria-invalid="true" when it is wrong, so screen readers read both out   #}
+{# together with the label, and formfeedback.js finds the first wrong one. #}
 {# Optionally "fields": a list of bound fields, to show only part of the form. #}
 {% for field in fields|default:form %}
   <div class="field">
-    {{ field.label_tag }}
-    {{ field }}
+    {{ field|bs_label }}
+    {{ field|bs_widget }}
     {% if field.help_text %}
-      <div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>
+      <div class="form-text helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>
     {% endif %}
-    {{ field.errors }}
+    {# Bootstrap's .invalid-feedback, shown always (d-block): some inputs #}
+    {# sit inside a wrapper (the phone field), where Bootstrap's "next to #}
+    {# an .is-invalid input" rule would not find them.                   #}
+    {% if field.errors %}
+      <ul class="errorlist invalid-feedback d-block" id="{{ field.auto_id }}_error">
+        {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    {% endif %}
   </div>
 {% endfor %}
