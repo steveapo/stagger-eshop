@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from catalog.models import Product
 from catalog.tests.test_models import make_product
-from orders.forms import CheckoutForm, luhn_ok
+from orders.forms import CheckoutForm
 from orders.models import CartItem, Order
 from orders.services import (
     EmptyCartError,
@@ -128,18 +128,27 @@ class CardFormTests(TestCase):
         """A checkout form with some fields changed."""
         return CheckoutForm({**CHECKOUT_FORM, **changes})
 
-    def test_luhn(self):
-        """Known good numbers pass; one changed digit fails."""
-        self.assertTrue(luhn_ok("4242424242424242"))
-        self.assertTrue(luhn_ok("5555555555554444"))
-        self.assertTrue(luhn_ok("378282246310005"))
-        self.assertFalse(luhn_ok("4242424242424241"))
+    def test_any_number_of_the_right_length_is_taken(self):
+        """No Luhn check: made-up numbers of 12 to 19 digits pass."""
+        for number in ("1234 1234 1234 1234", "4242 4242 4242 4241",
+                       "1234 5678 9012", "1234 5678 9012 3456 789"):
+            with self.subTest(number=number):
+                self.assertTrue(self.form(card_number=number).is_valid())
 
     def test_bad_card_number_is_refused(self):
-        """A Luhn failure, letters and a too short number are all errors."""
-        for number in ("4242 4242 4242 4241", "4242-abcd-4242-4242", "4242"):
+        """Letters and a too short or too long number are errors."""
+        for number in ("4242-abcd-4242-4242", "4242", "1234 5678 901",
+                       "1234 5678 9012 3456 7890"):
             with self.subTest(number=number):
                 self.assertIn("card_number", self.form(card_number=number).errors)
+
+    def test_brand_lengths(self):
+        """Visa and Mastercard stop at 16 digits, Amex at 15, others at 19."""
+        for number in ("4242 4242 4242 4242 4", "5555 5555 5555 4444 1",
+                       "3782 822463 10005 1"):
+            with self.subTest(number=number):
+                self.assertIn("card_number", self.form(card_number=number).errors)
+        self.assertTrue(self.form(card_number="3782 822463 10005").is_valid())
 
     def test_spaces_and_dashes_are_allowed(self):
         """The number is kept as digits only."""
@@ -151,9 +160,18 @@ class CardFormTests(TestCase):
     def test_expiry(self, _today):
         """This month is still good; last month and nonsense are not."""
         self.assertTrue(self.form(card_expiry="12/26").is_valid())
-        for expiry in ("11/26", "12/25", "13/30", "1230", "00/30"):
+        for expiry in ("11/26", "12/25", "13/30", "00/30", "9/25", "123"):
             with self.subTest(expiry=expiry):
                 self.assertIn("card_expiry", self.form(card_expiry=expiry).errors)
+
+    @patch("orders.forms.timezone.localdate", return_value=date(2026, 12, 1))
+    def test_expiry_without_slash(self, _today):
+        """Typed, pasted and browser-filled forms all become MM/YY."""
+        for expiry in ("0927", "09/27", "09 / 27", "09/2027", "092027"):
+            with self.subTest(expiry=expiry):
+                form = self.form(card_expiry=expiry)
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(form.cleaned_data["card_expiry"], "09/27")
 
     def test_cvc(self):
         """3 or 4 digits only."""
@@ -272,9 +290,26 @@ class CheckoutViewTests(TestCase):
                                       or "5555 5555 5555 4444" in c])
                     self.assertNotIn("9876", cells)
 
-    def test_luhn_and_expiry_errors_place_no_order(self):
-        """A bad number or an expired card shows the form again."""
-        for changes in ({"card_number": "4242 4242 4242 4241"}, {"card_expiry": "01/20"}):
+    def test_any_card_number_pays(self):
+        """A made-up number pays; the order keeps "Card" and the last four."""
+        response = self.pay(card_number="1234 1234 1234 1234")
+        order = Order.objects.get()
+        self.assertRedirects(response, reverse("order_confirmation", args=[order.pk]))
+        self.assertEqual((order.card_brand, order.card_last4), ("Card", "1234"))
+
+    def test_card_errors_on_another_field_ask_for_the_cvc_again(self):
+        """Sent back for another mistake, the empty CVC box says why."""
+        response = self.pay(shipping_line1="")
+        self.assertContains(response, "For your safety the CVC is not kept. Type it again.")
+        self.assertNotContains(response, 'value="123"')
+        # Card fields that were filled in carry no error of their own.
+        form = response.context["form"]
+        for name in ("card_number", "card_expiry", "card_cvc"):
+            self.assertNotIn(name, form.errors)
+
+    def test_short_number_and_expiry_errors_place_no_order(self):
+        """A too short number or an expired card shows the form again."""
+        for changes in ({"card_number": "4242 4242 424"}, {"card_expiry": "01/20"}):
             with self.subTest(changes=changes):
                 response = self.pay(**changes)
                 self.assertEqual(response.status_code, 200)

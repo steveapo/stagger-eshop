@@ -110,6 +110,12 @@ class CheckoutPhoneViewTests(TestCase):
         self.assertEqual(order.shipping_phone, "+30 2100000000")
         self.assertContains(self.client.get(response.url), "+30 2100000000")
 
+    def test_demo_button_is_hidden_without_js(self):
+        """The demo button is sent hidden; only checkout.js shows it."""
+        response = self.client.get(reverse("checkout"))
+        self.assertContains(response, '<div class="demo-fill" data-demo-fill hidden>')
+        self.assertContains(response, "js/checkout.js")
+
     def test_error_keeps_typed_number_and_code(self):
         """A form sent back with an error shows the typed digits and the code."""
         response = self.client.post(reverse("checkout"),
