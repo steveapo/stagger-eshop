@@ -75,4 +75,11 @@ urlpatterns = [
         views.UserDeleteView.as_view(),
         name="manage_user_delete",
     ),
+    # Reviews (privileged users and administrators)
+    path("reviews/", views.ReviewListView.as_view(), name="manage_review_list"),
+    path(
+        "reviews/<int:pk>/delete/",
+        views.ReviewDeleteView.as_view(),
+        name="manage_review_delete",
+    ),
 ]

@@ -7,6 +7,7 @@
       <li><a href="{% url 'manage_product_list' %}" {% if here == 'manage_product_list' %}aria-current="page"{% endif %}>Products</a></li>
       <li><a href="{% url 'manage_category_list' %}" {% if here == 'manage_category_list' %}aria-current="page"{% endif %}>Categories</a></li>
       <li><a href="{% url 'manage_brand_list' %}" {% if here == 'manage_brand_list' %}aria-current="page"{% endif %}>Brands</a></li>
+      <li><a href="{% url 'manage_review_list' %}" {% if here == 'manage_review_list' %}aria-current="page"{% endif %}>Reviews</a></li>
       {# Only administrators may open the user pages, so only they see the link. #}
       {% if user.is_administrator %}
         <li><a href="{% url 'manage_user_list' %}" {% if here == 'manage_user_list' %}aria-current="page"{% endif %}>Users</a></li>

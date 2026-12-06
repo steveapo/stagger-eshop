@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Reviews | Manage | Stagger{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <h1>Reviews</h1>
+    <p>Every rating customers have left, newest first.</p>
+  </header>
+  {% include "backoffice/_top.html" %}
+
+  {# A GET form: the filters end up in the address, so a filtered list #}
+  {# can be bookmarked and the page links keep it (see _pagination).  #}
+  <form class="panel row g-3 align-items-end" method="get" aria-label="Filter reviews">
+    <div class="field col-sm-5">
+      {{ filter_form.product.label_tag }}
+      {{ filter_form.product }}
+    </div>
+    <div class="field col-sm-4">
+      {{ filter_form.has_text.label_tag }}
+      {{ filter_form.has_text }}
+    </div>
+    <div class="col-sm-3">
+      <button class="button btn btn-secondary" type="submit">Filter</button>
+      <a href="{% url 'manage_review_list' %}">Clear</a>
+    </div>
+  </form>
+
+  {% if reviews %}
+    <div class="table-scroll table-responsive" role="region" aria-label="Reviews" tabindex="0">
+      <table class="data-table table">
+        <caption>Ratings and reviews</caption>
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">User</th>
+            <th scope="col">Stars</th>
+            <th scope="col">Review</th>
+            <th scope="col">Date</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for review in reviews %}
+            <tr>
+              <th scope="row">{{ review.product.name }}</th>
+              <td>{{ review.user.username }}</td>
+              <td>{{ review.stars }} / 5</td>
+              <td>{{ review.review|default:"(stars only)"|linebreaksbr }}</td>
+              <td><time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"j M Y" }}</time></td>
+              <td class="row-actions">
+                <a href="{% url 'manage_review_delete' review.pk %}"
+                   aria-label="Delete the rating by {{ review.user.username }} on {{ review.product.name }}">Delete</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "backoffice/_pagination.html" %}
+  {% else %}
+    <p>No ratings match.</p>
+  {% endif %}
+{% endblock %}

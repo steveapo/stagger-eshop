@@ -265,3 +265,22 @@ class UserEditForm(forms.ModelForm):
             )
         return cleaned
 
+
+class ReviewFilterForm(forms.Form):
+    """The filters above the review list. Every field may be left empty."""
+
+    HAS_TEXT_CHOICES = [("", "All ratings"), ("yes", "With text"), ("no", "Stars only")]
+
+    # Only products that have at least one rating are worth offering.
+    product = forms.ModelChoiceField(
+        queryset=Product.objects.filter(ratings__isnull=False).distinct().order_by("name"),
+        required=False,
+        empty_label="All products",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    has_text = forms.ChoiceField(
+        choices=HAS_TEXT_CHOICES,
+        required=False,
+        label="Review text",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )

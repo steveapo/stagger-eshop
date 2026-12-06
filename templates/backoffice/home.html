@@ -13,8 +13,9 @@
     <li class="panel"><a href="{% url 'manage_product_list' %}">Products</a>: add, edit and upload pictures</li>
     <li class="panel"><a href="{% url 'manage_category_list' %}">Categories</a></li>
     <li class="panel"><a href="{% url 'manage_brand_list' %}">Brands</a></li>
+    <li class="panel"><a href="{% url 'manage_review_list' %}">Reviews</a>: read and remove ratings</li>
     {% if user.is_administrator %}
-      <li class="panel"><a href="{% url 'manage_user_list' %}">Users</a>: change roles and delete accounts</li>
+      <li class="panel"><a href="{% url 'manage_user_list' %}">Users</a>: add, edit and delete accounts</li>
     {% endif %}
   </ul>
 {% endblock %}
