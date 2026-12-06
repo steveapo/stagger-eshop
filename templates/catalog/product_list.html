@@ -5,8 +5,18 @@
 
 {% block title %}{% if category %}{{ category.name }}{% else %}Shop{% endif %} | Stagger{% endblock %}
 
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/catalog-extra.css' %}">
+{% endblock %}
+
 {% block content %}
-  <header class="page-head">
+  <header class="page-head{% if scene %} category-head{% endif %}">
+    {# The isometric scene of the open top category (sub-categories use  #}
+    {# their parent's). Decorative: alt="" and aria-hidden keep it out of #}
+    {# screen readers. width and height hold its space while it loads.    #}
+    {% if scene %}
+      <img class="category-scene" src="{% static scene.src %}" width="{{ scene.width }}" height="{{ scene.height }}" alt="" aria-hidden="true">
+    {% endif %}
     {# The trail starts at Shop. On the shop page itself it would be one #}
     {# word, so it shows only inside a category.                         #}
     {% if category %}
@@ -25,17 +35,29 @@
       <p>Field 60, the caps that go on it and the rest of the kit. All ours, nobody else&rsquo;s.</p>
     {% endif %}
 
-    {# The three top categories. The slugs are the ones seed_demo creates. #}
-    {# aria-current marks the open one: the category itself, or its      #}
-    {# parent when a sub-category is open.                               #}
+    {# The top categories, from the database (see the view). aria-current #}
+    {# marks the open one: "page" when it is this very page, "true" when  #}
+    {# one of its sub-categories is open.                                 #}
     <nav aria-label="Categories">
       <ul class="chips">
         <li><a href="{% url 'product_list' %}" {% if not category %}aria-current="page"{% endif %}>Everything</a></li>
-        <li><a href="{% url 'category' 'keyboards' %}" {% if category.slug == "keyboards" or category.parent.slug == "keyboards" %}aria-current="true"{% endif %}>Keyboards</a></li>
-        <li><a href="{% url 'category' 'keycaps' %}" {% if category.slug == "keycaps" or category.parent.slug == "keycaps" %}aria-current="true"{% endif %}>Keycaps</a></li>
-        <li><a href="{% url 'category' 'accessories' %}" {% if category.slug == "accessories" or category.parent.slug == "accessories" %}aria-current="true"{% endif %}>Accessories</a></li>
+        {% for top in top_categories %}
+          <li><a href="{% url 'category' top.slug %}" {% if top == category %}aria-current="page"{% elif top == top_category %}aria-current="true"{% endif %}>{{ top.name }}</a></li>
+        {% endfor %}
       </ul>
     </nav>
+
+    {# The sub-categories of the open top category, on its page and on #}
+    {# each of theirs (where the open one is marked).                   #}
+    {% if sub_categories %}
+      <nav aria-label="{{ top_category.name }} sub-categories">
+        <ul class="chips chips-sub">
+          {% for sub in sub_categories %}
+            <li><a href="{% url 'category' sub.slug %}" {% if sub == category %}aria-current="page"{% endif %}>{{ sub.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
   </header>
 
   {# Two columns on a wide screen: the filters, then the products. #}

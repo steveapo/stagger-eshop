@@ -21,6 +21,7 @@ const FILES = {
   'keyboard-60.svg': 'keyboard',
   'switch.svg': 'magswitch',
   'cable.svg': 'cable',
+  'keycap.svg': 'grip',  // the scene of the Keycaps category page
 };
 
 // Run iso.js as a page would. It leaves its functions on window.Iso.
