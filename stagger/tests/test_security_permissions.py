@@ -28,6 +28,7 @@ from django.urls import URLResolver, get_resolver, reverse
 
 from accounts.models import User
 from catalog.models import Brand, Category, Product
+from engagement.models import Rating
 from orders.models import Order
 from orders.services import set_quantity
 from orders.tests.test_checkout import CHECKOUT_FORM
@@ -228,6 +229,17 @@ ROUTES = {
     ),
     "manage_user_delete": Route(
         get=ADMINS, post=ADMINS_SAVE, args=lambda c, u: {"pk": c.spare_user().pk}
+    ),
+    # --- /manage/reviews/: privileged users and administrators -----------
+    "manage_review_list": Route(get=STAFF),
+    "manage_review_delete": Route(
+        get=STAFF,
+        post=STAFF_SAVE,
+        args=lambda c, u: {
+            "pk": Rating.objects.create(
+                user=c.spare_user(), product=c.product, stars=4
+            ).pk
+        },
     ),
     # --- analytics: administrators only -----------------------------------
     "analytics_dashboard": Route(get=ADMINS),

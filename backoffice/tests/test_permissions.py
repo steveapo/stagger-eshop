@@ -11,6 +11,7 @@ from django.urls import reverse
 from accounts.models import User
 from catalog.models import Brand, Category, Product
 from catalog.tests.test_models import make_product
+from engagement.models import Rating
 
 
 class ManagePermissionTests(TestCase):
@@ -22,6 +23,9 @@ class ManagePermissionTests(TestCase):
         self.category = Category.objects.create(name="Keycaps", slug="keycaps")
         self.brand = Brand.objects.create(name="Tofu", slug="tofu")
         self.account = User.objects.create_user(username="target")
+        self.rating = Rating.objects.create(
+            user=self.account, product=self.product, stars=4, review="Nice"
+        )
 
         # Pages for privileged users and administrators.
         self.staff_urls = [
@@ -35,6 +39,9 @@ class ManagePermissionTests(TestCase):
             reverse("manage_brand_list"),
             reverse("manage_brand_create"),
             reverse("manage_brand_update", args=[self.brand.pk]),
+            # Review moderation, delete included.
+            reverse("manage_review_list"),
+            reverse("manage_review_delete", args=[self.rating.pk]),
         ]
         # Pages for administrators only: every delete and all of user management.
         self.admin_urls = [
@@ -60,6 +67,7 @@ class ManagePermissionTests(TestCase):
         self.assertTrue(Category.objects.filter(pk=self.category.pk).exists())
         self.assertTrue(Brand.objects.filter(pk=self.brand.pk).exists())
         self.assertTrue(User.objects.filter(pk=self.account.pk).exists())
+        self.assertTrue(Rating.objects.filter(pk=self.rating.pk).exists())
 
     def test_anonymous_redirected_from_every_manage_url(self):
         """A visitor is sent to the login page, for GET and for POST."""
