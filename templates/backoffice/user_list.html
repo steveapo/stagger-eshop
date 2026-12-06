@@ -8,14 +8,18 @@
   </header>
   {% include "backoffice/_top.html" %}
 
-  <div class="table-scroll" role="region" aria-label="All accounts" tabindex="0">
-    <table class="data-table">
+  <p><a class="button button-primary btn btn-primary" href="{% url 'manage_user_create' %}">{% include "icons/plus.html" %} Add a user</a></p>
+
+  <div class="table-scroll table-responsive" role="region" aria-label="All accounts" tabindex="0">
+    <table class="data-table table">
       <caption>All accounts</caption>
       <thead>
         <tr>
           <th scope="col">Username</th>
+          <th scope="col">Name</th>
           <th scope="col">Email</th>
           <th scope="col">Role</th>
+          <th scope="col">Active</th>
           <th scope="col">Actions</th>
         </tr>
       </thead>
@@ -24,11 +28,13 @@
         {% for account in accounts %}
           <tr>
             <th scope="row">{{ account.username }}{% if account == user %} (you){% endif %}</th>
+            <td>{{ account.get_full_name|default:"None" }}</td>
             <td>{{ account.email|default:"None" }}</td>
             <td>{{ account.get_role_display }}</td>
+            <td>{{ account.is_active|yesno:"Yes,No" }}</td>
             <td class="row-actions">
               <a href="{% url 'manage_user_update' account.pk %}"
-                 aria-label="Change the role of {{ account.username }}">Change role</a>
+                 aria-label="Edit {{ account.username }}">Edit</a>
               {# You cannot delete yourself, so the link is left out. #}
               {% if account != user %}
                 <a href="{% url 'manage_user_delete' account.pk %}"

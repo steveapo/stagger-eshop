@@ -1,8 +1,10 @@
-"""The /manage/ pages: products, categories, brands and users.
+"""The /manage/ pages: products, categories, brands, reviews and users.
 
 Who may do what:
-- privileged users and administrators list, add and edit the catalogue;
-- only administrators delete, and only they see the user pages.
+- privileged users and administrators list, add and edit the catalogue,
+  and moderate reviews (list and delete them);
+- only administrators delete catalogue entries, and only they see the
+  user pages.
 
 The role mixin always comes first in a view's parent list, so its check
 runs before any other code of the view.
@@ -28,10 +30,13 @@ from backoffice.forms import (
     CategoryForm,
     ProductForm,
     ProductImageFormSet,
-    UserRoleForm,
+    ReviewFilterForm,
+    UserCreateForm,
+    UserEditForm,
     is_last_administrator,
 )
 from catalog.models import Brand, Category, Product
+from engagement.models import Rating
 
 # Rows per page on every list.
 PAGE_SIZE = 20
@@ -252,15 +257,25 @@ class UserListView(AdministratorRequiredMixin, ListView):
     context_object_name = "accounts"
 
 
-class UserUpdateView(AdministratorRequiredMixin, SavedMessageMixin, UpdateView):
-    """Change the role of an account."""
+class UserCreateView(AdministratorRequiredMixin, SavedMessageMixin, CreateView):
+    """Open an account for someone, with a password and a role."""
 
     model = User
-    form_class = UserRoleForm
+    form_class = UserCreateForm
+    template_name = "backoffice/form.html"
+    success_url = reverse_lazy("manage_user_list")
+    extra_context = {"kind": "user", "cancel_url": success_url}
+
+
+class UserUpdateView(AdministratorRequiredMixin, SavedMessageMixin, UpdateView):
+    """Change the email, name, role and active flag of an account."""
+
+    model = User
+    form_class = UserEditForm
     template_name = "backoffice/form.html"
     context_object_name = "account"
     success_url = reverse_lazy("manage_user_list")
-    extra_context = {"kind": "user role", "cancel_url": success_url}
+    extra_context = {"kind": "user", "cancel_url": success_url}
 
     def get_form_kwargs(self):
         """Tell the form who is logged in, for its lock-out checks."""
@@ -286,3 +301,51 @@ class UserDeleteView(AdministratorRequiredMixin, ConfirmDeleteMixin, DeleteView)
             messages.error(self.request, "The last administrator cannot be deleted.")
             return redirect(self.success_url)
         return super().form_valid(form)
+
+
+# --- Reviews (moderation) ---------------------------------------------------
+
+
+class ReviewListView(StaffRequiredMixin, ListView):
+    """Every rating, newest first, filtered by product and by "has text"."""
+
+    paginate_by = PAGE_SIZE
+    template_name = "backoffice/review_list.html"
+    context_object_name = "reviews"
+
+    def get_queryset(self):
+        """Apply the filters from the address (?product=3&has_text=yes)."""
+        reviews = Rating.objects.select_related("user", "product").order_by(
+            "-created_at", "-pk"
+        )
+        # A filter form with a bad value (say a deleted product) is ignored
+        # rather than shown as an error: the list then shows everything.
+        self.filter_form = ReviewFilterForm(self.request.GET or None)
+        if self.filter_form.is_valid():
+            product = self.filter_form.cleaned_data["product"]
+            has_text = self.filter_form.cleaned_data["has_text"]
+            if product:
+                reviews = reviews.filter(product=product)
+            if has_text == "yes":
+                reviews = reviews.exclude(review="")
+            elif has_text == "no":
+                reviews = reviews.filter(review="")
+        return reviews
+
+    def get_context_data(self, **kwargs):
+        """Hand the filter form to the page."""
+        context = super().get_context_data(**kwargs)
+        context["filter_form"] = self.filter_form
+        return context
+
+
+class ReviewDeleteView(StaffRequiredMixin, ConfirmDeleteMixin, DeleteView):
+    """Remove a rating and its review.
+
+    Nothing else needs updating: a product's average is worked out from
+    its ratings each time it is shown (Product.objects.with_rating()).
+    """
+
+    model = Rating
+    success_url = reverse_lazy("manage_review_list")
+    extra_context = {"cancel_url": success_url}
