@@ -12,20 +12,23 @@
   {# The form works on its own (GET reloads the page with new dates);      #}
   {# analytics.js takes over and refreshes the numbers without a reload.   #}
   {# data-stats-url tells the script where the JSON lives.                 #}
+  {# Bootstrap's grid inside the panel: the three fields side by side    #}
+  {# from 768px up (.col-md), 1rem apart (.g-3), stacked on a phone.     #}
   <form id="stats-filters" class="filter-form panel" method="get" data-stats-url="{% url 'analytics_stats' %}">
-    <div class="field">
-      <label for="stats-from">From</label>
-      <input type="date" id="stats-from" name="from" value="{{ start|date:'Y-m-d' }}">
+    <div class="row g-3 align-items-end">
+    <div class="col-md field">
+      <label class="form-label" for="stats-from">From</label>
+      <input class="form-control" type="date" id="stats-from" name="from" value="{{ start|date:'Y-m-d' }}">
     </div>
 
-    <div class="field">
-      <label for="stats-to">To</label>
-      <input type="date" id="stats-to" name="to" value="{{ end|date:'Y-m-d' }}">
+    <div class="col-md field">
+      <label class="form-label" for="stats-to">To</label>
+      <input class="form-control" type="date" id="stats-to" name="to" value="{{ end|date:'Y-m-d' }}">
     </div>
 
-    <div class="field">
-      <label for="stats-category">Category</label>
-      <select id="stats-category" name="category">
+    <div class="col-md field">
+      <label class="form-label" for="stats-category">Category</label>
+      <select class="form-select" id="stats-category" name="category">
         <option value="">All categories</option>
         {% for category in categories %}
           <option value="{{ category.slug }}"{% if category == selected_category %} selected{% endif %}>{{ category.name }}</option>
@@ -35,7 +38,8 @@
 
     {# analytics.js reloads the numbers on every change, so the button is #}
     {# hidden while it runs (data-autosave-fallback, see site.css).       #}
-    <div class="actions-row" data-autosave-fallback><button class="button button-primary" type="submit">{% include "icons/check.html" %} Apply</button></div>
+    <div class="col-12 actions-row" data-autosave-fallback><button class="btn btn-primary" type="submit">{% include "icons/check.html" %} Apply</button></div>
+    </div>
   </form>
 
   {# Live region: screen readers read out each change of this line. #}
@@ -56,14 +60,15 @@
   {# data-stats: an optional chart, a table with the same numbers (the     #}
   {# chart's text alternative) and a message shown when there is no data.  #}
   {# The canvas has role="img" and a label because a chart is a picture.   #}
-  {# .chart-pair puts the chart and its table side by side on a wide       #}
-  {# screen; .chart-section lines the numbers of the table up on the right. #}
+  {# Bootstrap's grid puts the chart (.col-lg-7) and its table (.col-lg-5) #}
+  {# side by side from 992px up, the table under the chart (.gy-4: 1.5rem) #}
+  {# on a narrower screen. .chart-section lines the numbers up on the right. #}
 
   <section class="section chart-section" data-stats="revenue_by_day" aria-labelledby="revenue-heading">
     <h2 id="revenue-heading">Revenue by day</h2>
-    <div class="chart-pair">
-      <canvas width="600" height="300" role="img" aria-label="Line chart of revenue by day. The table beside it has the same numbers."></canvas>
-      <div class="table-scroll">
+    <div class="row gy-4 align-items-lg-start chart-pair">
+      <div class="col-lg-7"><canvas width="600" height="300" role="img" aria-label="Line chart of revenue by day. The table beside it has the same numbers."></canvas></div>
+      <div class="col-lg-5 table-scroll">
         <table class="data-table">
           <caption>Revenue by day</caption>
           <thead><tr><th scope="col">Day</th><th scope="col">Revenue</th></tr></thead>
@@ -76,9 +81,9 @@
 
   <section class="section chart-section" data-stats="signups_by_day" aria-labelledby="signups-heading">
     <h2 id="signups-heading">New accounts by day</h2>
-    <div class="chart-pair">
-      <canvas width="600" height="300" role="img" aria-label="Line chart of new accounts by day. The table beside it has the same numbers."></canvas>
-      <div class="table-scroll">
+    <div class="row gy-4 align-items-lg-start chart-pair">
+      <div class="col-lg-7"><canvas width="600" height="300" role="img" aria-label="Line chart of new accounts by day. The table beside it has the same numbers."></canvas></div>
+      <div class="col-lg-5 table-scroll">
         <table class="data-table">
           <caption>New accounts by day</caption>
           <thead><tr><th scope="col">Day</th><th scope="col">New accounts</th></tr></thead>
@@ -91,9 +96,9 @@
 
   <section class="section chart-section" data-stats="top_selling" aria-labelledby="selling-heading">
     <h2 id="selling-heading">Best-selling products</h2>
-    <div class="chart-pair">
-      <canvas width="600" height="300" role="img" aria-label="Bar chart of units sold per product. The table beside it has the same numbers."></canvas>
-      <div class="table-scroll">
+    <div class="row gy-4 align-items-lg-start chart-pair">
+      <div class="col-lg-7"><canvas width="600" height="300" role="img" aria-label="Bar chart of units sold per product. The table beside it has the same numbers."></canvas></div>
+      <div class="col-lg-5 table-scroll">
         <table class="data-table">
           <caption>Best-selling products</caption>
           <thead><tr><th scope="col">Product</th><th scope="col">Units sold</th><th scope="col">Revenue</th></tr></thead>
@@ -106,9 +111,9 @@
 
   <section class="section chart-section" data-stats="top_categories" aria-labelledby="categories-heading">
     <h2 id="categories-heading">Most viewed categories</h2>
-    <div class="chart-pair">
-      <canvas width="600" height="300" role="img" aria-label="Bar chart of product page views per category. The table beside it has the same numbers."></canvas>
-      <div class="table-scroll">
+    <div class="row gy-4 align-items-lg-start chart-pair">
+      <div class="col-lg-7"><canvas width="600" height="300" role="img" aria-label="Bar chart of product page views per category. The table beside it has the same numbers."></canvas></div>
+      <div class="col-lg-5 table-scroll">
         <table class="data-table">
           <caption>Most viewed categories</caption>
           <thead><tr><th scope="col">Category</th><th scope="col">Views</th></tr></thead>
@@ -120,10 +125,11 @@
   </section>
 
   {# The last three lists have no chart; on a wide screen they sit side by #}
-  {# side in .tiles, which stacks them on a narrow one.                     #}
+  {# side in a Bootstrap row: one column on a phone, two from 768px up,    #}
+  {# three from 992px up (.row-cols-*).                                    #}
   <div class="section">
-  <div class="tiles">
-    <section class="chart-section" data-stats="top_rated" aria-labelledby="rated-heading">
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 stat-tiles">
+    <section class="col chart-section" data-stats="top_rated" aria-labelledby="rated-heading">
       <h2 id="rated-heading">Highest-rated products</h2>
       <div class="table-scroll">
         <table class="data-table">
@@ -135,7 +141,7 @@
       <p class="quiet" data-empty hidden>No data for this period</p>
     </section>
 
-    <section class="chart-section" data-stats="top_searches" aria-labelledby="searches-heading">
+    <section class="col chart-section" data-stats="top_searches" aria-labelledby="searches-heading">
       <h2 id="searches-heading">Most searched terms</h2>
       <div class="table-scroll">
         <table class="data-table">
@@ -147,7 +153,7 @@
       <p class="quiet" data-empty hidden>No data for this period</p>
     </section>
 
-    <section class="chart-section" data-stats="inactive_products" aria-labelledby="inactive-heading">
+    <section class="col chart-section" data-stats="inactive_products" aria-labelledby="inactive-heading">
       <h2 id="inactive-heading">Products without views or sales</h2>
       <div class="table-scroll">
         <table class="data-table">

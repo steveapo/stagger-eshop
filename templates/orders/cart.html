@@ -17,9 +17,12 @@
   </header>
 
   {% if items %}
-    {# The products on the left, the summary with the total on the right. #}
-    <div class="with-summary cart-body">
-      <section aria-labelledby="lines-title">
+    {# Bootstrap's grid: the products on the left (.col-lg takes the free  #}
+    {# width), the summary with the total on the right (.col-lg-auto, as  #}
+    {# wide as site.css makes it), from 992px up; one under the other on  #}
+    {# a narrower screen. .gx-lg-5 is the 3rem gap between the columns.   #}
+    <div class="row gx-lg-5 align-items-lg-start summary-layout cart-body">
+      <section class="col-lg" aria-labelledby="lines-title">
         <h2 id="lines-title" class="visually-hidden">Products in your cart</h2>
         <ul class="line-list">
           {% for item in items %}
@@ -49,11 +52,11 @@
                 <div class="field">
                   {# The label is for screen readers only; the field is clear by its place. #}
                   <label class="visually-hidden" for="quantity-{{ item.product.pk }}">Quantity of {{ item.product.name }}</label>
-                  <input type="number" name="quantity" id="quantity-{{ item.product.pk }}"
+                  <input class="form-control" type="number" name="quantity" id="quantity-{{ item.product.pk }}"
                          value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" required>
                 </div>
                 {# Without JavaScript this button sends the form; with it, it is hidden. #}
-                <button class="button button-quiet" type="submit" data-autosave-fallback aria-label="Update the quantity of {{ item.product.name }}">{% include "icons/check.html" %} Update</button>
+                <button class="btn btn-outline-secondary" type="submit" data-autosave-fallback aria-label="Update the quantity of {{ item.product.name }}">{% include "icons/check.html" %} Update</button>
               </form>
 
               <p id="line-total-{{ item.product.pk }}" class="line-total">&euro;{{ item.line_total }}</p>
@@ -72,15 +75,19 @@
         </ul>
       </section>
 
+      {# The column is a frame of its own: Bootstrap's padding on a column #}
+      {# is the gap, and the panel inside keeps its own padding.           #}
+      <div class="col-lg-auto summary-col">
       <aside id="cart-summary" class="panel summary" aria-labelledby="summary-title">
         <h2 id="summary-title">Summary</h2>
         <dl class="summary-rows">
           <div><dt>Products</dt><dd>{{ items|length }}</dd></div>
           <div class="summary-total"><dt>Total</dt><dd>&euro;{{ total }}</dd></div>
         </dl>
-        <a class="button button-primary" href="{% url 'checkout' %}">Go to checkout {% include "icons/arrow-right.html" %}</a>
+        <a class="btn btn-primary" href="{% url 'checkout' %}">Go to checkout {% include "icons/arrow-right.html" %}</a>
         <p class="summary-note"><a href="{% url 'product_list' %}">{% include "icons/arrow-left.html" %} Continue shopping</a></p>
       </aside>
+      </div>
     </div>
   {% endif %}
 
@@ -93,7 +100,7 @@
       <h2>Your cart is empty.</h2>
       <p>Pick a board, a set of caps or a handful of switches, and they wait here until you check out.</p>
       <p class="actions-row">
-        <a class="button button-primary" href="{% url 'product_list' %}">{% include "icons/bag.html" %} Browse the shop</a>
+        <a class="btn btn-primary" href="{% url 'product_list' %}">{% include "icons/bag.html" %} Browse the shop</a>
         <a href="{% url 'order_list' %}">{% include "icons/box.html" %} Your orders</a>
       </p>
     </div>

@@ -11,8 +11,10 @@
     <p>What you looked at, bought, saved and rated, in one place.</p>
   </header>
 
-  <div class="dashboard-grid">
-    <section class="panel" aria-labelledby="orders-title">
+  {# Bootstrap's grid: one panel per row on a phone, two from 768px up #}
+  {# (.row-cols-md-2). h-100 makes the two panels of a row equally tall. #}
+  <div class="row row-cols-1 row-cols-md-2 dashboard-grid">
+    <div class="col"><section class="panel h-100" aria-labelledby="orders-title">
       <div class="panel-head">
         <h2 id="orders-title">Your latest orders</h2>
         {% if my_orders %}<a href="{% url 'order_list' %}">All orders</a>{% endif %}
@@ -29,9 +31,9 @@
       {% else %}
         <p class="quiet">You have no orders yet.</p>
       {% endif %}
-    </section>
+    </section></div>
 
-    <section class="panel" aria-labelledby="recent-views-title">
+    <div class="col"><section class="panel h-100" aria-labelledby="recent-views-title">
       <div class="panel-head">
         <h2 id="recent-views-title">Recently viewed</h2>
       </div>
@@ -51,9 +53,9 @@
       {% else %}
         <p class="quiet">You have not viewed any products yet.</p>
       {% endif %}
-    </section>
+    </section></div>
 
-    <section class="panel" aria-labelledby="wishlist-title">
+    <div class="col"><section class="panel h-100" aria-labelledby="wishlist-title">
       <div class="panel-head">
         <h2 id="wishlist-title">Your wishlist</h2>
       </div>
@@ -70,9 +72,9 @@
       {% else %}
         <p class="quiet">Your wishlist is empty.</p>
       {% endif %}
-    </section>
+    </section></div>
 
-    <section class="panel" aria-labelledby="ratings-title">
+    <div class="col"><section class="panel h-100" aria-labelledby="ratings-title">
       <div class="panel-head">
         <h2 id="ratings-title">Your ratings</h2>
       </div>
@@ -89,7 +91,7 @@
       {% else %}
         <p class="quiet">You have not rated anything yet.</p>
       {% endif %}
-    </section>
+    </section></div>
   </div>
 
   {% include "recommender/_strip.html" %}
@@ -99,7 +101,7 @@
     {# Logging out changes state, so it is a POST form with a CSRF token, not a link. #}
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
-      <button class="button button-quiet" type="submit">{% include "icons/log-out.html" %} Log out</button>
+      <button class="btn btn-outline-secondary" type="submit">{% include "icons/log-out.html" %} Log out</button>
     </form>
   </div>
 {% endblock %}

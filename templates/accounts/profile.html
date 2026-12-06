@@ -8,16 +8,17 @@
     <p>Signed in as {{ user.username }}. The address here fills in the checkout form.</p>
   </header>
 
-  {# The form first, then the account card. On a wide screen the stylesheet #}
-  {# shows the card in a narrow column on the left.                         #}
-  <div class="account-layout">
+  {# Bootstrap's grid: the form first (.col-md), then the account card. #}
+  {# From 768px up .order-md-first shows the card in a narrow column on #}
+  {# the left (.col-md-auto; its width is in site.css).                 #}
+  <div class="row align-items-md-start account-layout">
     {# enctype is needed for the avatar: without it the browser sends only #}
     {# the file's name, not the file itself.                               #}
     {# data-autosave: autosave.js saves the form a moment after the typing #}
     {# stops, and at once when a field is left or a picture is chosen.   #}
     {# After a save it copies the fresh form and account card (the new    #}
     {# picture) from the answer; with errors, only the error messages.    #}
-    <div>
+    <div class="col-md">
       {# "Saving…" / "Saved", read out by screen readers (aria-live). #}
       <p id="profile-status" class="autosave-status" aria-live="polite"></p>
       <form id="profile-form" class="form panel" method="post" enctype="multipart/form-data" novalidate
@@ -29,10 +30,10 @@
         {% include "_form_fields.html" %}
 
         {# Without JavaScript this button saves; with it, it is hidden. #}
-        <div data-autosave-fallback><button class="button button-primary" type="submit">{% include "icons/check.html" %} Save changes</button></div>
+        <div data-autosave-fallback><button class="btn btn-primary" type="submit">{% include "icons/check.html" %} Save changes</button></div>
       </form>
     </div>
 
-    {% include "accounts/_account_card.html" %}
+    <div class="col-md-auto order-md-first account-col">{% include "accounts/_account_card.html" %}</div>
   </div>
 {% endblock %}

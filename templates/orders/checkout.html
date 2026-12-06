@@ -15,9 +15,12 @@
     <p>Where to send your order, and how you pay for it.</p>
   </header>
 
-  {# The summary comes first in the HTML, so it is read before the form; #}
-  {# on a wide screen .with-summary still shows it in the right column. #}
-  <div class="with-summary">
+  {# Bootstrap's grid, as on the cart page: the form (.col-lg) and the   #}
+  {# summary (.col-lg-auto) side by side from 992px up. The summary     #}
+  {# comes first in the HTML, so it is read before the form;            #}
+  {# .order-lg-last still shows it in the right column on a wide screen. #}
+  <div class="row gx-lg-5 align-items-lg-start summary-layout">
+    <div class="col-lg-auto order-lg-last summary-col">
     <aside class="panel summary" aria-labelledby="summary-title">
       <h2 id="summary-title">Your order</h2>
       <dl class="summary-rows">
@@ -28,13 +31,14 @@
       </dl>
       <p class="summary-note"><a href="{% url 'cart' %}">{% include "icons/arrow-left.html" %} Back to the cart</a></p>
     </aside>
+    </div>
 
     {# No data-autosave here: the card details are sent once, by the button, #}
     {# and never kept in the browser by the site's scripts.                  #}
-    <form class="checkout-form" method="post" novalidate>
+    <form class="col-lg checkout-form" method="post" novalidate>
       {% csrf_token %}
       {% if form.non_field_errors %}
-        <div class="form-alert" role="alert">{{ form.non_field_errors }}</div>
+        <div class="alert alert-danger form-alert" role="alert">{{ form.non_field_errors }}</div>
       {% endif %}
 
       <fieldset class="panel">
@@ -55,7 +59,7 @@
           </ul>
           {# hidden: checkout.js shows it, so without JS there is no dead button. #}
           <div class="demo-fill" data-demo-fill hidden>
-            <button class="button button-quiet" type="button" aria-describedby="demo-fill-help">Fill demo data</button>
+            <button class="btn btn-outline-secondary" type="button" aria-describedby="demo-fill-help">Fill demo data</button>
             <span class="quiet" id="demo-fill-help">Replaces everything in the form with made-up details.</span>
             <span class="visually-hidden" role="status" data-demo-status></span>
           </div>
@@ -66,7 +70,7 @@
         <p class="quiet checkout-safe">{% include "icons/lock.html" %} Only the card's brand and last four digits are kept with the order.</p>
       </fieldset>
 
-      <div><button class="button button-primary" type="submit">{% include "icons/lock.html" %} Pay &euro;{{ total }}</button></div>
+      <div><button class="btn btn-primary" type="submit">{% include "icons/lock.html" %} Pay &euro;{{ total }}</button></div>
     </form>
   </div>
 {% endblock %}

@@ -47,6 +47,10 @@
   --bs-body-color: var(--ink);
   --bs-body-font-family: var(--font-text);
   --bs-border-color: var(--line);
+  --bs-border-radius: var(--radius);
+  --bs-secondary-color: var(--muted);  /* .form-text, placeholders */
+  --bs-form-invalid-color: var(--danger);
+  --bs-form-invalid-border-color: var(--danger);
 }
 
 /* 2. Page frame ----------------------------------------------------------- */
@@ -117,7 +121,22 @@ main:focus {
   backdrop-filter: blur(8px);
 }
 
+/* The menu bar is Bootstrap's .navbar. Its variables are set to the     */
+/* site's look: no padding of its own (the container keeps its sides),  */
+/* the brand in the text size and colour, the links muted and darker on */
+/* hover.                                                               */
 .site-nav {
+  --bs-navbar-padding-x: calc(var(--bs-gutter-x) * 0.5);  /* the container's own sides */
+  --bs-navbar-padding-y: 0;
+  --bs-navbar-color: var(--muted);
+  --bs-navbar-hover-color: var(--ink);
+  --bs-navbar-active-color: var(--ink);
+  --bs-navbar-brand-color: var(--ink);
+  --bs-navbar-brand-hover-color: var(--ink);
+  --bs-navbar-brand-font-size: 1rem;
+  --bs-navbar-brand-padding-y: 0;
+  --bs-navbar-brand-margin-end: 0;
+  --bs-navbar-nav-link-padding-x: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -135,6 +154,8 @@ main:focus {
 }
 
 .site-links {
+  --bs-nav-link-padding-x: 0;  /* Bootstrap's .navbar-nav: links without padding */
+  --bs-nav-link-padding-y: 0;
   display: flex;
   flex-wrap: wrap;  /* on a phone the links may need a second line */
   align-items: center;
@@ -160,6 +181,14 @@ main:focus {
 .site-links > li > a:hover,
 .site-links > li > a[aria-current="page"] {
   color: var(--ink);
+}
+
+/* Bootstrap swaps the focus ring of a .nav-link for a pale blue glow; */
+/* the site's own ring (section 3) comes back.                         */
+.site-links .nav-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: none;
 }
 
 /* The form around the logout button adds no space of its own. */
@@ -227,10 +256,8 @@ main:focus {
   margin: 0;
 }
 
-/* The account menu: the profile picture and the list under it. */
-.nav-account {
-  position: relative;
-}
+/* The account menu: the profile picture and the list under it. It is a */
+/* Bootstrap dropdown (base.html); Bootstrap places .dropdown itself.   */
 
 /* The picture is the button: a 44px round target around a 32px circle. */
 .avatar-button {
@@ -252,94 +279,88 @@ main:focus {
   transition: border-color 0.15s;
 }
 
+/* Bootstrap sets aria-expanded while the list is open. */
 .avatar-button:hover .avatar,
 .avatar-button[aria-expanded="true"] .avatar {
   border-color: var(--ink);
 }
 
-/* Without JavaScript the items are a plain row in the menu bar. */
+/* The list: a white panel under the picture, drawn like the mini cart.  */
+/* Bootstrap's .dropdown-menu reads these variables for its colours,     */
+/* spacing and corners, and for its items (.dropdown-item) and divider. */
 .account-menu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* With it, a white panel under the picture, its right edge lined up with */
-/* the picture's, drawn like the mini cart. Absolute: opening it moves    */
-/* nothing else on the page.                                              */
-.js .account-menu {
-  position: absolute;
-  top: calc(100% + 0.375rem);
-  right: 0;
-  z-index: 20;
-  flex-direction: column;
-  gap: 0;
-  min-width: 12rem;
-  padding: 0.375rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  --bs-dropdown-zindex: 20;
+  --bs-dropdown-min-width: 12rem;
+  --bs-dropdown-padding-x: 0.375rem;
+  --bs-dropdown-padding-y: 0.375rem;
+  --bs-dropdown-spacer: 0.375rem;  /* the gap under the picture */
+  --bs-dropdown-font-size: 0.9375rem;
+  --bs-dropdown-bg: var(--surface);
+  --bs-dropdown-border-color: var(--line);
+  --bs-dropdown-border-radius: var(--radius);
+  --bs-dropdown-divider-bg: var(--line);
+  --bs-dropdown-divider-margin-y: 0.375rem;
+  --bs-dropdown-link-color: var(--muted);
+  --bs-dropdown-link-hover-color: var(--ink);
+  --bs-dropdown-link-hover-bg: var(--tint);
+  --bs-dropdown-link-active-color: var(--ink);
+  --bs-dropdown-link-active-bg: var(--tint);
+  --bs-dropdown-item-padding-x: 0.75rem;
+  --bs-dropdown-item-padding-y: 0;
+  --bs-dropdown-item-border-radius: calc(var(--radius) - 0.25rem);
   box-shadow: 0 12px 32px rgba(15, 15, 18, 0.12);
-}
-
-.account-menu[hidden] {
-  display: none;
 }
 
 /* Each item: icon and word in one 44px row. The logout button is drawn */
 /* the same as the links.                                               */
-.account-menu a,
-.account-menu button {
+.account-menu .dropdown-item {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  width: 100%;
   min-height: 2.75rem;
-  padding: 0 0.75rem;
-  background: none;
-  border: 0;
-  border-radius: calc(var(--radius) - 0.25rem);
-  color: var(--muted);
   font: inherit;
-  text-align: left;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
-.account-menu a:hover,
-.account-menu button:hover,
-.account-menu a[aria-current="page"] {
+.account-menu .dropdown-item[aria-current="page"] {
   color: var(--ink);
 }
 
-.js .account-menu a:hover,
-.js .account-menu button:hover,
-.js .account-menu :is(a, button):focus-visible {
-  background: var(--tint);
-}
-
 /* The ring sits just inside the row, so it is not cut by the panel. */
-.account-menu :is(a, button):focus-visible {
+.account-menu .dropdown-item:focus-visible {
   outline-offset: -2px;
 }
 
 /* .site-links in front outranks "a:not(.button) > .icon" further down, */
 /* whose margin would set the links' words right of "Log out".          */
-.site-links .account-menu :is(a, button) > .icon {
+.site-links .account-menu .dropdown-item > .icon {
   width: 1.125rem;
   height: 1.125rem;
   margin: 0;
 }
 
-/* A thin line sets Log out apart from the pages above it. */
-.js .account-menu li:last-child {
-  margin-top: 0.375rem;
-  padding-top: 0.375rem;
-  border-top: 1px solid var(--line);
+/* Without JavaScript (autosave.js puts "js" on <html>) Bootstrap cannot */
+/* open the list, so the picture is hidden and the items are a plain row */
+/* of links in the menu bar, like the others.                            */
+html:not(.js) .avatar-button,
+html:not(.js) .account-menu .dropdown-divider {
+  display: none;
+}
+
+html:not(.js) .site-links .account-menu {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+html:not(.js) .account-menu .dropdown-item {
+  padding: 0;
+  background: none;
 }
 
 /* 5. Footer --------------------------------------------------------------- */
@@ -413,6 +434,65 @@ main:focus {
   color: #fff;
 }
 
+/* Bootstrap's buttons (.btn), in the same look. Bootstrap draws a .btn  */
+/* from its --bs-btn-* variables, in every state: normal, hover, keyboard */
+/* focus, pressed and disabled. The theme is set here, on the variables, */
+/* so all those states take the site's colours. The account, cart,      */
+/* checkout and statistics pages use .btn; .button above is the site's  */
+/* own name for the same look, still used by the shop and manage pages. */
+.btn {
+  --bs-btn-padding-x: 1.125rem;
+  --bs-btn-padding-y: 0.625rem;
+  --bs-btn-font-size: 0.9375rem;
+  --bs-btn-font-weight: 500;
+  --bs-btn-line-height: 1.5;
+  --bs-btn-border-radius: var(--radius);
+  --bs-btn-focus-box-shadow: none;  /* the site's focus ring instead, below */
+  /* Icon and words in one centred row, with a gap between them. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* Bootstrap takes the outline away from a focused .btn; the ring comes back. */
+.btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* The one main action on a page: solid blue, darker blue on hover. */
+.btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--accent);
+  --bs-btn-border-color: var(--accent);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #1a3fa8;
+  --bs-btn-hover-border-color: #1a3fa8;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #1a3fa8;
+  --bs-btn-active-border-color: #1a3fa8;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: var(--accent);
+  --bs-btn-disabled-border-color: var(--accent);
+}
+
+/* A second, quieter action: white with a thin outline, dark on hover. */
+.btn-outline-secondary {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--surface);
+  --bs-btn-border-color: var(--line);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--surface);
+  --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--surface);
+  --bs-btn-active-border-color: var(--ink);
+  --bs-btn-disabled-color: var(--muted);
+  --bs-btn-disabled-bg: var(--surface);
+  --bs-btn-disabled-border-color: var(--line);
+}
+
 /* A small icon from templates/icons/, drawn like the menu's log-out    */
 /* icon: lines in the text colour, round ends and corners. 1rem = 16px. */
 .icon {
@@ -428,7 +508,7 @@ main:focus {
 
 /* In a plain text link (not a button) the icon sits on the line of the */
 /* words, with a little space after it.                                 */
-a:not(.button) > .icon {
+a:not(.button, .btn) > .icon {
   margin-right: 0.375rem;
   vertical-align: -0.125em;
 }
@@ -447,17 +527,23 @@ a:not(.button) > .icon {
   padding-top: 1.5rem;
 }
 
+/* Each is a Bootstrap .alert (base.html), which reads these variables:  */
+/* a white box with a thin line, in the text colour, whatever its kind. */
+/* Only the thick left edge tells the kind apart: blue for done, red    */
+/* for a problem, dark for a note (and the word in front says it too).  */
 .message {
-  margin: 0 0 0.5rem;
-  padding: 0.75rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  --bs-alert-color: var(--ink);
+  --bs-alert-bg: var(--surface);
+  --bs-alert-border-color: var(--line);
+  --bs-alert-padding-x: 1rem;
+  --bs-alert-padding-y: 0.75rem;
+  --bs-alert-margin-bottom: 0.5rem;
+  --bs-alert-border-radius: var(--radius);
   border-left: 4px solid var(--ink);  /* the thick edge marks the kind */
-  border-radius: var(--radius);
 }
 
-.message-success { border-left-color: var(--accent); }
-.message-error { border-left-color: var(--danger); }
+.alert-success.message { border-left-color: var(--accent); }
+.alert-danger.message { border-left-color: var(--danger); }
 
 /* 8. Page head, sections and panels ---------------------------------------- */
 
@@ -564,7 +650,7 @@ a:not(.button) > .icon {
 }
 
 /* A text link in such a row is 44px tall, like a button, for fingers. */
-.actions-row > a:not(.button) {
+.actions-row > a:not(.button, .btn) {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -572,11 +658,16 @@ a:not(.button) > .icon {
 
 /* 9. Forms ----------------------------------------------------------------- */
 
-/* Django prints form fields without classes, so the fields are styled by */
-/* element inside <main>. Checkboxes, radio buttons, file pickers and     */
-/* hidden fields keep the look the browser gives them.                    */
+/* Form fields. Most carry Bootstrap's .form-control (.form-select for a */
+/* menu): _form_fields.html adds them, through accounts/templatetags.    */
+/* The look is the site's, set here by element inside <main>, so a field */
+/* without the class (one a script makes) looks the same. Checkboxes,    */
+/* radio buttons, file pickers and hidden fields keep the browser's look. */
+/* "main .form-select" is there because Bootstrap's .form-select alone   */
+/* would outrank "main select".                                          */
 main input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]),
 main select,
+main .form-select,
 main textarea {
   width: 100%;
   min-height: 2.75rem;  /* 44px: easy to tap, a select included */
@@ -600,6 +691,48 @@ main input[type="file"] {
   min-height: 2.75rem;
 }
 
+/* The hint inside an empty field in the browser's own grey, as before */
+/* Bootstrap's .form-control set its own.                               */
+.form-control::placeholder {
+  color: revert;
+}
+
+/* Bootstrap's focused field: a pale blue glow and no outline. The site's */
+/* field keeps its edge and shows the dark focus ring of section 3.       */
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--surface);
+  border-color: var(--field-line);
+  box-shadow: none;
+}
+
+.form-control:focus-visible,
+.form-select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* A wrong field (.is-invalid): Bootstrap's red edge, without its warning */
+/* icon inside the field and the space kept for it; the red edge comes    */
+/* from the aria-invalid rule further down, the words from .errorlist.    */
+.form-control.is-invalid,
+.form-select.is-invalid {
+  padding-right: 0.75rem;
+  background-image: none;
+}
+
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus {
+  box-shadow: none;
+}
+
+/* The browser's own menu where base-select is not supported (below):   */
+/* Bootstrap's .form-select removes it to draw its own arrow, which the */
+/* site's background above leaves out.                                   */
+main .form-select {
+  appearance: auto;
+}
+
 /* Menus (<select>) that open as the site's own dropdown panel, not the  */
 /* system list. "appearance: base-select" lets CSS style the open list   */
 /* (::picker(select)), its options, the arrow and the tick, while it     */
@@ -609,12 +742,14 @@ main input[type="file"] {
 /* field, styled by the rule for inputs above.                           */
 @supports (appearance: base-select) {
   main select,
+  main .form-select,
   main select::picker(select) {
     appearance: base-select;
   }
 
   /* The closed field: the chosen option, then the arrow on the right. */
-  main select {
+  main select,
+  main .form-select {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -806,6 +941,14 @@ legend {
   gap: 0.375rem;
 }
 
+/* The grid's gap spaces them, so Bootstrap's margins on the label, the */
+/* help text (.form-text) and the errors (.invalid-feedback) are dropped. */
+.field .form-label,
+.field .form-text,
+.field .invalid-feedback {
+  margin: 0;
+}
+
 /* A checkbox with its label beside it. */
 .field-check {
   display: flex;
@@ -846,11 +989,6 @@ legend {
   display: none;
 }
 
-/* When autosave.js has removed the last cart line, the empty list and */
-/* summary column go too, so only the empty-cart message is left.       */
-.with-summary.cart-body:not(:has(.cart-line)) {
-  display: none;
-}
 
 /* The line that says "Saving…", "Saved" or what went wrong. */
 .autosave-status {
@@ -895,18 +1033,10 @@ fieldset {
   border: 0;
 }
 
-/* Filter fields side by side; each takes at least 11rem, so the row */
-/* wraps into fewer columns on a narrow screen.                       */
-.filter-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 1rem;
-  align-items: end;
-}
-
-/* The buttons of the filter form take a whole row. */
+/* The filter fields of the statistics page sit in a Bootstrap .row    */
+/* (.g-3: 1rem apart), side by side from 768px up (.col-md), stacked    */
+/* on a phone; the buttons take a whole row (.col-12).                  */
 .filter-form .actions-row {
-  grid-column: 1 / -1;
   margin-top: 0;
 }
 
@@ -1944,7 +2074,8 @@ canvas {
 }
 
 /* The main button of the box takes its whole width. */
-.summary .button {
+.summary .button,
+.summary .btn {
   width: 100%;
   margin-top: 1.25rem;
   text-align: center;
@@ -2097,7 +2228,8 @@ canvas {
   width: 5.5rem;  /* two digits and the arrows (stepper.js) */
 }
 
-.cart-line .inline-form .button {
+.cart-line .inline-form .button,
+.cart-line .inline-form .btn {
   padding-inline: 0.75rem;
 }
 
@@ -2250,12 +2382,13 @@ canvas {
   padding-top: 0.75rem;
 }
 
-.mini-cart-foot .button {
+.mini-cart-foot .button,
+.mini-cart-foot .btn {
   width: 100%;
 }
 
 /* "View cart": 44px tall for a finger, centred under the button. */
-.mini-cart-foot > a:not(.button) {
+.mini-cart-foot > a:not(.button, .btn) {
   justify-self: center;
   padding: 0.6875rem 0;
   margin-top: -0.75rem;  /* the padding above takes the place of the gap */
@@ -2740,39 +2873,54 @@ main .phone-input input {
   min-width: 0;
 }
 
-/* The personal dashboard: four panels, two by two when there is room. */
+/* The personal dashboard: four panels, two by two from 768px up. It is */
+/* a Bootstrap .row with .row-cols-1 .row-cols-md-2 (dashboard.html);   */
+/* the gutter variables set the 1.25rem between the panels.             */
 .dashboard-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
-  gap: 1.25rem;
-}
-
-@media (min-width: 768px) {
-  .dashboard-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  --bs-gutter-x: 1.25rem;
+  --bs-gutter-y: 1.25rem;
 }
 
 /* The profile pages: the form, then a card about the account. On a     */
 /* phone the card comes under the form (the form is what the page is    */
-/* for); from 768px up the card moves into a narrow column on the left.  */
+/* for); from 768px up the card moves into a narrow column on the left  */
+/* (.order-md-first). A Bootstrap .row: the form is a .col-md, the card */
+/* a .col-md-auto 16rem wide (plus the gutter, its padding).            */
 .account-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
-  gap: 1.5rem;
+  --bs-gutter-y: 1.5rem;
 }
 
 @media (min-width: 768px) {
   .account-layout {
-    grid-template-columns: 16rem minmax(0, 1fr);
-    gap: 2.5rem;
-    align-items: start;
+    --bs-gutter-x: 2.5rem;
   }
 
-  .account-layout > .account-card {
-    grid-column: 1;
-    grid-row: 1;
+  .account-layout > .account-col {
+    width: calc(16rem + var(--bs-gutter-x));
   }
+}
+
+/* The cart and checkout: the main part and a summary box (Bootstrap's  */
+/* .row, .col-lg and .col-lg-auto in cart.html and checkout.html). On a */
+/* narrow screen one under the other, 2rem apart; from 992px up the     */
+/* summary is a 20rem column on the right that stays in view while a    */
+/* long list scrolls, just under the sticky header.                     */
+.summary-layout {
+  --bs-gutter-y: 2rem;
+}
+
+@media (min-width: 992px) {
+  .summary-layout > .summary-col {
+    position: sticky;
+    top: 5rem;
+    width: calc(20rem + var(--bs-gutter-x));
+  }
+}
+
+/* When autosave.js has removed the last cart line, the empty list and */
+/* summary column go too, so only the empty-cart message is left.       */
+.cart-body:not(:has(.cart-line)) {
+  display: none;
 }
 
 .account-card {
@@ -2831,15 +2979,12 @@ main .phone-input input {
 /* Log in and Create an account: the form in a column as wide as a form */
 /* needs, and a drawing beside it from 768px up. On a phone the drawing  */
 /* is left out, so the first field is in view without scrolling.         */
-.auth {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
-  gap: 3rem;
-  align-items: start;
-}
-
-.auth-main {
-  max-width: 30rem;
+/* .auth is a Bootstrap .row (login.html): .auth-main is a .col-md-auto */
+/* of a fixed width here, the drawing a .col-md that takes the rest.    */
+/* A column's padding is half the gap, so its width adds the gap        */
+/* (--bs-gutter-x) to the 30rem of the form.                            */
+.auth > .auth-main {
+  max-width: calc(30rem + var(--bs-gutter-x));
 }
 
 .auth-figure {
@@ -2847,8 +2992,8 @@ main .phone-input input {
 }
 
 @media (min-width: 768px) {
-  .auth {
-    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  .auth > .auth-main {
+    width: calc(30rem + var(--bs-gutter-x));
   }
 
   /* Level with the top of the form; it stays in view while a long form */
@@ -2899,12 +3044,15 @@ main .phone-input input {
 /* An error about the whole form (wrong password, too many tries): a red */
 /* frame on a pale red ground, so it stands out from the fields.        */
 /* #fdf3f2 is the red mixed into the page colour; the red text on it is */
-/* still 6.0:1.                                                         */
+/* still 6.0:1. It is a Bootstrap .alert-danger, themed by its variables. */
 .form-alert {
-  padding: 0.75rem 1rem;
-  background: #fdf3f2;
-  border: 1px solid var(--danger);
-  border-radius: var(--radius);
+  --bs-alert-color: var(--danger);
+  --bs-alert-bg: #fdf3f2;
+  --bs-alert-border-color: var(--danger);
+  --bs-alert-padding-x: 1rem;
+  --bs-alert-padding-y: 0.75rem;
+  --bs-alert-margin-bottom: 0;  /* the form's grid spaces it */
+  --bs-alert-border-radius: var(--radius);
 }
 
 .form-alert .errorlist {
@@ -2912,18 +3060,11 @@ main .phone-input input {
 }
 
 /* The statistics page: a chart and its table side by side from 992px */
-/* up, the table under the chart on a narrower screen.                */
-.chart-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);  /* see .with-summary */
-  gap: 1.5rem;
-}
-
+/* up (Bootstrap's .col-lg-7 and .col-lg-5), the table under the      */
+/* chart on a narrower screen. 2.5rem between them, side by side.     */
 @media (min-width: 992px) {
   .chart-pair {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 2.5rem;
-    align-items: start;
+    --bs-gutter-x: 2.5rem;
   }
 }
 
@@ -2931,8 +3072,15 @@ main .phone-input input {
   margin-bottom: 0;
 }
 
-/* The headings of the three lists without a chart, set in .tiles. */
-.tiles > .chart-section h2 {
+/* The three lists without a chart: a Bootstrap .row of one, two or */
+/* three columns (.row-cols-*), 1.25rem apart.                      */
+.stat-tiles {
+  --bs-gutter-x: 1.25rem;
+  --bs-gutter-y: 1.25rem;
+}
+
+/* The headings of the three lists without a chart. */
+.stat-tiles > .chart-section h2 {
   margin: 0 0 1rem;
   font-size: 1.125rem;
 }
@@ -2990,7 +3138,9 @@ main .phone-input input {
     position: static;
   }
 
-  .js .account-menu {
+  /* data-bs-popper: the attribute Bootstrap sets on the open list; */
+  /* this outranks its .dropdown-menu-end rule.                     */
+  .site-links .account-menu[data-bs-popper] {
     right: auto;
     left: 0;
   }

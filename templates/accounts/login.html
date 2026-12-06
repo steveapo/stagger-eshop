@@ -4,9 +4,10 @@
 {% block title %}Log in | Stagger{% endblock %}
 
 {% block content %}
-  {# The form on the left, a drawing on the right from 768px up. #}
-  <div class="auth">
-    <div class="auth-main">
+  {# Bootstrap's grid: the form on the left (.col-md-auto, 30rem wide), #}
+  {# a drawing on the right (.col-md) from 768px up, 3rem apart (.gx-md-5). #}
+  <div class="row gx-md-5 align-items-start auth">
+    <div class="col-md-auto auth-main">
       <header class="page-head">
         <h1>Log in</h1>
         <p>Your cart, wishlist and orders are waiting on your dashboard.</p>
@@ -18,14 +19,14 @@
         {# is a whole-form error; role="alert" makes screen readers announce  #}
         {# it when the page reloads.                                          #}
         {% if form.non_field_errors %}
-          <div class="form-alert" role="alert">{{ form.non_field_errors }}</div>
+          <div class="alert alert-danger form-alert" role="alert">{{ form.non_field_errors }}</div>
         {% endif %}
 
         {% include "_form_fields.html" %}
 
         {# Carries the page the person first asked for through the POST. #}
         <input type="hidden" name="next" value="{{ next }}">
-        <div><button class="button button-primary" type="submit">{% include "icons/log-in.html" %} Log in</button></div>
+        <div><button class="btn btn-primary" type="submit">{% include "icons/log-in.html" %} Log in</button></div>
       </form>
 
       <p class="auth-switch">New here? <a href="{% url 'register' %}">Create an account</a></p>
@@ -33,7 +34,7 @@
 
     {# Decoration only, so its alt is empty: a cable plugged into the     #}
     {# keyboard, for "plugging back in". No background, like register's. #}
-    <div class="auth-figure">
+    <div class="col-md auth-figure">
       <img src="{% static 'img/cable-plug.svg' %}" alt="" width="400" height="300">
     </div>
   </div>

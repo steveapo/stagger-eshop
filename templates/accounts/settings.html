@@ -8,9 +8,10 @@
     <p>Sound, your details and your password, in one place.</p>
   </header>
 
-  {# The same layout as the profile page: the sections, then the account card. #}
-  <div class="account-layout">
-    <div class="settings">
+  {# The same Bootstrap grid as the profile page: the sections, then the #}
+  {# account card, shown on the left from 768px up.                       #}
+  <div class="row align-items-md-start account-layout">
+    <div class="col-md settings">
       <section class="panel" aria-labelledby="sound-title">
         <h2 id="sound-title">Sound</h2>
         {# The switch: a button with role="switch", read out as "Sounds,  #}
@@ -37,16 +38,16 @@
       <section class="panel" aria-labelledby="details-title">
         <h2 id="details-title">Account</h2>
         <p class="quiet">Your name, e-mail, picture and delivery address.</p>
-        <p><a class="button button-quiet" href="{% url 'profile' %}">{% include "icons/user.html" %} Edit your details</a></p>
+        <p><a class="btn btn-outline-secondary" href="{% url 'profile' %}">{% include "icons/user.html" %} Edit your details</a></p>
       </section>
 
       <section class="panel" aria-labelledby="password-title">
         <h2 id="password-title">Password</h2>
         <p class="quiet">You will need your current password to choose a new one.</p>
-        <p><a class="button button-quiet" href="{% url 'password_change' %}">{% include "icons/lock.html" %} Change password</a></p>
+        <p><a class="btn btn-outline-secondary" href="{% url 'password_change' %}">{% include "icons/lock.html" %} Change password</a></p>
       </section>
     </div>
 
-    {% include "accounts/_account_card.html" %}
+    <div class="col-md-auto order-md-first account-col">{% include "accounts/_account_card.html" %}</div>
   </div>
 {% endblock %}
