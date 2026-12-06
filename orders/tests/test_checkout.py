@@ -268,6 +268,31 @@ class CheckoutViewTests(TestCase):
         self.assertContains(page, reverse("order_detail", args=[order.pk]))
         self.assertContains(page, reverse("product_list"))
 
+    def test_celebration_plays_only_on_the_first_view(self):
+        """The paid animation is on the page once: not on a reload or the order page."""
+        response = self.pay()
+        order = Order.objects.get()
+        first = self.client.get(response.url)
+        self.assertContains(first, "paid-celebrate")
+        self.assertTrue(first.context["celebrate"])
+        # A reload: the same page, the same tick, but no animation.
+        again = self.client.get(response.url)
+        self.assertContains(again, "Payment received")
+        self.assertContains(again, "paid-scene")
+        self.assertNotContains(again, "paid-celebrate")
+        detail = self.client.get(reverse("order_detail", args=[order.pk]))
+        self.assertNotContains(detail, "paid-celebrate")
+
+    def test_only_the_order_just_paid_celebrates(self):
+        """The flag names one order: another order's confirmation stays still."""
+        self.pay()
+        order = Order.objects.get()
+        session = self.client.session
+        session["just_paid"] = order.pk + 1
+        session.save()
+        url = reverse("order_confirmation", args=[order.pk])
+        self.assertNotContains(self.client.get(url), "paid-celebrate")
+
     def test_cart_is_emptied(self):
         """Paying turns the cart into the order."""
         self.pay()
