@@ -1087,6 +1087,8 @@ fieldset {
   padding: 0.5rem 0;
   font-weight: 600;
   cursor: pointer;
+  -webkit-user-select: none;  /* a double click toggles, never selects */
+  user-select: none;
 }
 
 .filter-fields {
