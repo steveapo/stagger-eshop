@@ -64,6 +64,7 @@ urlpatterns = [
     ),
     # Users (administrators only)
     path("users/", views.UserListView.as_view(), name="manage_user_list"),
+    path("users/new/", views.UserCreateView.as_view(), name="manage_user_create"),
     path(
         "users/<int:pk>/edit/",
         views.UserUpdateView.as_view(),
@@ -73,5 +74,12 @@ urlpatterns = [
         "users/<int:pk>/delete/",
         views.UserDeleteView.as_view(),
         name="manage_user_delete",
+    ),
+    # Reviews (privileged users and administrators)
+    path("reviews/", views.ReviewListView.as_view(), name="manage_review_list"),
+    path(
+        "reviews/<int:pk>/delete/",
+        views.ReviewDeleteView.as_view(),
+        name="manage_review_delete",
     ),
 ]

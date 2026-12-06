@@ -28,6 +28,7 @@ from django.urls import URLResolver, get_resolver, reverse
 
 from accounts.models import User
 from catalog.models import Brand, Category, Product
+from engagement.models import Rating
 from orders.models import Order
 from orders.services import set_quantity
 from orders.tests.test_checkout import CHECKOUT_FORM
@@ -209,14 +210,36 @@ ROUTES = {
     ),
     # --- /manage/users/: administrators only ------------------------------
     "manage_user_list": Route(get=ADMINS),
+    "manage_user_create": Route(
+        get=ADMINS,
+        post=ADMINS_SAVE,
+        data=lambda c, u: {
+            "username": f"made-by-{name_for(u)}",
+            "email": f"made-by-{name_for(u)}@example.com",
+            "role": User.Role.USER,
+            "password1": PASSWORD,
+            "password2": PASSWORD,
+        },
+    ),
     "manage_user_update": Route(
         get=ADMINS,
         post=ADMINS_SAVE,
         args=lambda c, u: {"pk": c.spare_user().pk},
-        data=lambda c, u: {"role": User.Role.PRIVILEGED},
+        data=lambda c, u: {"role": User.Role.PRIVILEGED, "is_active": "on"},
     ),
     "manage_user_delete": Route(
         get=ADMINS, post=ADMINS_SAVE, args=lambda c, u: {"pk": c.spare_user().pk}
+    ),
+    # --- /manage/reviews/: privileged users and administrators -----------
+    "manage_review_list": Route(get=STAFF),
+    "manage_review_delete": Route(
+        get=STAFF,
+        post=STAFF_SAVE,
+        args=lambda c, u: {
+            "pk": Rating.objects.create(
+                user=c.spare_user(), product=c.product, stars=4
+            ).pk
+        },
     ),
     # --- analytics: administrators only -----------------------------------
     "analytics_dashboard": Route(get=ADMINS),
