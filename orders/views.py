@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from catalog.models import Product
@@ -125,7 +126,11 @@ class CartUpdateView(CartChangeView):
 
 # never_cache: the page may hold typed card details after an error, so the
 # browser is told not to keep a copy of it.
+# sensitive_post_parameters: if the checkout ever fails with a server error,
+# Django's error report (email or debug page) shows the card number and the
+# CVC as stars instead of the digits.
 @method_decorator(never_cache, name="dispatch")
+@method_decorator(sensitive_post_parameters("card_number", "card_cvc"), name="dispatch")
 class CheckoutView(LoginRequiredMixin, FormView):
     """Ask for the address and a card, take a simulated payment, place the order."""
 

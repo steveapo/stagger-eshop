@@ -352,6 +352,21 @@ class CheckoutViewTests(TestCase):
         self.assertEqual(self.product.stock, 5)
         self.assertEqual(CartItem.objects.get(cart__user=self.user).quantity, 2)
 
+    def test_card_fields_are_hidden_from_error_reports(self):
+        """A server error during checkout would show the card as stars."""
+        response = self.pay()
+        self.assertEqual(
+            set(response.wsgi_request.sensitive_post_parameters), {"card_number", "card_cvc"}
+        )
+
+    def test_card_number_is_not_shown_again_but_name_and_expiry_are(self):
+        """Sent back with an error, the number box is empty; the rest is kept."""
+        response = self.pay(shipping_line1="", card_number="5555 5555 5555 4444")
+        self.assertNotContains(response, "5555")
+        self.assertContains(response, "For your safety the card number is not kept.")
+        self.assertContains(response, f'value="{CHECKOUT_FORM["card_name"]}"')
+        self.assertContains(response, f'value="{CHECKOUT_FORM["card_expiry"]}"')
+
     def test_missing_address_shows_the_form_again(self):
         """An empty address line is a form error, not an order."""
         response = self.pay(shipping_line1="")
