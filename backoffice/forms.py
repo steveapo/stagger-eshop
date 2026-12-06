@@ -5,6 +5,7 @@ silently start accepting any column added to the model later.
 """
 
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from django.utils.text import slugify
@@ -181,31 +182,86 @@ def is_last_administrator(account):
     )
 
 
-class UserRoleForm(forms.ModelForm):
-    """Change the role of an account, and nothing else.
+def email_taken(email, exclude_pk=None):
+    """True when another account already uses this email (letter case ignored).
 
-    Only "role" is listed, so a request that also posts a password or
-    is_superuser changes neither: the form ignores fields it does not have.
+    accounts.forms has the same check, but it imports this module, so this
+    module cannot import it back without an import circle.
+    """
+    matches = User.objects.filter(email__iexact=email)
+    if exclude_pk is not None:
+        matches = matches.exclude(pk=exclude_pk)
+    return matches.exists()
+
+
+class UserCreateForm(UserCreationForm):
+    """An administrator opens an account for someone, with any role.
+
+    UserCreationForm already checks that the username is free, that the two
+    passwords match and that the password passes AUTH_PASSWORD_VALIDATORS.
+    """
+
+    email = forms.EmailField(required=True)
+
+    class Meta:
+        model = User
+        # password1 and password2 are declared by UserCreationForm itself.
+        fields = ["username", "email", "first_name", "last_name", "role"]
+
+    def clean_email(self):
+        """Refuse an email that another account already uses."""
+        email = self.cleaned_data["email"]
+        if email_taken(email):
+            raise ValidationError("An account with this email already exists.")
+        return email
+
+
+class UserEditForm(forms.ModelForm):
+    """Change an account's email, name, role and whether it may log in.
+
+    The password is not here on purpose: changing it is the account
+    owner's job (the password reset page). Fields not listed, such as
+    password or is_superuser, are ignored even when a request posts them.
     """
 
     class Meta:
         model = User
-        fields = ["role"]
+        fields = ["email", "first_name", "last_name", "role", "is_active"]
+        labels = {"is_active": "Account is active (may log in)"}
 
     def __init__(self, *args, acting_user, **kwargs):
         """Remember who is making the change (the logged-in administrator)."""
         super().__init__(*args, **kwargs)
         self.acting_user = acting_user
 
-    def clean_role(self):
-        """Stop the changes that could leave the shop without an administrator."""
-        role = self.cleaned_data["role"]
-        # While cleaning, self.instance still holds the role stored in the
-        # database; the new value is copied onto it only afterwards.
-        if role == self.instance.role:
-            return role
+    def clean_email(self):
+        """Refuse an email that a different account already uses.
+
+        Left optional, because older accounts may have none.
+        """
+        email = self.cleaned_data["email"]
+        if email and email_taken(email, exclude_pk=self.instance.pk):
+            raise ValidationError("An account with this email already exists.")
+        return email
+
+    def clean(self):
+        """Stop the changes that could lock the shop out of /manage/."""
+        cleaned = super().clean()
+        role = cleaned.get("role")
+        is_active = cleaned.get("is_active")
+        # While cleaning, self.instance still holds the values stored in the
+        # database; the new ones are copied onto it only afterwards.
+        loses_admin = self.instance.is_administrator and (
+            role != User.Role.ADMIN or not is_active
+        )
         if self.instance.pk == self.acting_user.pk:
-            raise ValidationError("You cannot change your own role.")
-        if self.instance.is_administrator and is_last_administrator(self.instance):
-            raise ValidationError("The last administrator cannot be demoted.")
-        return role
+            if role != self.instance.role:
+                self.add_error("role", "You cannot change your own role.")
+            if not is_active:
+                self.add_error("is_active", "You cannot deactivate your own account.")
+        elif loses_admin and is_last_administrator(self.instance):
+            raise ValidationError(
+                "The last administrator cannot be demoted or deactivated."
+            )
+        return cleaned
+

@@ -209,11 +209,22 @@ ROUTES = {
     ),
     # --- /manage/users/: administrators only ------------------------------
     "manage_user_list": Route(get=ADMINS),
+    "manage_user_create": Route(
+        get=ADMINS,
+        post=ADMINS_SAVE,
+        data=lambda c, u: {
+            "username": f"made-by-{name_for(u)}",
+            "email": f"made-by-{name_for(u)}@example.com",
+            "role": User.Role.USER,
+            "password1": PASSWORD,
+            "password2": PASSWORD,
+        },
+    ),
     "manage_user_update": Route(
         get=ADMINS,
         post=ADMINS_SAVE,
         args=lambda c, u: {"pk": c.spare_user().pk},
-        data=lambda c, u: {"role": User.Role.PRIVILEGED},
+        data=lambda c, u: {"role": User.Role.PRIVILEGED, "is_active": "on"},
     ),
     "manage_user_delete": Route(
         get=ADMINS, post=ADMINS_SAVE, args=lambda c, u: {"pk": c.spare_user().pk}

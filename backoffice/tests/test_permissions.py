@@ -42,6 +42,7 @@ class ManagePermissionTests(TestCase):
             reverse("manage_category_delete", args=[self.category.pk]),
             reverse("manage_brand_delete", args=[self.brand.pk]),
             reverse("manage_user_list"),
+            reverse("manage_user_create"),
             reverse("manage_user_update", args=[self.account.pk]),
             reverse("manage_user_delete", args=[self.account.pk]),
         ]

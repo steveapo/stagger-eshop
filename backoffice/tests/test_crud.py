@@ -13,7 +13,7 @@ from django.urls import reverse
 from PIL import Image
 
 from accounts.models import User
-from backoffice.forms import MAX_UPLOAD_BYTES, UserRoleForm, is_last_administrator
+from backoffice.forms import MAX_UPLOAD_BYTES, UserEditForm, is_last_administrator
 from catalog.models import Brand, Category, Product, ProductImage
 from catalog.tests.test_models import make_product
 from orders.models import Order, OrderItem
@@ -350,44 +350,127 @@ class CategoryAndBrandTests(BackofficeTestCase):
 
 
 class UserManagementTests(BackofficeTestCase):
-    """Changing roles and deleting accounts, with the lock-out guards."""
+    """Adding, editing and deleting accounts, with the lock-out guards."""
 
     def setUp(self):
         """Log in as an administrator and create a customer to work on."""
         super().setUp()
         self.admin = self.login_as(User.Role.ADMIN)
-        self.target = User.objects.create_user(username="target")
+        self.target = User.objects.create_user(
+            username="target", email="target@example.com"
+        )
 
-    def test_admin_changes_role_and_deletes_user(self):
-        """An administrator promotes a customer, then deletes the account."""
-        response = self.client.post(
-            reverse("manage_user_update", args=[self.target.pk]),
-            {"role": User.Role.PRIVILEGED},
+    def edit_data(self, account, **changes):
+        """What the edit page posts for an account, with some values changed.
+
+        A checkbox that is off is not posted at all, so is_active=False is
+        sent by leaving the key out.
+        """
+        data = {
+            "email": account.email,
+            "first_name": account.first_name,
+            "last_name": account.last_name,
+            "role": account.role,
+            "is_active": "on",
+        }
+        data.update(changes)
+        if data["is_active"] is False:
+            del data["is_active"]
+        return data
+
+    def edit(self, account, **changes):
+        """Post the edit page of an account."""
+        return self.client.post(
+            reverse("manage_user_update", args=[account.pk]),
+            self.edit_data(account, **changes),
+        )
+
+    # --- Adding ---------------------------------------------------------------
+
+    def create_data(self, **changes):
+        """What the add page posts for a valid new account."""
+        data = {
+            "username": "newbie",
+            "email": "newbie@example.com",
+            "first_name": "New",
+            "last_name": "Person",
+            "role": User.Role.PRIVILEGED,
+            "password1": "keyboard-Tofu-42",
+            "password2": "keyboard-Tofu-42",
+        }
+        data.update(changes)
+        return data
+
+    def test_admin_creates_user(self):
+        """A valid form opens an account with the chosen role and password."""
+        response = self.client.post(reverse("manage_user_create"), self.create_data())
+        self.assertRedirects(response, reverse("manage_user_list"))
+        account = User.objects.get(username="newbie")
+        self.assertEqual(account.role, User.Role.PRIVILEGED)
+        self.assertEqual(account.email, "newbie@example.com")
+        self.assertTrue(account.check_password("keyboard-Tofu-42"))
+        self.assertFalse(account.is_superuser)
+
+    def test_create_refuses_bad_input(self):
+        """Weak or mismatched passwords, taken names and emails are refused."""
+        cases = {
+            "weak password": {"password1": "123", "password2": "123"},
+            "mismatch": {"password2": "something-Else-99"},
+            "taken username": {"username": "target"},
+            "taken email": {"email": "TARGET@example.com"},
+            "no email": {"email": ""},
+        }
+        for name, changes in cases.items():
+            with self.subTest(name):
+                response = self.client.post(
+                    reverse("manage_user_create"), self.create_data(**changes)
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["form"].errors)
+        self.assertFalse(User.objects.filter(username="newbie").exists())
+
+    def test_create_ignores_superuser_flags(self):
+        """Posting is_superuser or is_staff does not give them."""
+        self.client.post(
+            reverse("manage_user_create"),
+            self.create_data(is_superuser="on", is_staff="on"),
+        )
+        account = User.objects.get(username="newbie")
+        self.assertFalse(account.is_superuser)
+        self.assertFalse(account.is_staff)
+
+    # --- Editing --------------------------------------------------------------
+
+    def test_admin_edits_user(self):
+        """Email, name, role and active flag are all saved."""
+        response = self.edit(
+            self.target,
+            email="moved@example.com",
+            first_name="Tara",
+            last_name="Get",
+            role=User.Role.PRIVILEGED,
+            is_active=False,
         )
         self.assertRedirects(response, reverse("manage_user_list"))
         self.target.refresh_from_db()
+        self.assertEqual(self.target.email, "moved@example.com")
+        self.assertEqual(self.target.get_full_name(), "Tara Get")
         self.assertEqual(self.target.role, User.Role.PRIVILEGED)
+        self.assertFalse(self.target.is_active)
 
-        delete_url = reverse("manage_user_delete", args=[self.target.pk])
-        self.client.get(delete_url)  # the confirmation page deletes nothing
-        self.assertTrue(User.objects.filter(pk=self.target.pk).exists())
-        self.client.post(delete_url)
-        self.assertFalse(User.objects.filter(pk=self.target.pk).exists())
-
-    def test_user_form_exposes_role_only(self):
-        """The form has one field, so nothing else can be posted through it."""
-        self.assertEqual(list(UserRoleForm.base_fields), ["role"])
-
+    def test_edit_form_fields_exclude_password(self):
+        """The password and Django's own flags cannot be posted through it."""
+        self.assertEqual(
+            list(UserEditForm.base_fields),
+            ["email", "first_name", "last_name", "role", "is_active"],
+        )
         old_password = self.target.password
-        self.client.post(
-            reverse("manage_user_update", args=[self.target.pk]),
-            {
-                "role": User.Role.PRIVILEGED,
-                "is_superuser": "on",
-                "is_staff": "on",
-                "password": "hacked",
-                "username": "renamed",
-            },
+        self.edit(
+            self.target,
+            is_superuser="on",
+            is_staff="on",
+            password="hacked",
+            username="renamed",
         )
         self.target.refresh_from_db()
         self.assertFalse(self.target.is_superuser)
@@ -395,16 +478,42 @@ class UserManagementTests(BackofficeTestCase):
         self.assertEqual(self.target.password, old_password)
         self.assertEqual(self.target.username, "target")
 
+    def test_edit_refuses_email_of_another_account(self):
+        """Two accounts may not share an email, whatever the letter case."""
+        User.objects.create_user(username="other", email="other@example.com")
+        response = self.edit(self.target, email="OTHER@example.com")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "already exists")
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, "target@example.com")
+
+    def test_edit_keeps_own_email(self):
+        """Saving an account with its own email is not a clash."""
+        response = self.edit(self.target, first_name="Same")
+        self.assertRedirects(response, reverse("manage_user_list"))
+
     def test_admin_cannot_demote_own_account(self):
         """Changing your own role is refused, so you cannot lock yourself out."""
-        response = self.client.post(
-            reverse("manage_user_update", args=[self.admin.pk]),
-            {"role": User.Role.USER},
-        )
+        response = self.edit(self.admin, role=User.Role.USER)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "your own role")
         self.admin.refresh_from_db()
         self.assertEqual(self.admin.role, User.Role.ADMIN)
+
+    def test_admin_cannot_deactivate_own_account(self):
+        """Switching yourself off is refused."""
+        response = self.edit(self.admin, is_active=False)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "deactivate your own account")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+
+    def test_admin_may_edit_own_name(self):
+        """The guards stop only role and active changes on your own account."""
+        response = self.edit(self.admin, first_name="Boss")
+        self.assertRedirects(response, reverse("manage_user_list"))
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.first_name, "Boss")
 
     def test_admin_cannot_delete_own_account(self):
         """Deleting your own account is refused with a message."""
@@ -427,8 +536,8 @@ class UserManagementTests(BackofficeTestCase):
         )
         self.assertTrue(is_last_administrator(self.admin))
 
-    def test_last_administrator_cannot_be_demoted(self):
-        """The form refuses to take the role from the only administrator.
+    def test_last_administrator_cannot_be_demoted_or_deactivated(self):
+        """The form refuses to take the role or the login from the only administrator.
 
         Through the pages this can only happen when two administrators act
         at the same moment, so the form is tested directly: the person
@@ -437,22 +546,35 @@ class UserManagementTests(BackofficeTestCase):
         acting = User.objects.create_user(
             username="gone", role=User.Role.ADMIN, is_active=False
         )
-        form = UserRoleForm(
-            {"role": User.Role.USER}, instance=self.admin, acting_user=acting
-        )
-        self.assertFalse(form.is_valid())
-        self.assertIn("last administrator", str(form.errors["role"]))
+        for changes in ({"role": User.Role.USER}, {"is_active": False}):
+            with self.subTest(changes):
+                # A form copies the posted values onto its instance even
+                # when they are refused, so each round needs a fresh copy.
+                self.admin.refresh_from_db()
+                form = UserEditForm(
+                    self.edit_data(self.admin, **changes),
+                    instance=self.admin,
+                    acting_user=acting,
+                )
+                self.assertFalse(form.is_valid())
+                self.assertIn("last administrator", str(form.non_field_errors()))
 
     def test_other_administrator_can_be_demoted_and_deleted(self):
         """With two administrators, one may demote and delete the other."""
         second = User.objects.create_user(username="second", role=User.Role.ADMIN)
-        self.client.post(
-            reverse("manage_user_update", args=[second.pk]), {"role": User.Role.USER}
-        )
+        self.edit(second, role=User.Role.USER)
         second.refresh_from_db()
         self.assertEqual(second.role, User.Role.USER)
         self.client.post(reverse("manage_user_delete", args=[second.pk]))
         self.assertFalse(User.objects.filter(pk=second.pk).exists())
+
+    def test_admin_deletes_user_after_confirming(self):
+        """GET shows the question and deletes nothing; POST deletes."""
+        delete_url = reverse("manage_user_delete", args=[self.target.pk])
+        self.client.get(delete_url)
+        self.assertTrue(User.objects.filter(pk=self.target.pk).exists())
+        self.client.post(delete_url)
+        self.assertFalse(User.objects.filter(pk=self.target.pk).exists())
 
     def test_user_list_is_paginated(self):
         """A long list of accounts is split into pages."""

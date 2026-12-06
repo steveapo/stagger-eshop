@@ -28,7 +28,8 @@ from backoffice.forms import (
     CategoryForm,
     ProductForm,
     ProductImageFormSet,
-    UserRoleForm,
+    UserCreateForm,
+    UserEditForm,
     is_last_administrator,
 )
 from catalog.models import Brand, Category, Product
@@ -252,15 +253,25 @@ class UserListView(AdministratorRequiredMixin, ListView):
     context_object_name = "accounts"
 
 
-class UserUpdateView(AdministratorRequiredMixin, SavedMessageMixin, UpdateView):
-    """Change the role of an account."""
+class UserCreateView(AdministratorRequiredMixin, SavedMessageMixin, CreateView):
+    """Open an account for someone, with a password and a role."""
 
     model = User
-    form_class = UserRoleForm
+    form_class = UserCreateForm
+    template_name = "backoffice/form.html"
+    success_url = reverse_lazy("manage_user_list")
+    extra_context = {"kind": "user", "cancel_url": success_url}
+
+
+class UserUpdateView(AdministratorRequiredMixin, SavedMessageMixin, UpdateView):
+    """Change the email, name, role and active flag of an account."""
+
+    model = User
+    form_class = UserEditForm
     template_name = "backoffice/form.html"
     context_object_name = "account"
     success_url = reverse_lazy("manage_user_list")
-    extra_context = {"kind": "user role", "cancel_url": success_url}
+    extra_context = {"kind": "user", "cancel_url": success_url}
 
     def get_form_kwargs(self):
         """Tell the form who is logged in, for its lock-out checks."""
@@ -286,3 +297,4 @@ class UserDeleteView(AdministratorRequiredMixin, ConfirmDeleteMixin, DeleteView)
             messages.error(self.request, "The last administrator cannot be deleted.")
             return redirect(self.success_url)
         return super().form_valid(form)
+
