@@ -588,6 +588,10 @@
   padding: 1rem 0;
   font-weight: 600;
   cursor: pointer;
+  /* A quick click or a double click opens or shuts it, never selects the */
+  /* question. The answer under it stays selectable.                      */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .questions p {
