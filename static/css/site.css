@@ -2502,6 +2502,7 @@ main .phone-input input {
 
 .paid-head .page-head {
   margin: 0;
+  padding: 0;  /* the grid already places it beside the keys */
 }
 
 .paid-scene {
@@ -2526,7 +2527,7 @@ main .phone-input input {
 .paid-tick {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 2.2;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
