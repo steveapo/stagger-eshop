@@ -4,7 +4,7 @@
 {% block title %}Order #{{ order.pk }} | Stagger{% endblock %}
 
 {% block styles %}
-  {% if delivery %}<link rel="stylesheet" href="{% static 'css/ordermap.css' %}">{% endif %}
+  <link rel="stylesheet" href="{% static 'css/orderpath.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -19,24 +19,27 @@
     <p>Placed on {{ order.created_at|date:"j M Y, H:i" }}</p>
   </header>
 
-  {# Where the order is, on a demo map. A cancelled order has none. #}
-  {% if delivery %}{% include "orders/_delivery_map.html" %}{% endif %}
-
-  {# The products on the left, the summary with status and address on the right. #}
+  {# The products and, under them, the steps of the delivery on the left; #}
+  {# the summary with status and address on the right. On a phone the    #}
+  {# columns stack in that order.                                         #}
   <div class="with-summary">
-    <section aria-labelledby="lines-title">
-      <h2 id="lines-title" class="visually-hidden">Products in this order</h2>
-      <ul class="line-list">
-        {# The name and price are the copies saved at checkout, so the page #}
-        {# still works after the product is changed or deleted.            #}
-        {% for item in order.items.all %}
-          <li class="order-line">
-            <p>{{ item.name_snapshot }}</p>
-            <p class="quiet">{{ item.quantity }} &times; &euro;{{ item.price_snapshot }}</p>
-          </li>
-        {% endfor %}
-      </ul>
-    </section>
+    <div class="order-main">
+      <section aria-labelledby="lines-title">
+        <h2 id="lines-title" class="visually-hidden">Products in this order</h2>
+        <ul class="line-list">
+          {# The name and price are the copies saved at checkout, so the page #}
+          {# still works after the product is changed or deleted.            #}
+          {% for item in order.items.all %}
+            <li class="order-line">
+              <p>{{ item.name_snapshot }}</p>
+              <p class="quiet">{{ item.quantity }} &times; &euro;{{ item.price_snapshot }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      {% include "orders/_delivery_path.html" %}
+    </div>
 
     <aside class="panel summary" aria-labelledby="summary-title">
       <h2 id="summary-title">Summary</h2>
@@ -60,9 +63,6 @@
 {% endblock %}
 
 {% block scripts %}
-  {% if delivery %}
-    {# iso.js draws the boxes; ordermap.js builds the truck and drives it. #}
-    <script src="{% static 'js/iso.js' %}"></script>
-    <script src="{% static 'js/ordermap.js' %}"></script>
-  {% endif %}
+  {# orderpath.js draws the road through the steps and drives the truck. #}
+  <script src="{% static 'js/orderpath.js' %}"></script>
 {% endblock %}
