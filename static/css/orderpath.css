@@ -135,7 +135,7 @@
 
   .path-step {
     display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-columns: 5.5rem minmax(0, 1fr);  /* the truck stands here */
     grid-template-rows: auto auto;
     align-items: center;
     column-gap: 0.25rem;
@@ -239,9 +239,8 @@
 .truck .cab { fill: var(--accent); stroke: var(--accent); stroke-width: 1; stroke-linejoin: round; }
 .truck .stripe { fill: var(--accent); }
 .truck .glass { fill: var(--bg); }
-.truck .tyre { fill: #e9e9e5; stroke: var(--stroke); stroke-width: 1; }
-.truck .hub { fill: var(--bg); stroke: var(--stroke); stroke-width: 0.75; }
-.truck .spoke { stroke: var(--stroke); stroke-width: 0.75; }
+.truck .tyre { fill: var(--bg); stroke: var(--stroke); stroke-width: 1; }
+.truck .hub { fill: var(--stroke); }
 
 .is-cancelled .truck { opacity: 0.45; }
 
@@ -251,7 +250,8 @@
 /* ---- Life --------------------------------------------------------------- */
 /* As on the home page: small, slow, sine-eased movements, on translate     */
 /* and rotate only. Idle, the body rises a hair over its wheels like an      */
-/* engine running; driving, quicker bumps and the wheels turn.               */
+/* engine running; driving, quicker bumps. The wheels are plain circles,     */
+/* so they do not turn.                                                      */
 @media (prefers-reduced-motion: no-preference) {
   .path:not(.is-cancelled) .truck-body {
     animation: truck-idle 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
@@ -261,14 +261,6 @@
     animation: truck-bump 0.26s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
   }
 
-  .truck .wheel {
-    transform-box: fill-box;
-    transform-origin: 50% 50%;
-  }
-
-  .truck.driving .wheel {
-    animation: wheel-roll 0.45s linear infinite;
-  }
 }
 
 @keyframes truck-idle { to { translate: 0 -0.8px; } }
@@ -277,5 +269,3 @@
   from { translate: 0 0.3px; }
   to { translate: 0 -1px; }
 }
-
-@keyframes wheel-roll { to { rotate: 360deg; } }
