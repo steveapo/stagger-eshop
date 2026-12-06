@@ -26,7 +26,7 @@ from .services import (
     checkout,
     set_quantity,
 )
-from .tracking import delivery_map
+from .tracking import delivery_path
 
 
 # Session key: the number of the order just paid, until its confirmation
@@ -213,9 +213,9 @@ class OrderDetailView(LoginRequiredMixin, DetailView):
         return Order.objects.filter(user=self.request.user).prefetch_related("items__product")
 
     def get_context_data(self, **kwargs):
-        """Add the demo delivery map (None for a cancelled order)."""
+        """Add the demo delivery path: the steps of the order so far."""
         context = super().get_context_data(**kwargs)
-        context["delivery"] = delivery_map(self.object)
+        context["delivery"] = delivery_path(self.object)
         return context
 
 

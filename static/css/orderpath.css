@@ -1,0 +1,281 @@
+/* orderpath.css: the delivery path of an order page                       */
+/* (templates/orders/_delivery_path.html, static/js/orderpath.js).          */
+/* It sits under the products, in the left column. The steps are an <ol>:   */
+/* a snake of two rows of four when the column is wide, one column of steps */
+/* when it is narrow. The road and the truck are drawn over it by the       */
+/* script, through the centres of the dots.                                 */
+
+.order-main {
+  min-width: 0;
+}
+
+.delivery {
+  margin-top: 2rem;
+}
+
+.delivery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.delivery-title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.delivery-stage {
+  margin: 0.5rem 0 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.delivery-eta {
+  margin: 0.125rem 0 0;
+}
+
+/* Says plainly that this is not a courier's live position. The dashed */
+/* edge is the same "not real yet" line as the road still to go.        */
+.delivery-note {
+  margin: 0;
+  padding: 0.125rem 0.625rem;
+  border: 1px dashed var(--field-line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* ---- The steps ---------------------------------------------------------- */
+/* The box is a container, so the layout follows the column's width, not   */
+/* the window's.                                                           */
+.path {
+  position: relative;
+  container: path / inline-size;
+  margin-top: 0.5rem;
+}
+
+.path-steps {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 1rem;
+  margin: 0;
+  padding: 0 1.75rem;  /* room at the sides for the road's U-turn */
+  list-style: none;
+}
+
+/* The snake: steps 1 to 4 left to right, 5 to 8 right to left. */
+.path-step:nth-child(5) { grid-area: 2 / 4; }
+.path-step:nth-child(6) { grid-area: 2 / 3; }
+.path-step:nth-child(7) { grid-area: 2 / 2; }
+.path-step:nth-child(8) { grid-area: 2 / 1; }
+
+/* Room above every dot for the truck, then the dot, the name, the time. */
+.path-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.25rem 0.25rem 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.path-node {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.path-label {
+  max-width: 8rem;
+}
+
+.path-time {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Done: a blue dot. Current: a larger ring, the words in ink and bold. */
+.is-done .path-node {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.is-done .path-label { color: var(--ink); }
+
+.is-current .path-node {
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.is-current .path-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* A narrow column: one step under the other, the road down the left. */
+@container path (width < 30rem) {
+  .path-steps {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    padding: 0;
+  }
+
+  .path-step:nth-child(n) { grid-area: auto; }
+
+  .path-step {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 0.25rem;
+    min-height: 3rem;
+    padding: 0.375rem 0;
+    text-align: left;
+  }
+
+  /* The dot sits right in its strip, the truck stands to its left. */
+  .path-node {
+    grid-row: 1 / span 2;
+    justify-self: end;
+    margin: 0 0.75rem 0 0;
+  }
+
+  .path-label { max-width: none; }
+  .path-time,
+  .path-stop { grid-column: 2; justify-self: start; }
+}
+
+/* ---- Cancelled ---------------------------------------------------------- */
+/* The order stopped where it was: its dot turns into a grey cross, the    */
+/* steps it will never reach fade, and the truck stands still, faded.      */
+.is-cancelled .is-current .path-node {
+  position: relative;
+  border-color: var(--muted);
+  box-shadow: none;
+}
+
+.is-cancelled .is-current .path-node::before,
+.is-cancelled .is-current .path-node::after {
+  content: "";
+  position: absolute;
+  inset: 50% 15%;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--muted);
+  rotate: 45deg;
+}
+
+.is-cancelled .is-current .path-node::after { rotate: -45deg; }
+
+.is-cancelled .is-upcoming { opacity: 0.55; }
+
+.path-stop {
+  margin-top: 0.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ---- The road and the truck --------------------------------------------- */
+/* Two drawings the size of the box: the road under the steps, the truck   */
+/* over them. Neither catches the pointer.                                 */
+.path-art,
+.path-truck {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.path-truck { z-index: 2; }
+
+.road-band {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.road-line {
+  fill: none;
+  stroke: #a9a9b0;
+  stroke-width: 1.25;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+}
+
+.road-done {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* The last leg lights up once the truck has driven it. */
+.road-last {
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+}
+
+.is-arrived .road-last { opacity: 1; }
+
+.truck .cargo { fill: #f1f1ee; stroke: var(--stroke); stroke-width: 1; }
+.truck .cab { fill: var(--accent); stroke: var(--accent); stroke-width: 1; stroke-linejoin: round; }
+.truck .stripe { fill: var(--accent); }
+.truck .glass { fill: var(--bg); }
+.truck .tyre { fill: #e9e9e5; stroke: var(--stroke); stroke-width: 1; }
+.truck .hub { fill: var(--bg); stroke: var(--stroke); stroke-width: 0.75; }
+.truck .spoke { stroke: var(--stroke); stroke-width: 0.75; }
+
+.is-cancelled .truck { opacity: 0.45; }
+
+/* Before the script has placed it, nothing shows. */
+.path:not(.has-road) .path-truck { display: none; }
+
+/* ---- Life --------------------------------------------------------------- */
+/* As on the home page: small, slow, sine-eased movements, on translate     */
+/* and rotate only. Idle, the body rises a hair over its wheels like an      */
+/* engine running; driving, quicker bumps and the wheels turn.               */
+@media (prefers-reduced-motion: no-preference) {
+  .path:not(.is-cancelled) .truck-body {
+    animation: truck-idle 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  }
+
+  .path .truck.driving .truck-body {
+    animation: truck-bump 0.26s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  }
+
+  .truck .wheel {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .truck.driving .wheel {
+    animation: wheel-roll 0.45s linear infinite;
+  }
+}
+
+@keyframes truck-idle { to { translate: 0 -0.8px; } }
+
+@keyframes truck-bump {
+  from { translate: 0 0.3px; }
+  to { translate: 0 -1px; }
+}
+
+@keyframes wheel-roll { to { rotate: 360deg; } }
