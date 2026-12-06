@@ -117,6 +117,8 @@ class Order(models.Model):
 
     class Meta:
         ordering = ["-created_at"]  # newest first
+        # Every order list sorts by date, and the dashboard filters by it.
+        indexes = [models.Index(fields=["created_at"], name="order_created_at")]
 
     def __str__(self):
         """Show the order number and its owner, if the account still exists."""
