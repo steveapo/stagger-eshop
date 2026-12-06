@@ -1,11 +1,14 @@
 """Tests for recommend(): which products it suggests and in what order."""
 
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from catalog.models import Brand
+from catalog.models import Brand, Product
 from catalog.tests.test_models import make_product
 from engagement.models import ProductView, Rating, SearchLog
 from orders.models import Order, OrderItem
@@ -80,9 +83,11 @@ class RecommendTests(TestCase):
     def test_low_rating_gives_no_affinity(self):
         """Two stars say nothing about what Maria likes."""
         disliked = product("Disliked board", switch_type="linear")
-        product("Same feel board", switch_type="linear")
+        same_feel = product("Same feel board", switch_type="linear")
         Rating.objects.create(user=self.maria, product=disliked, stars=2)
-        self.assertEqual(recommend(self.maria), [])
+        # Only the (low) rating itself counts, as popularity: no affinity
+        # lifts the board with the same switches into the list.
+        self.assertNotIn(same_feel, recommend(self.maria))
 
     def test_search_term_matches_brand(self):
         """Maria searched for a brand, so its products come first."""
@@ -124,27 +129,62 @@ class RecommendTests(TestCase):
         self.assertEqual(len(recommend(self.maria)), 6)
         self.assertEqual(len(recommend(self.maria, limit=3)), 3)
 
-    def test_no_data_at_all_returns_empty_list(self):
-        """Products exist, but nobody viewed, rated or searched anything."""
-        product("Lonely board")
-        self.assertEqual(recommend(self.maria), [])
+    def test_no_data_at_all_suggests_the_newest_products(self):
+        """Products exist, but nobody viewed or rated anything: newest first."""
+        older = product("Older board")
+        newer = product("Newer board")
+        Product.objects.filter(pk=older.pk).update(created_at=timezone.now() - timedelta(days=1))
+        self.assertEqual(recommend(self.maria), [newer, older])
+        self.assertEqual(recommend(AnonymousUser()), [newer, older])
+
+    def test_empty_only_when_nothing_can_be_bought(self):
+        """No active product in stock: nothing to suggest."""
+        product("Sold out board", stock=0)
+        product("Hidden board", is_active=False)
         self.assertEqual(recommend(AnonymousUser()), [])
 
+    def test_popularity_blends_stars_and_views(self):
+        """A rarely seen but loved board beats a busy one nobody liked."""
+        busy = product("Busy board")
+        loved = product("Loved board")
+        view(busy, times=10)
+        view(loved, times=3)
+        Rating.objects.create(user=self.nikos, product=busy, stars=1)
+        Rating.objects.create(user=self.nikos, product=loved, stars=5)
+        # busy  = 0.5 * 10/10 + 0.5 * 1/5 = 0.5  + 0.1 = 0.6
+        # loved = 0.5 *  3/10 + 0.5 * 5/5 = 0.15 + 0.5 = 0.65
+        self.assertEqual(recommend(AnonymousUser()), [loved, busy])
+
+    def test_rated_but_never_viewed_is_suggested(self):
+        """Top-rated counts on its own: no views needed."""
+        rated = product("Rated board")
+        Rating.objects.create(user=self.nikos, product=rated, stars=4.5)
+        self.assertEqual(recommend(AnonymousUser()), [rated])
+
+    def test_views_are_not_counted_twice_by_the_ratings_join(self):
+        """Two ratings must not double a product's view count."""
+        twice_rated = product("Twice rated board")
+        view(twice_rated, times=3)
+        Rating.objects.create(user=self.maria, product=twice_rated, stars=3)
+        Rating.objects.create(user=self.nikos, product=twice_rated, stars=5)
+        [result] = recommend(AnonymousUser())
+        self.assertEqual((result.view_count, result.avg_stars), (3, 4.0))
+
     def test_query_count_does_not_grow_with_products(self):
-        """Five queries for a logged-in user, one for a visitor, however many products."""
+        """Six queries for a logged-in user, two for a visitor, however many products."""
         seen = product("Seen board", switch_type="linear")
         view(seen, user=self.maria)
         view(seen, user=self.nikos)
         Rating.objects.create(user=self.maria, product=seen, stars=5)
         SearchLog.objects.create(user=self.maria, term="board", result_count=1)
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             recommend(self.maria)
         for number in range(60):
             extra = product(f"Extra {number}", switch_type="linear")
             view(extra, user=self.nikos)
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             recommend(self.maria)
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             recommend(AnonymousUser())
 
 

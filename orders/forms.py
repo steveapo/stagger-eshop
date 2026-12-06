@@ -25,6 +25,18 @@ class QuantityForm(forms.Form):
     quantity = forms.IntegerField(min_value=0)
 
 
+class CardNumberInput(forms.TextInput):
+    """A text box that never writes the typed card number back into the page.
+
+    Like PasswordInput(render_value=False) for the CVC, but the digits stay
+    visible while typing, so the grouping script of checkout.js still works.
+    """
+
+    def format_value(self, value):
+        """Always render empty."""
+        return None
+
+
 class PhoneInput(forms.TextInput):
     """A phone input with the country's calling code in a box in front.
 
@@ -102,7 +114,7 @@ class CheckoutForm(forms.ModelForm):
     )
     card_number = forms.CharField(
         label="Card number", max_length=23,
-        widget=forms.TextInput(attrs={
+        widget=CardNumberInput(attrs={
             "autocomplete": "cc-number", "inputmode": "numeric",
             "placeholder": "1234 5678 9012 3456",
         }),
@@ -235,16 +247,20 @@ class CheckoutForm(forms.ModelForm):
         return f"{month:02d}/{year % 100:02d}"
 
     def full_clean(self):
-        """After a failed check, say why the CVC box is empty again.
+        """After a failed check, say why the card number and CVC boxes are empty.
 
-        The CVC is never written back into the page (render_value=False),
-        so a form sent back for any other mistake shows it empty. Its help
-        text then asks for it again, instead of leaving a silent blank.
+        Neither is ever written back into the page (CardNumberInput and
+        render_value=False), so a form sent back for any other mistake shows
+        them empty. Their help text then asks for them again, instead of
+        leaving a silent blank. The name and expiry are kept.
         """
         super().full_clean()
-        if self._errors and "card_cvc" not in self._errors:
-            # On the bound field: it copied the help text when it was made.
-            self["card_cvc"].help_text = "For your safety the CVC is not kept. Type it again."
+        if not self._errors:
+            return
+        for name, what in (("card_number", "card number"), ("card_cvc", "CVC")):
+            if name not in self._errors:
+                # On the bound field: it copied the help text when it was made.
+                self[name].help_text = f"For your safety the {what} is not kept. Type it again."
 
     def clean_card_cvc(self):
         """3 or 4 digits."""

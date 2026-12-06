@@ -44,6 +44,16 @@ class ErrorPageTests(SimpleTestCase):
         response = self.client.get("/favicon.ico", secure=True)
         self.assertEqual(response.status_code, 200)
 
+    def test_robots_txt_keeps_private_pages_out(self):
+        # Served from static/root by WhiteNoise, like the favicon.
+        response = self.client.get("/robots.txt", secure=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response["Content-Type"].startswith("text/plain"))
+        text = b"".join(response.streaming_content).decode()
+        for path in ("/manage/", "/dashboard/", "/accounts/", "/cart/", "/checkout/", "/orders/"):
+            self.assertIn(f"Disallow: {path}", text)
+        self.assertIn("Allow: /\n", text)
+
     @override_settings(ROOT_URLCONF="stagger.tests.test_errors")
     def test_500_page_is_custom(self):
         # By default the test client re-raises the view's error in the test.

@@ -4,7 +4,7 @@
 |---|---|
 | Course | ITC4162 (recoded from ITC4214 – Internet Programming, Level 6) |
 | Term | Fall 2026 |
-| Document status | Draft v0.1 — for review |
+| Document status | v1.0 (updated) — lines changed to match the built system are marked "(updated)" |
 | Author | (student) |
 
 > Names, roles and attribute choices marked **[my call]** were chosen by the drafter, not decided by you. Change them freely.
@@ -27,7 +27,7 @@ This document specifies the requirements for **Stagger**, a Django web applicati
 - G4. Deploy securely and publicly with demo data and accounts.
 
 ### 1.4 Non-goals
-- Real payments, financial transactions, or email notifications (explicitly excluded by the brief).
+- Real payments, financial transactions, or email notifications (explicitly excluded by the brief). The checkout's card form is a simulation in test mode: nothing reaches a payment provider (see FR-ORD-2). (updated)
 - AI/RAG features (dropped by decision).
 - 3D engines (Three.js) or video/frame-sequence scrolling (rejected approaches).
 - Multi-currency, tax, shipping carriers, inventory suppliers, a mobile app.
@@ -80,7 +80,7 @@ Illustrations are produced by the author alongside development; placeholders are
 
 | # | Decision | Alternatives rejected | Why |
 |---|---|---|---|
-| D1 | Isometric experience = **layered SVG/PNG parts + CSS scroll-driven animation + `IntersectionObserver` (vanilla JS)** | Canvas frame sequence (heavy, per-product frames); Three.js / CSS 3D (needs 3D models, big library, hardest to make accessible) | Lightweight, sharp, accessible, explainable |
+| D1 | Isometric experience = **layered SVG parts + CSS transforms driven by a scroll listener and `requestAnimationFrame` (vanilla JS)**; see §6 (updated) | Canvas frame sequence (heavy, per-product frames); Three.js / CSS 3D (needs 3D models, big library, hardest to make accessible) | Lightweight, sharp, accessible, explainable |
 | D2 | Hero/exploded views for a small set of showcase pieces; **one static isometric image per product** elsewhere | Animated art for all items | Keeps a 20+ item catalogue feasible |
 | D3 | Recommender is **rule-based** (co-view, co-purchase, rating affinity) computed with ORM | ML / embeddings | Explainable in the Q&A |
 | D4 | Role stored on the user model, enforced by view mixins/decorators **[my call]** | Django Groups only | One obvious place to read and test |
@@ -131,14 +131,14 @@ Priority: **M** = mandatory by brief, **S** = should (adds distinction).
 - FR-APP-4 **Object-level ownership**: users can only read/change their own profile, orders, ratings, wishlist (queries filter by `request.user`; tested).
 
 ### 4.7 Ratings / reviews (M)
-- FR-RAT-1 Logged-in users give a 1–5 star rating and optional short review per product (one per user per product; editable).
+- FR-RAT-1 (updated) Logged-in users give a 0.5–5 star rating, in half-star steps, and optional short review per product (one per user per product; editable).
 - FR-RAT-2 Submission via **`fetch`, no page reload**; UI updates average and count in place. Public users see ratings but not the form.
 - FR-RAT-3 Server rejects unauthenticated or invalid submissions with JSON errors.
 - FR-RAT-4 *(S)* Wishlist toggle (heart) also via `fetch`.
 
 ### 4.8 Cart and orders (M)
 - FR-ORD-1 Cart for logged-in users (add, change quantity, remove, subtotal/total). Server-side persistence **[my call: DB-backed cart]**.
-- FR-ORD-2 Checkout (simulated): shipping details form, order summary, "Place order" creates an `Order` with `OrderItem`s, decrements stock, empties cart. No payment data collected.
+- FR-ORD-2 (updated) Checkout (simulated): shipping details form, order summary and a simulated card form, clearly marked as test mode; "Place order" creates an `Order` with `OrderItem`s, decrements stock, empties cart. Nothing is sent to any payment provider. Only the card brand, the last 4 digits and a `SIM-` payment reference are stored; the card number and CVC are never stored, never written back into the page after an error, and are kept out of error reports.
 - FR-ORD-3 Order history and order detail pages show only the user's own orders.
 - FR-ORD-4 Quantity cannot exceed stock; checkout is atomic (`transaction.atomic`).
 
@@ -165,10 +165,11 @@ Priority: **M** = mandatory by brief, **S** = should (adds distinction).
 
 ## 5. Data Model
 
-Required: ≥ 4 interconnected models. Planned (≈ 14):
+Required: ≥ 4 interconnected models. Built: 15 (updated):
 
 ```
 User (AbstractUser + role, avatar, phone, address fields)
+LoginAttempt (username unique, failures, last_failure)    # login lockout (updated)
 Category (name, slug, parent→Category self-FK null = top level)
 Brand (name, slug)
 Product (name, slug, description, price, stock, brand→Brand, category→Category,
@@ -177,8 +178,10 @@ ProductImage (product→Product, image, alt_text, order)
 ProductLayer (product→Product, image, label, z_order)      # optional: exploded-view parts
 Rating (user→User, product→Product, stars, review, created_at)  # unique(user, product)
 WishlistItem (user→User, product→Product)                       # unique(user, product)
-Cart (user→User 1:1) / CartItem (cart, product, quantity)
-Order (user→User, status, total, shipping fields, created_at)
+Cart (user→User 1:1)                                            # (updated: 2 models)
+CartItem (cart→Cart, product→Product, quantity)                 # unique(cart, product)
+Order (user→User, status, total, shipping fields, card_brand, card_last4,
+       payment_reference, created_at)                           # (updated)
 OrderItem (order, product→Product null, name_snapshot, price_snapshot, quantity)
 ProductView (user null, product, viewed_at, session_key)   # analytics + recommender
 SearchLog (user null, term, created_at, result_count)      # analytics + recommender
@@ -191,7 +194,7 @@ Relationships: Category 1—N Product; Brand 1—N Product; Product 1—N Produc
 ## 6. Isometric Interaction Spec
 
 - Assets: layered SVG (preferred) or WebP/PNG parts, same canvas size and shared isometric angle/origin so layers align. Layer order, bottom to top: case → PCB → plate → switches → keycaps.
-- Behaviour: as the hero scrolls into view, layers translate along the isometric Z axis (exploded), and recombine on scroll-down. Implemented with CSS transforms driven by a CSS scroll timeline where supported, with an `IntersectionObserver` + `requestAnimationFrame` JS fallback.
+- Behaviour: as the hero scrolls into view, layers translate along the isometric Z axis (exploded), and recombine on scroll-down. (updated) Implemented with CSS transforms driven by one passive `scroll` listener that writes a progress value (`--p`) through `requestAnimationFrame`. Deliberate deviation from the planned CSS scroll timeline with an `IntersectionObserver` fallback: scroll timelines are not available in every target browser, so one JS path was simpler to build, test and explain than two, and it also drives the per-layer sounds and step captions.
 - Accessibility: wrapped in a labelled figure with a text description; **`prefers-reduced-motion`** shows the static assembled illustration with no animation; content stays readable with images off.
 - Performance: only transform/opacity animated; SVG optimised; lazy-load below the fold; budget ≤ 300 KB for the hero art.
 - Mobile: fewer layers and shorter scroll distance on narrow screens.
@@ -213,10 +216,10 @@ Score = weighted sum of the three, computed with ORM `annotate` and `Count`; top
 
 ## 8. Administrator Analytics Spec
 
-Widgets (all driven by `GET /dashboard/api/stats/?from=&to=&category=`, JSON):
+Widgets (all driven by `GET /dashboard/admin/api/stats/?from=&to=&category=`, JSON) (updated):
 1. Total orders and revenue, plus a line chart of the last 30 days.
-2. Top 5 best-selling products.
-3. Top 5 highest-rated products.
+2. Top 10 best-selling products. (updated)
+3. Top 10 highest-rated products. (updated)
 4. Most viewed categories and most searched terms.
 5. Products with no views or no sales.
 6. New user registrations over time.
