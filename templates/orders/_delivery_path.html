@@ -1,0 +1,32 @@
+{# The demo delivery path of an order page (orders/tracking.py works it out). #}
+{# The steps are a real ordered list: screen readers read it as one, and it  #}
+{# is also what we see. orderpath.js draws the winding road through the     #}
+{# dots of the list and drives the truck along it; both drawings are hidden #}
+{# from screen readers, since the list already says everything.             #}
+<section class="delivery" aria-labelledby="delivery-title">
+  <div class="delivery-head">
+    <h2 id="delivery-title" class="delivery-title">Delivery</h2>
+    <p class="delivery-note">Demo tracking, not live</p>
+  </div>
+  <p class="delivery-stage">{{ delivery.summary }}</p>
+  {% if delivery.eta %}
+    <p class="delivery-eta quiet">Estimated arrival {{ delivery.eta|date:"l j F" }}</p>
+  {% endif %}
+
+  <div class="path{% if delivery.cancelled %} is-cancelled{% endif %}" data-current="{{ delivery.current }}">
+    <svg class="path-art" aria-hidden="true" focusable="false"></svg>
+    <ol class="path-steps">
+      {% for step in delivery.steps %}
+        <li class="path-step is-{{ step.state }}"{% if step.state == "current" %} aria-current="step"{% endif %}>
+          <span class="path-node" aria-hidden="true"></span>
+          <span class="path-label">{{ step.label }}</span>
+          {% if step.state == "done" %}<span class="visually-hidden">, done</span>
+          {% elif step.state == "upcoming" %}<span class="visually-hidden">, {% if delivery.cancelled %}not reached{% else %}not yet{% endif %}</span>{% endif %}
+          {% if step.state == "current" and delivery.cancelled %}<span class="path-stop">Cancelled</span>{% endif %}
+          {% if step.time %}<time class="path-time" datetime="{{ step.time|date:'c' }}">{{ step.time|date:"j M, H:i" }}</time>{% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+    <svg class="path-truck" aria-hidden="true" focusable="false"></svg>
+  </div>
+</section>
