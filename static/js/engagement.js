@@ -82,20 +82,67 @@
 
   onSubmit(ratingForm, async function () {
     announce("Saving your rating…");
-    const data = await postJson(ratingForm, {
+    const sent = {
       // The field holds text ("3.5"); the server wants the number 3.5.
       stars: Number(ratingForm.elements.stars.value),
       review: ratingForm.elements.review.value,
-    });
+    };
+    const data = await postJson(ratingForm, sent);
     // The average as stars (rounded to the nearest half) and as words.
     // toFixed(1) shows one decimal, like the page does: 4 becomes "4.0".
     const summary = document.getElementById("rating-summary");
     summary.querySelector(".stars").dataset.halves = Math.round(data.average * 2);
     summary.querySelector(".rating-words").textContent =
       "Rated " + data.average.toFixed(1) + " out of 5 (" + data.count + ")";
+    // The save worked, so the stars and words just sent are now stored
+    // (the server trims the spaces around the words, as trim() does).
+    showReview(sent.stars, sent.review.trim());
     announce("Your rating was saved.");
     sound("saved");
   });
+
+  // The months as Django's "j M Y" date writes them (6 Dec 2026).
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  // Put the user's saved review in the list of reviews, or update it
+  // there, without reloading. A rating with no words is taken out of the
+  // list. Every value goes in with textContent: plain text, never HTML.
+  function showReview(stars, text) {
+    const section = document.getElementById("reviews");
+    const template = document.getElementById("review-template");
+    if (!section || !template) {
+      return;
+    }
+    // The user's own review, if the list already has it. (querySelector
+    // does not look inside the <template>, so that copy is not found.)
+    let item = section.querySelector("[data-review-mine]");
+    if (!text) {
+      if (item) {
+        item.remove();
+      }
+    } else {
+      if (!item) {
+        // A first review: a copy of the empty one, which already holds
+        // the user's name, at the top of the list, dated today. An edit
+        // keeps the date the review was first written, like the server.
+        item = template.content.firstElementChild.cloneNode(true);
+        const now = new Date();
+        const date = item.querySelector(".review-date");
+        date.textContent = now.getDate() + " " + MONTHS[now.getMonth()] + " " + now.getFullYear();
+        date.setAttribute("datetime", now.toISOString());
+        section.querySelector("[data-review-list]").prepend(item);
+      }
+      item.querySelector(".stars").dataset.halves = Math.round(stars * 2);
+      // String(4) is "4" and String(3.5) is "3.5", as the page writes them.
+      item.querySelector(".review-stars-words").textContent = stars + " out of 5";
+      item.querySelector(".review-text").textContent = text;
+      item.classList.add("review-fresh");
+    }
+    // "No written reviews yet" shows only while the list is empty.
+    section.querySelector("[data-reviews-empty]").hidden =
+      section.querySelector(".review") !== null;
+  }
 
   onSubmit(wishlistForm, async function (button) {
     const data = await postJson(wishlistForm, {});

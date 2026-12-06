@@ -23,6 +23,11 @@ SCENES = {
 }
 DEFAULT_SCENE = ("img/switch.svg", 82, 73)
 
+# How many written reviews the product page shows; the rest fold away
+# behind "Show more".
+REVIEWS_SHOWN = 5
+
+
 def category_scene(category):
     """The scene of a top-level category: a dict with src, width and height."""
     src, width, height = SCENES.get(category.slug, DEFAULT_SCENE)
@@ -153,6 +158,22 @@ class ProductDetailView(DetailView):
             context["in_wishlist"] = WishlistItem.objects.filter(
                 user=user, product=self.object
             ).exists()
+            # An empty, unsaved review in the user's name: the page renders
+            # it into a <template> that engagement.js copies when the user
+            # writes their first review, so their name comes from here and
+            # the rating endpoint's answer needs nothing about people.
+            context["blank_review"] = Rating(user=user)
+        # The written reviews, newest first. A rating with no text has
+        # nothing to read, so it only counts in the average.
+        # select_related: the reviewer's name comes in the same query.
+        # ponytail: capped at 50; a product with more would need real paging.
+        reviews = list(
+            self.object.ratings.exclude(review="")
+            .select_related("user")
+            .order_by("-created_at")[:50]
+        )
+        context["reviews"] = reviews[:REVIEWS_SHOWN]
+        context["more_reviews"] = reviews[REVIEWS_SHOWN:]
         # "Builders also viewed": suggestions, without this product itself.
         context["recommended"] = recommend(user, exclude_product=self.object)
         return context
