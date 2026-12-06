@@ -552,7 +552,7 @@
   // The page that answers a form says how it went: "error" for a form
   // sent back with fields to fix (Django marks them aria-invalid and
   // lists the errors) or a "Problem:" notice; "success" for a "Done:"
-  // notice and the tick of a paid order. Each at most once (once()).
+  // notice and the landing key of a paid order. Each at most once (once()).
   // They sound only where the browser lets a page sound before a click
   // (see the loader below); elsewhere they are skipped, never kept.
   //
@@ -562,7 +562,8 @@
   const failed = document.querySelector(
     ".message-error, main [aria-invalid='true'], main .errorlist");
   const done = document.querySelector(".message-success");
-  const paid = document.querySelector(".paid-badge");
+  // The first view of a paid order only (.paid-celebrate): a reload is quiet.
+  const paid = document.querySelector(".paid-celebrate .paid-side .press");
   if (on) {
     make();
   }
@@ -573,14 +574,15 @@
     }, 300);
   }
   if (paid) {
-    // The badge pops in (site.css, paid-pop): the sound starts with it.
-    // Under reduced motion it does not pop, so it sounds on the timer.
+    // The blue key lands (site.css, paid-drop) and the key beside it
+    // starts to dip in that moment: the sound starts with the dip. Under
+    // reduced motion nothing moves, so it sounds on the timer.
     if (calm) {
       setTimeout(function () { once("success"); }, 300);
     } else {
       paid.addEventListener("animationstart", function () {
         once("success");
-      });
+      }, { once: true });
     }
   }
 
