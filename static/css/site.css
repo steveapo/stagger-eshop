@@ -2485,7 +2485,8 @@ main .phone-input input {
   font-size: 0.875rem;
 }
 
-/* After paying: the drawing of a product with a tick, then the heading. */
+/* After paying: three keycaps on a plate, the blue one with a tick, then */
+/* the heading. order_confirmation.html draws them.                       */
 .paid-head {
   display: grid;
   gap: 1rem 2rem;
@@ -2501,48 +2502,148 @@ main .phone-input input {
 
 .paid-head .page-head {
   margin: 0;
+  padding: 0;  /* the grid already places it beside the keys */
 }
 
-.paid-figure {
-  position: relative;
+.paid-scene {
+  display: block;
+  width: 100%;
   max-width: 12rem;
+  height: auto;
 }
 
-.paid-figure .product-picture {
-  margin: 0;
+/* On a phone the keys sit above the heading, a little smaller. */
+@media (max-width: 599px) {
+  .paid-scene { max-width: 8.5rem; }
 }
 
-/* The round tick in the corner of the drawing, in the accent blue. */
-.paid-badge {
-  position: absolute;
-  right: -0.625rem;
-  bottom: -0.625rem;
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  color: #fff;
-  background: var(--accent);
-  border: 3px solid var(--bg);
-  border-radius: 50%;
-  /* It waits 0.3s: the page has settled, and the audio is awake for the */
-  /* chime that clack.js starts with the pop.                            */
-  animation: paid-pop 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) 0.3s both;
+/* The plate the keys stand on, a tone under the page. */
+.paid-scene .plate .top { fill: #f6f6f3; }
+
+/* The blue key's place on the plate. At rest the key covers it. */
+.paid-seat { fill: var(--line); }
+
+/* The tick on the blue key, drawn in the accent like a legend. */
+.paid-tick {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.paid-badge .icon {
-  width: 1.5rem;
-  height: 1.5rem;
-  stroke-width: 2.5;
+/* --- The celebration, once, right after paying (.paid-celebrate) -------- */
+/*                                                                        */
+/* One second and a bit, only transform and opacity, so it stays smooth   */
+/* on a phone. The times, from the page load:                             */
+/*   0.10s  the blue key appears above its place and rises a little       */
+/*          (anticipation), then falls, stretched by its speed;           */
+/*   0.56s  it lands: it squashes, the other two keys dip with the blow   */
+/*          and clack.js plays "success" (it listens for their dip to     */
+/*          start), then it bounces once and settles (follow-through);    */
+/*   0.62s  the tick pops onto its top;                                   */
+/*   0.45s  the heading, then (0.6s) the order, rise into place.          */
+/* Everything is on the page from the start, so a click or a screen      */
+/* reader never waits for it.                                             */
+.paid-celebrate .paid-key {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;  /* squash against the plate */
+  animation: paid-drop 1.05s linear 0.1s both;
 }
 
-@keyframes paid-pop {
-  from { transform: scale(0.4); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+/* Its shadow on the plate darkens as it comes near. */
+.paid-celebrate .paid-seat {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: paid-near 0.46s cubic-bezier(0.5, 0, 0.9, 0.6) 0.1s both;
 }
 
+/* The other two keys take the blow, the far one a moment later. */
+.paid-celebrate .paid-side .press {
+  animation: paid-dip 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) 0.56s both;
+}
+.paid-celebrate .paid-side:last-of-type .press {
+  animation-delay: 0.6s;
+}
+
+.paid-celebrate .paid-tick {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: paid-tick 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) 0.62s both;
+}
+
+.paid-celebrate .page-head {
+  animation: paid-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s both;
+}
+.paid-celebrate + .with-summary {
+  animation: paid-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both;
+}
+
+/* Each step sets its own easing: slow at the top of the rise, faster   */
+/* and faster as it falls, springy after the landing.                   */
+@keyframes paid-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-34px);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(-40px) scale(0.97, 1.03);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
+  }
+  44% {
+    transform: translateY(0) scale(0.94, 1.08);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  50% {
+    transform: translateY(1px) scale(1.12, 0.84);
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.5, 1);
+  }
+  64% {
+    transform: translateY(-6px) scale(0.97, 1.04);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  77% {
+    transform: translateY(0) scale(1.04, 0.96);
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.5, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes paid-near {
+  from { opacity: 0; transform: scale(0.55); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes paid-dip {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(3px); }
+}
+
+@keyframes paid-tick {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes paid-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Asked for less motion: the keys at rest and the page as it is, at once. */
 @media (prefers-reduced-motion: reduce) {
-  .paid-badge { animation: none; }
+  .paid-celebrate .paid-key,
+  .paid-celebrate .paid-seat,
+  .paid-celebrate .paid-side .press,
+  .paid-celebrate .paid-tick,
+  .paid-celebrate .page-head,
+  .paid-celebrate + .with-summary {
+    animation: none;
+  }
 }
 
 /* A product that was bought: small picture, then name and quantity. */

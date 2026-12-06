@@ -4,18 +4,26 @@
 {% block title %}Payment received | Stagger{% endblock %}
 
 {% block content %}
-  {# The drawing of the first product bought, with a tick on it, beside the #}
-  {# heading. It repeats what the words say, so the picture's alt is empty. #}
-  <header class="paid-head">
-    {% with first=order.items.all.0 %}
-      <div class="paid-figure">
-        {% if first.product %}
-          {% include "catalog/_product_picture.html" with product=first.product picture_class="product-picture" alt="" %}
-        {% endif %}
-        <span class="paid-badge">{% include "icons/check.html" %}</span>
-      </div>
-    {% endwith %}
-    <div class="page-head">
+  {# Beside the heading, three keycaps on a plate; the middle one is blue  #}
+  {# and carries a tick. It repeats what the words say, so it is hidden    #}
+  {# from screen readers; the heading is announced (role="status").       #}
+  {# Right after paying ("celebrate", set once by the view) the page gets  #}
+  {# paid-celebrate: the blue key drops into its place, the others dip,    #}
+  {# and clack.js plays "success" as it lands. site.css, section "After    #}
+  {# paying", times it all. A reload shows the keys at rest.              #}
+  {# The shapes were worked out with iso.js's formula (block, one key 30px #}
+  {# wide), like the loader's keys, and written out here so the drawing   #}
+  {# needs no script.                                                      #}
+  <header class="paid-head{% if celebrate %} paid-celebrate{% endif %}">
+    <svg class="iso paid-scene" viewBox="-38 -44 128 116" aria-hidden="true" focusable="false">
+      <g class="plate"><polygon class="face left" points="-32.2,19.8 52.0,68.4 52.0,63.6 -32.2,15.0"/><polygon class="face right" points="84.2,49.8 52.0,68.4 52.0,63.6 84.2,45.0"/><polygon class="face top" points="0.0,-3.6 84.2,45.0 52.0,63.6 -32.2,15.0"/></g>
+      {# The blue key's place: its shadow while it falls. #}
+      <polygon class="paid-seat" points="26.0,16.8 48.8,30.0 26.0,43.2 3.1,30.0"/>
+      <g class="key paid-side"><g class="press"><polygon class="face left" points="-22.9,15.0 0.0,28.2 0.0,9.6 -16.6,0.0"/><polygon class="face right" points="22.9,15.0 0.0,28.2 0.0,9.6 16.6,0.0"/><polygon class="face top" points="0.0,-9.6 16.6,0.0 0.0,9.6 -16.6,0.0"/></g></g>
+      <g class="key accent paid-key"><g class="press"><polygon class="face left" points="3.1,30.0 26.0,43.2 26.0,24.6 9.4,15.0"/><polygon class="face right" points="48.8,30.0 26.0,43.2 26.0,24.6 42.6,15.0"/><polygon class="face top" points="26.0,5.4 42.6,15.0 26.0,24.6 9.4,15.0"/><path class="paid-tick" d="M17.8 15 L23 18.6 L34 11.2"/></g></g>
+      <g class="key paid-side"><g class="press"><polygon class="face left" points="29.1,45.0 52.0,58.2 52.0,39.6 35.3,30.0"/><polygon class="face right" points="74.8,45.0 52.0,58.2 52.0,39.6 68.6,30.0"/><polygon class="face top" points="52.0,20.4 68.6,30.0 52.0,39.6 35.3,30.0"/></g></g>
+    </svg>
+    <div class="page-head" role="status">
       <h1>Payment received</h1>
       <p>Thank you. Order #{{ order.pk }} is placed and will be packed soon.</p>
     </div>
