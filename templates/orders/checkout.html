@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Checkout | Stagger{% endblock %}
 
@@ -62,4 +63,9 @@
       <div><button class="button button-primary" type="submit">{% include "icons/lock.html" %} Pay &euro;{{ total }}</button></div>
     </form>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  {# defer: run the script after the page has been read. #}
+  <script src="{% static 'js/checkout.js' %}" defer></script>
 {% endblock %}
