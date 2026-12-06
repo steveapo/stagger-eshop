@@ -116,6 +116,65 @@ with `createsuperuser` has the role `user`, so it cannot enter until an
 administrator gives it the role `admin` on `/manage/users/`. The demo
 accounts do not have `is_staff` and cannot enter either.
 
+## How Bootstrap is used
+
+Bootstrap 5.3.8 is the base of the front end: its CSS and its JavaScript
+bundle load in `templates/base.html` from a pinned CDN build with integrity
+hashes. The site's own look (`static/css/site.css`, `home.css`) is a theme on
+top of it, set mostly through Bootstrap's CSS variables, so Bootstrap's
+parts take the site's greys, its one blue and its rounded corners.
+
+**Grid** (`.row`, `.col-*`, gutters, `order-*`):
+
+| Page | Layout |
+|---|---|
+| Cart, checkout | `.row` with `.col-lg` (lines or form) and `.col-lg-auto` (summary); on checkout `.order-lg-last` puts the summary, read first, on the right |
+| Profile, settings, password | `.row` with `.col-md` (form) and `.col-md-auto` `.order-md-first` (account card on the left) |
+| Dashboard | `.row .row-cols-1 .row-cols-md-2`, panels `.h-100` |
+| Log in, register | `.row .gx-md-5`, `.col-md-auto` (form) and `.col-md` (drawing) |
+| Statistics | filters in `.row .g-3` with `.col-md`; each chart and its table in `.col-lg-7` and `.col-lg-5`; the last three lists in `.row-cols-1 .row-cols-md-2 .row-cols-lg-3` |
+
+**Components:**
+
+- **Navbar**: the menu bar is a `.navbar .navbar-expand` with `.navbar-brand`,
+  `.navbar-nav` and `.nav-link`. It has no `.collapse`: on a 375px phone every
+  item (links, cart, speaker, picture) already fits, and a menu button would
+  hide them behind an extra tap.
+- **Dropdown** (Bootstrap's JavaScript): the account menu under the profile
+  picture uses `data-bs-toggle="dropdown"`, `.dropdown-menu`, `.dropdown-item`
+  and `.dropdown-divider`. Bootstrap opens and closes it, sets `aria-expanded`,
+  moves through the items with the arrow keys and closes it on Escape, on a
+  click outside or when Tab leaves it.
+- **Buttons**: `.btn .btn-primary` for the main action of a page,
+  `.btn .btn-outline-secondary` for quieter ones. (The shop and manage pages
+  still use the site's own `.button` classes, drawn the same.)
+- **Forms**: `templates/_form_fields.html` prints every field with
+  `.form-label`, `.form-control` or `.form-select`, `.form-text` for help and,
+  on a wrong field, `.is-invalid` with its errors in `.invalid-feedback`. The
+  filters in `accounts/templatetags/bootstrap_forms.py` add the classes
+  through Django's own `label_tag()` and `as_widget()`, so `aria-invalid` and
+  `aria-describedby` stay.
+- **Alerts**: the one-off notices are `.alert` with `.alert-success`,
+  `.alert-danger`, `.alert-warning` or `.alert-info` by the message's level;
+  a form's whole-form error is an `.alert-danger`.
+- **Utilities**: `.visually-hidden`, `.visually-hidden-focusable` (the skip
+  link), `.h-100`, `.d-block`, `.align-items-*`.
+
+**Theme** (in `site.css`): `--bs-body-*`, `--bs-border-color`,
+`--bs-border-radius` and the form colours on `:root`; `--bs-btn-*` on `.btn`,
+`.btn-primary` and `.btn-outline-secondary`; `--bs-navbar-*` and
+`--bs-nav-link-*` on the menu bar; `--bs-dropdown-*` on the account menu;
+`--bs-alert-*` on the notices; `--bs-gutter-x` and `--bs-gutter-y` where a
+layout needs a gap that Bootstrap's spacing scale lacks. The few places where
+Bootstrap writes a value directly (the blue glow around a focused field or
+link) are overridden with the site's dark focus ring. Everything works under
+the strict Content-Security-Policy: no inline styles or scripts, and the
+dropdown uses `data-bs-display="static"`, so its place comes from the
+stylesheet.
+
+Before and after screenshots of the main pages, at 1280px and 375px, are in
+`docs/screenshots/bootstrap/`.
+
 ## How the recommender ranks products
 
 The code and a worked example are in `recommender/services.py`. In short,
