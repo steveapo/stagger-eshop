@@ -28,6 +28,11 @@ from .services import (
 )
 
 
+# Session key: the number of the order just paid, until its confirmation
+# page has been shown once.
+JUST_PAID = "just_paid"
+
+
 def cart_summary(user):
     """Return the user's cart lines and their total for a template.
 
@@ -172,6 +177,8 @@ class CheckoutView(LoginRequiredMixin, FormView):
         except InsufficientStockError as error:
             messages.error(self.request, stock_message(error.product))
             return redirect("cart")
+        # The confirmation page celebrates this order once (see below).
+        self.request.session[JUST_PAID] = order.pk
         # Redirect after the POST, so reloading the next page cannot pay twice.
         return redirect("order_confirmation", pk=order.pk)
 
@@ -212,3 +219,14 @@ class OrderConfirmationView(OrderDetailView):
     """
 
     template_name = "orders/order_confirmation.html"
+
+    def get_context_data(self, **kwargs):
+        """Celebrate only the first view right after paying.
+
+        The checkout leaves the order's number in the session; this page
+        takes it out again, so a reload, or a visit later from the order
+        list, shows the same page without the animation and the sound.
+        """
+        context = super().get_context_data(**kwargs)
+        context["celebrate"] = self.request.session.pop(JUST_PAID, None) == self.object.pk
+        return context
