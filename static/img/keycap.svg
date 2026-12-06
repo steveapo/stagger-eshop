@@ -1,0 +1,129 @@
+<!-- Written by make-svgs.cjs from the "grip" drawing of iso.js. Do not edit it by hand. -->
+<svg class="iso" xmlns="http://www.w3.org/2000/svg" viewBox="-30 -15 60 49" width="60" height="49" aria-hidden="true">
+<style>
+:root {
+  --bg: #fcfcfb;       /* page background */
+  --surface: #ffffff;  /* cards and panels */
+  --ink: #0f0f12;      /* main text: 18.6:1 on bg */
+  --muted: #5c5c66;    /* secondary text: 6.5:1 on bg */
+  --line: #e7e7e4;     /* borders and dividers (decorative) */
+  --accent: #1d4ed8;   /* links and the main button: 6.5:1 on bg */
+  --danger: #b42318;   /* errors and delete buttons: 6.4:1 on bg */
+  --field-line: #85858f;  /* edge of form fields: 3.6:1 on bg */
+
+  /* Fonts already on the visitor's device: nothing to download. */
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius: 0.625rem;  /* rounded corners of cards and buttons */
+
+  /* Bootstrap reads these variables, so its own parts follow our colours. */
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: var(--font-text);
+  --bs-border-color: var(--line);
+}
+/* Drawings: the lines and colours of the pictures iso.js makes, on the */
+/* home page and on the cards of the shop.                              */
+:root {
+  --stroke: #6b6b75;  /* the lines of the drawings */
+  --tint: #e3eafc;    /* the pale blue of the accent parts */
+}
+
+/* A drawing is a picture, not text: its letters can never be selected. */
+/* Without this, a double click or a fast run of clicks on the keys     */
+/* paints their legends in the blue of a text selection, and Select All */
+/* (Cmd+A) does too. Every drawing iso.js makes is an svg.iso, so this  */
+/* one rule covers the hero, the loader, the cards, the product page,   */
+/* the large view, the dashboard and the suggestions. Page text stays   */
+/* selectable. (The legends already let clicks through to their key:   */
+/* see "pointer-events: none" on .legend below.)                       */
+.iso {
+  -webkit-user-select: none;  /* Safari */
+  user-select: none;
+}
+
+/* Every drawing is made of flat faces with a thin outline. */
+.iso .face {
+  fill: var(--bg);
+  stroke: var(--stroke);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;  /* lines stay thin when the drawing is large */
+}
+
+/* Sides that face right are a tone darker, as if lit from the left. */
+.iso .right { fill: #f1f1ee; }
+.iso .case .right { fill: #e9e9e5; }
+
+/* The inside of a tray: the keyboard case and the travel case. */
+.iso .recess {
+  fill: #f1f1ee;
+  stroke: var(--stroke);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The blue parts. */
+.iso .accent .face {
+  fill: var(--tint);
+  stroke: var(--accent);
+}
+
+/* The rounded wall of a blue part (the puller's finger ring), a tone */
+/* darker than its face.                                              */
+.iso .accent .side { fill: #c9d6f7; }
+
+/* The letter on a key. */
+.iso .legend {
+  font: 600 8px var(--font-text);
+  fill: var(--stroke);
+  pointer-events: none;  /* a click goes through to the key under it */
+}
+.iso .legend.small { font-size: 4.5px; }
+.iso .accent .legend { fill: var(--accent); }
+
+/* Small flat marks: the dish of a cap, a hole in the plate, a sensor. */
+.iso .dish,
+.iso .hole {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.iso .hole { stroke: var(--stroke); }
+.iso .accent .dish { stroke: #b9c8f3; }
+.iso .sensor { fill: var(--accent); }
+
+/* The cable of the split keyboard: a line, never filled. */
+.iso .cable {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The shadow is filled with thin slanted lines instead of grey. */
+.iso .shadow { fill: url(#iso-hatch); }
+.iso .hatch-line { stroke: #c9c9c4; stroke-width: 1; }
+
+/* The LED: a small coloured square on the sensor board, one for each    */
+/* key. You see it when the layers are apart. hsl() builds its colour    */
+/* from --hue, which iso.js sets from the place of the key.              */
+.iso .led polygon {
+  fill: hsl(var(--hue) 95% 58%);
+  stroke: hsl(var(--hue) 80% 42%);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Details of the single keycaps: grip dots, and the clear shell whose   */
+/* sides let the core show through.                                      */
+.iso .dot { fill: var(--accent); }
+.iso .clear .left,
+.iso .clear .right { fill-opacity: 0.35; }
+.notes { display: none; }
+</style>
+<g class="key"><g class="press"><g class="accent"><polygon class="face left" points="0.0,12.0 5.2,15.0 5.2,6.0 0.0,3.0"/><polygon class="face right" points="10.4,12.0 5.2,15.0 5.2,6.0 10.4,3.0"/><polygon class="face top" points="5.2,0.0 10.4,3.0 5.2,6.0 0.0,3.0"/><polygon class="face left" points="-10.4,12.0 5.2,21.0 5.2,12.0 -10.4,3.0"/><polygon class="face right" points="10.4,18.0 5.2,21.0 5.2,12.0 10.4,9.0"/><polygon class="face top" points="-5.2,0.0 10.4,9.0 5.2,12.0 -10.4,3.0"/><polygon class="face left" points="-10.4,18.0 -5.2,21.0 -5.2,12.0 -10.4,9.0"/><polygon class="face right" points="0.0,18.0 -5.2,21.0 -5.2,12.0 0.0,9.0"/><polygon class="face top" points="-5.2,6.0 0.0,9.0 -5.2,12.0 -10.4,9.0"/></g><g class="accent lift1"><polygon class="face left" points="-26.0,15.0 0.0,30.0 0.0,10.8 -0.6,10.7 -1.2,10.6 -1.8,10.5 -2.3,10.4 -2.9,10.2 -3.5,10.1 -4.1,9.9 -4.7,9.7 -5.3,9.5 -5.8,9.2 -6.4,9.0 -7.0,8.7 -7.6,8.4 -8.2,8.1 -8.8,7.8 -9.4,7.5 -9.9,7.2 -10.5,6.8 -11.1,6.4 -11.7,6.0 -12.3,5.6 -12.9,5.2 -13.4,4.7 -14.0,4.3 -14.6,3.8 -15.2,3.3 -15.8,2.8 -16.4,2.3 -17.0,1.7 -17.5,1.2 -18.1,0.6 -18.7,0.0"/><polygon class="face right" points="26.0,15.0 0.0,30.0 0.0,10.8 18.7,0.0"/><polygon class="face top" points="0.0,-10.8 0.6,-10.2 1.2,-9.6 1.8,-9.1 2.3,-8.5 2.9,-8.0 3.5,-7.5 4.1,-7.0 4.7,-6.5 5.3,-6.1 5.8,-5.6 6.4,-5.2 7.0,-4.8 7.6,-4.4 8.2,-4.0 8.8,-3.6 9.4,-3.3 9.9,-3.0 10.5,-2.7 11.1,-2.4 11.7,-2.1 12.3,-1.8 12.9,-1.6 13.4,-1.3 14.0,-1.1 14.6,-0.9 15.2,-0.7 15.8,-0.6 16.4,-0.4 17.0,-0.3 17.5,-0.2 18.1,-0.1 18.7,0.0 0.0,10.8 -0.6,10.7 -1.2,10.6 -1.8,10.5 -2.3,10.4 -2.9,10.2 -3.5,10.1 -4.1,9.9 -4.7,9.7 -5.3,9.5 -5.8,9.2 -6.4,9.0 -7.0,8.7 -7.6,8.4 -8.2,8.1 -8.8,7.8 -9.4,7.5 -9.9,7.2 -10.5,6.8 -11.1,6.4 -11.7,6.0 -12.3,5.6 -12.9,5.2 -13.4,4.7 -14.0,4.3 -14.6,3.8 -15.2,3.3 -15.8,2.8 -16.4,2.3 -17.0,1.7 -17.5,1.2 -18.1,0.6 -18.7,0.0"/><polygon class="dot" points="0.7,-5.6 0.3,-5.5 -0.3,-5.5 -0.7,-5.6 -1.0,-5.9 -1.0,-6.2 -0.7,-6.5 -0.3,-6.6 0.3,-6.6 0.7,-6.5 1.0,-6.2 1.0,-5.9"/><polygon class="dot" points="3.8,-3.1 3.4,-3.0 2.9,-3.0 2.4,-3.1 2.1,-3.4 2.1,-3.7 2.4,-4.0 2.9,-4.1 3.4,-4.1 3.8,-4.0 4.1,-3.7 4.1,-3.4"/><polygon class="dot" points="7.0,-1.1 6.5,-0.9 6.0,-0.9 5.5,-1.1 5.2,-1.3 5.2,-1.7 5.5,-1.9 6.0,-2.1 6.5,-2.1 7.0,-1.9 7.2,-1.7 7.2,-1.3"/><polygon class="dot" points="10.1,0.5 9.6,0.6 9.1,0.6 8.6,0.5 8.4,0.2 8.4,-0.1 8.6,-0.4 9.1,-0.5 9.6,-0.5 10.1,-0.4 10.3,-0.1 10.3,0.2"/><polygon class="dot" points="13.2,1.6 12.7,1.7 12.2,1.7 11.7,1.6 11.5,1.3 11.5,1.0 11.7,0.7 12.2,0.6 12.7,0.6 13.2,0.7 13.5,1.0 13.5,1.3"/><polygon class="dot" points="-2.4,-3.8 -2.9,-3.7 -3.4,-3.7 -3.8,-3.8 -4.1,-4.1 -4.1,-4.4 -3.8,-4.7 -3.4,-4.8 -2.9,-4.8 -2.4,-4.7 -2.1,-4.4 -2.1,-4.1"/><polygon class="dot" points="0.7,-1.3 0.3,-1.2 -0.3,-1.2 -0.7,-1.3 -1.0,-1.6 -1.0,-1.9 -0.7,-2.2 -0.3,-2.3 0.3,-2.3 0.7,-2.2 1.0,-1.9 1.0,-1.6"/><polygon class="dot" points="3.8,0.7 3.4,0.9 2.9,0.9 2.4,0.7 2.1,0.5 2.1,0.1 2.4,-0.1 2.9,-0.3 3.4,-0.3 3.8,-0.1 4.1,0.1 4.1,0.5"/><polygon class="dot" points="7.0,2.3 6.5,2.4 6.0,2.4 5.5,2.3 5.2,2.0 5.2,1.7 5.5,1.4 6.0,1.3 6.5,1.3 7.0,1.4 7.2,1.7 7.2,2.0"/><polygon class="dot" points="10.1,3.4 9.6,3.5 9.1,3.5 8.6,3.4 8.4,3.1 8.4,2.8 8.6,2.5 9.1,2.4 9.6,2.4 10.1,2.5 10.3,2.8 10.3,3.1"/><polygon class="dot" points="-5.5,-2.0 -6.0,-1.9 -6.5,-1.9 -7.0,-2.0 -7.2,-2.3 -7.2,-2.6 -7.0,-2.9 -6.5,-3.0 -6.0,-3.0 -5.5,-2.9 -5.2,-2.6 -5.2,-2.3"/><polygon class="dot" points="-2.4,0.5 -2.9,0.6 -3.4,0.6 -3.8,0.5 -4.1,0.2 -4.1,-0.1 -3.8,-0.4 -3.4,-0.5 -2.9,-0.5 -2.4,-0.4 -2.1,-0.1 -2.1,0.2"/><polygon class="dot" points="0.7,2.5 0.3,2.7 -0.3,2.7 -0.7,2.5 -1.0,2.3 -1.0,1.9 -0.7,1.7 -0.3,1.5 0.3,1.5 0.7,1.7 1.0,1.9 1.0,2.3"/><polygon class="dot" points="3.8,4.1 3.4,4.2 2.9,4.2 2.4,4.1 2.1,3.8 2.1,3.5 2.4,3.2 2.9,3.1 3.4,3.1 3.8,3.2 4.1,3.5 4.1,3.8"/><polygon class="dot" points="7.0,5.2 6.5,5.3 6.0,5.3 5.5,5.2 5.2,4.9 5.2,4.6 5.5,4.3 6.0,4.2 6.5,4.2 7.0,4.3 7.2,4.6 7.2,4.9"/><polygon class="dot" points="-8.6,-0.2 -9.1,-0.1 -9.6,-0.1 -10.1,-0.2 -10.3,-0.5 -10.3,-0.8 -10.1,-1.1 -9.6,-1.2 -9.1,-1.2 -8.6,-1.1 -8.4,-0.8 -8.4,-0.5"/><polygon class="dot" points="-5.5,2.3 -6.0,2.4 -6.5,2.4 -7.0,2.3 -7.2,2.0 -7.2,1.7 -7.0,1.4 -6.5,1.3 -6.0,1.3 -5.5,1.4 -5.2,1.7 -5.2,2.0"/><polygon class="dot" points="-2.4,4.3 -2.9,4.5 -3.4,4.5 -3.8,4.3 -4.1,4.1 -4.1,3.7 -3.8,3.5 -3.4,3.3 -2.9,3.3 -2.4,3.5 -2.1,3.7 -2.1,4.1"/><polygon class="dot" points="0.7,5.9 0.3,6.0 -0.3,6.0 -0.7,5.9 -1.0,5.6 -1.0,5.3 -0.7,5.0 -0.3,4.9 0.3,4.9 0.7,5.0 1.0,5.3 1.0,5.6"/><polygon class="dot" points="3.8,7.0 3.4,7.1 2.9,7.1 2.4,7.0 2.1,6.7 2.1,6.4 2.4,6.1 2.9,6.0 3.4,6.0 3.8,6.1 4.1,6.4 4.1,6.7"/><polygon class="dot" points="-11.7,1.6 -12.2,1.7 -12.7,1.7 -13.2,1.6 -13.5,1.3 -13.5,1.0 -13.2,0.7 -12.7,0.6 -12.2,0.6 -11.7,0.7 -11.5,1.0 -11.5,1.3"/><polygon class="dot" points="-8.6,4.1 -9.1,4.2 -9.6,4.2 -10.1,4.1 -10.3,3.8 -10.3,3.5 -10.1,3.2 -9.6,3.1 -9.1,3.1 -8.6,3.2 -8.4,3.5 -8.4,3.8"/><polygon class="dot" points="-5.5,6.1 -6.0,6.3 -6.5,6.3 -7.0,6.1 -7.2,5.9 -7.2,5.5 -7.0,5.3 -6.5,5.1 -6.0,5.1 -5.5,5.3 -5.2,5.5 -5.2,5.9"/><polygon class="dot" points="-2.4,7.7 -2.9,7.8 -3.4,7.8 -3.8,7.7 -4.1,7.4 -4.1,7.1 -3.8,6.8 -3.4,6.7 -2.9,6.7 -2.4,6.8 -2.1,7.1 -2.1,7.4"/><polygon class="dot" points="0.7,8.8 0.3,8.9 -0.3,8.9 -0.7,8.8 -1.0,8.5 -1.0,8.2 -0.7,7.9 -0.3,7.8 0.3,7.8 0.7,7.9 1.0,8.2 1.0,8.5"/></g></g></g></svg>
