@@ -2455,6 +2455,20 @@ main .phone-input input {
   padding-left: 1.25rem;
 }
 
+/* The "Fill demo data" button and the line that says what it does. */
+.demo-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.875rem;
+  font-size: 0.875rem;
+}
+
+.demo-fill[hidden] {
+  display: none;
+}
+
 .test-cards code {
   font-family: var(--font-mono);
   white-space: nowrap;
