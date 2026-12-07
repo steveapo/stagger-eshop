@@ -276,11 +276,9 @@ class ReviewFilterForm(forms.Form):
         queryset=Product.objects.filter(ratings__isnull=False).distinct().order_by("name"),
         required=False,
         empty_label="All products",
-        widget=forms.Select(attrs={"class": "form-select"}),
     )
     has_text = forms.ChoiceField(
         choices=HAS_TEXT_CHOICES,
         required=False,
         label="Review text",
-        widget=forms.Select(attrs={"class": "form-select"}),
     )
