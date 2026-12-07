@@ -71,7 +71,7 @@ BRANDS = ["Stagger", "Varnel", "Loomwick", "Ferrow"]
 # switches a switch type; the pages use that to tell the kinds apart.
 PRODUCTS = [
     ("Field 60", "Field 60", "169.00", 14, "Stagger", "white", "60", "linear",
-     "The magnetic gaming keyboard. You choose how deep a key goes before it fires, from 0.5 to 3.5 mm."),
+     "The magnetic gaming keyboard. You choose how deep a key goes before it fires, from 0.1 to 4.0 mm."),
     ("Field Work", "Field Work", "219.00", 8, "Stagger", "grey", "65", "tactile",
      "A split keyboard for people who write code all day. Two halves, set as far apart as your shoulders."),
     ("Grip keycap", "Single Keycaps", "4.90", 80, "Stagger", "blue", "", "",
