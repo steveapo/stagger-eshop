@@ -2,12 +2,14 @@
 
 import shutil
 import tempfile
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
-from catalog.management.commands.seed_demo import DEMO_PASSWORD, DEMO_USERS
+from catalog.management.commands.seed_demo import DEMO_PASSWORD, DEMO_USERS, is_demo_file
 from catalog.models import Brand, Category, Product, ProductImage
 from engagement.models import ProductView, Rating, SearchLog, WishlistItem
 from orders.models import Order, OrderItem
@@ -139,3 +141,45 @@ class SeedDemoTests(TestCase):
         add_to_cart(user, product, 2)
         seed()
         self.assertEqual(list(user.cart.items.values_list("product__slug", "quantity")), [("spare", 2)])
+
+    def test_refresh_images_replaces_only_seeded_pictures(self):
+        """--refresh-images swaps the seeded files and keeps an admin's own."""
+        seed()
+        mat = Product.objects.get(slug="desk-mat")
+        old_mat = Path(mat.iso_image.path)
+        keyboard = Product.objects.get(slug="field-60")
+        old_gallery = [Path(p.image.path) for p in keyboard.images.all()]
+        # An admin re-pictures the travel case and adds to the Field Work gallery.
+        case = Product.objects.get(slug="travel-case")
+        case.iso_image.save("my-photo.png", ContentFile(b"png"), save=True)
+        work = Product.objects.get(slug="field-work")
+        work_gallery = sorted(work.images.values_list("image", flat=True))
+        extra = ProductImage(product=work, alt_text="Mine", order=9)
+        extra.image.save("desk-shot.png", ContentFile(b"png"), save=True)
+
+        # The old files are deleted after the commit; run those callbacks.
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("seed_demo", "--refresh-images", verbosity=0)
+
+        mat.refresh_from_db()
+        self.assertTrue(mat.iso_image)
+        self.assertNotEqual(Path(mat.iso_image.path), old_mat)
+        self.assertTrue(Path(mat.iso_image.path).exists())
+        self.assertFalse(old_mat.exists(), "the old seeded file is deleted")
+        self.assertEqual(keyboard.images.count(), len(old_gallery))
+        self.assertFalse(any(path.exists() for path in old_gallery))
+        case.refresh_from_db()
+        self.assertEqual(case.iso_image.name, "products/iso/my-photo.png")
+        self.assertTrue(Path(case.iso_image.path).exists())
+        self.assertEqual(sorted(work.images.exclude(pk=extra.pk).values_list("image", flat=True)), work_gallery)
+
+    def test_demo_file_names(self):
+        """A seeded name is known with or without the random part a storage adds."""
+        folder = "products/iso/"
+        self.assertTrue(is_demo_file("products/iso/desk-mat.png", folder, "desk-mat"))
+        self.assertTrue(is_demo_file("products/iso/desk-mat_Ab3dE9x.png", folder, "desk-mat"))
+        blob = "https://x.public.blob.vercel-storage.com/products/iso/desk-mat-Q8f2kLm0aZpR4tY.png"
+        self.assertTrue(is_demo_file(blob, folder, "desk-mat"))
+        self.assertFalse(is_demo_file("products/iso/desk-mat-photo.png", folder, "desk-mat"))
+        self.assertFalse(is_demo_file("products/iso/my-desk-mat.png", folder, "desk-mat"))
+        self.assertFalse(is_demo_file("products/gallery/desk-mat.png", folder, "desk-mat"))
