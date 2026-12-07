@@ -2,7 +2,9 @@
 
 Measurements and check results to quote in the project report. The first
 part was recorded locally on the branch `foundation/hardening-docs`. The
-second part can only be measured on the live site and is still empty.
+last part, "Recorded 7 December 2026", is the latest: Lighthouse on the
+live site, the deployment check, the production checks and the test map.
+Where an older number and a newer one differ, quote the newer one.
 
 ## Recorded locally (26 November 2026)
 
@@ -111,23 +113,154 @@ after PR 40 was deployed (mobile is the default settings, desktop is
 96) and a layout shift on the desktop shop page (Performance 91); both were
 fixed in PR 40.
 
-## To fill in after the production deploy
+## Recorded 7 December 2026
 
-Everything in this part is a placeholder. Nothing below has been measured.
+Everything below was measured against `main` at `b37489b` (PR 76) and the
+live site as deployed from it. The live checks used only public requests
+with no login.
+
+### Lighthouse on the live site
+
+Lighthouse CLI 13.7.0, headless Chrome, against
+https://stagger-eshop.vercel.app on 7 December 2026. Mobile is the default
+settings (throttled phone), desktop is `--preset=desktop`. One run per page
+and setting unless noted.
+
+| Page | Setting | Performance | Accessibility | Best Practices | SEO |
+|---|---|---|---|---|---|
+| Home `/` | mobile | 97 | 100 | 100 | 100 |
+| Home `/` | desktop | 99 | 100 | 100 | 100 |
+| Shop `/products/` | mobile | 97 | 100 | 100 | 100 |
+| Shop `/products/` | desktop | 98 | 100 | 100 | 100 |
+| Product `/products/field-60/` | mobile | 83 (second run: 92) | 100 | 100 | 100 |
+| Product `/products/field-60/` | desktop | 95 | 100 | 100 | 100 |
+| Login `/accounts/login/` | mobile | 99 | 100 | 100 | 63 |
+| Login `/accounts/login/` | desktop | 100 | 100 | 100 | 66 |
+| Category `/category/keyboards/` | mobile | 90 | 100 | 100 | 100 |
+| Category `/category/keyboards/` | desktop | 98 | 100 | 100 | 100 |
+
+The site has no FAQ or other text-only page, so the category page stands in
+as the fifth public page. The first mobile run of the category page stopped
+with a Lighthouse trace error (`NO_NAVSTART`, no scores); the row above is
+the re-run.
+
+Audits that failed in a category under 90:
+
+- Product, mobile, Performance 83: Largest Contentful Paint 4.2 s (score 0.44).
+- Product, mobile, Performance 83: Speed Index 4.2 s (score 0.78).
+- Login, mobile and desktop, SEO 63 and 66: "Page is blocked from indexing".
+
+Why:
+
+- Product page: the largest element is the product picture, a PNG served
+  from the Blob store. Lighthouse splits its time into about 2.0 s of
+  "resource load delay" and 0.3 s of download, and notes the `<img>` has no
+  `fetchpriority="high"`. A second mobile run gave 92 (LCP 2.9 s), so the
+  number moves with network timing.
+- Login page: `robots.txt` has `Disallow: /accounts/` on purpose, so that
+  personal pages stay out of search engines. The page has no `noindex` meta
+  tag or header; the robots file alone causes the audit to fail. This is the
+  intended behaviour, not a fault.
+
+The "Browser errors were logged to the console" audit passed on all ten
+runs, so no Content-Security-Policy violation was reported on these public
+pages.
+
+### Django's deployment check
+
+Settings read from the environment (see the top of `stagger/settings.py`):
+`SECRET_KEY` (required when `DEBUG` is off), `DEBUG`, `ALLOWED_HOSTS`,
+`CSRF_TRUSTED_ORIGINS`, and `DATABASE_URL` (required when `DEBUG` is off).
+`BLOB_READ_WRITE_TOKEN` is optional and only picks the upload storage.
+
+```bash
+DEBUG=False SECRET_KEY=<60 random characters, thrown away> DATABASE_URL=sqlite:///<scratch file> ALLOWED_HOSTS=stagger-eshop.vercel.app CSRF_TRUSTED_ORIGINS=https://stagger-eshop.vercel.app python manage.py check --deploy
+```
+
+```
+System check identified no issues (0 silenced).
+```
+
+No warnings, so nothing needs explaining. The screenshot of this output for
+the report still has to be taken.
 
 ### Production checks
 
+All with public requests (`curl` or a browser), no login.
+
 | Check | How | Result |
 |---|---|---|
-| HTTPS | Open `https://stagger-eshop.vercel.app/`; the browser shows a valid certificate | _to fill in after the production deploy_ |
-| Redirect to HTTPS | Open `http://stagger-eshop.vercel.app/`; the address changes to `https://` | _to fill in after the production deploy_ |
-| HSTS header | `curl -sI https://stagger-eshop.vercel.app/` shows `Strict-Transport-Security` | _to fill in after the production deploy_ |
-| Policy header | The same command shows `Content-Security-Policy` | _to fill in after the production deploy_ |
-| No policy violations | Open the pages listed above with the console open | _to fill in after the production deploy_ |
-| 404 page | Open `/no-such-page/`; our own page appears, with no debug details | _to fill in after the production deploy_ |
-| 403 page | Log in as `user_demo` and open `/manage/`; our own page appears | _to fill in after the production deploy_ |
-| 500 page | If one can be caused safely: our own page appears, styled | _to fill in after the production deploy_ |
-| Login redirects | Open `/dashboard/` logged out; the login page appears and returns to the dashboard after login | _to fill in after the production deploy_ |
-| Django admin gate | Log in as `admin_demo` and open `/admin/`; the admin login page appears, not the admin | _to fill in after the production deploy_ |
-| Uploaded image survives a redeploy | Add an image to a product on `/manage/`, redeploy, open the product again | _to fill in after the production deploy_ |
-| Uploaded image is shown | The same image loads from `*.public.blob.vercel-storage.com` with no policy violation | _to fill in after the production deploy_ |
+| HTTPS | `curl -sI https://stagger-eshop.vercel.app/` | Pass: `HTTP/2 200` over a valid certificate |
+| Redirect to HTTPS | `curl -sI http://stagger-eshop.vercel.app/` | Pass: `308 Permanent Redirect`, `Location: https://stagger-eshop.vercel.app/` (done by Vercel before the request reaches Django; `SECURE_SSL_REDIRECT` is also on) |
+| HSTS header | Same `curl -sI` on the https address | Pass: `strict-transport-security: max-age=31536000; includeSubDomains; preload` |
+| Other security headers | Same command | Pass: `x-frame-options: DENY`, `x-content-type-options: nosniff`, `referrer-policy: same-origin`, `cross-origin-opener-policy: same-origin` |
+| Policy header | Same command | Pass: `content-security-policy` is present and identical to the one recorded on 26 November |
+| No policy violations | Lighthouse "errors in console" audit on the five public pages above | Pass on all ten runs. Pages behind a login were not checked |
+| 404 page | `curl https://stagger-eshop.vercel.app/no-such-page/` | Pass: status 404, title "Page not found \| Stagger" (`templates/404.html`) |
+| DEBUG off | The same 404 response | Pass: no Django debug page (no "Using the URLconf", no traceback in the body) |
+| Login redirect, member pages | `curl -s -o /dev/null -w "%{http_code} %{redirect_url}"` on each address, logged out | Pass: `/accounts/profile/`, `/dashboard/`, `/orders/` and `/checkout/` all answer 302 to `/accounts/login/?next=<the page>` |
+| Staff areas, logged out | Same, on `/manage/` and `/dashboard/admin/` | Pass: both 302 to `/accounts/login/?next=...`; no staff page is shown |
+| Django admin, logged out | Same, on `/admin/` | Pass: 302 to `/admin/login/?next=/admin/` |
+| Static files hashed | Links in the home page's HTML | Pass: e.g. `/static/css/site.cea3547d2bd2.css`, `/static/js/clack.9d9479422bd3.js`, `/static/img/favicon.7e1722463884.svg` |
+| Product images from Blob | `<img>` addresses on `/products/field-60/`, then `curl -sI` on one | Pass: `https://icnoxml1c03jgiwz.public.blob.vercel-storage.com/products/...png`, `200`, `content-type: image/png` |
+| robots.txt | `curl https://stagger-eshop.vercel.app/robots.txt` | Pass: 200; disallows `/manage/`, `/dashboard/`, `/admin/`, `/accounts/`, `/cart/`, `/checkout/`, `/orders/`; allows the rest |
+| Demo data, categories | Category links on `/products/` | Pass: 3 (Accessories, Keyboards, Keycaps) |
+| Demo data, products | Product links on `/products/` pages 1 and 2 (page 3 is 404) | Pass: 21 products; per category 8 + 2 + 11 = 21 |
+
+Seen in passing: hashed static files are served by Vercel's CDN with
+`cache-control: public, max-age=0, must-revalidate` (plus an `etag`), not
+the ten-year `immutable` header that the comment in `stagger/settings.py`
+describes for WhiteNoise. Files are revalidated rather than re-downloaded,
+so nothing is broken, but the comment does not match what the live site
+sends.
+
+Not checked here, because each needs a login or a change on the live site:
+the 403 page for `user_demo` on `/manage/`, the Django admin refusing
+`admin_demo`, the redirect back after a real login, an image upload
+surviving a redeploy, and policy violations on pages behind a login.
+
+### Checked from the code, not on the live site
+
+| Item | Where |
+|---|---|
+| Custom 500 page | `templates/500.html` (its own inline `<style>`, allowed by the hash in the policy). Django uses it by name when `DEBUG` is off. Tested by `stagger/tests/test_errors.py`, `ErrorPageTests.test_500_page_is_custom`, which raises a deliberate error with `DEBUG` off |
+| Custom 403 page | `templates/403.html`; `accounts/mixins.py` raises `PermissionDenied` for a logged-in user with the wrong role |
+| Secrets in environment variables | `stagger/settings.py`: `SECRET_KEY`, `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN` are read from the environment; the site refuses to start without `SECRET_KEY` and `DATABASE_URL` when `DEBUG` is off |
+| `DEBUG` off by default | `stagger/settings.py`: only the exact value `True` turns it on |
+| `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | `stagger/settings.py`, comma-separated lists from the environment |
+| HTTPS settings | `stagger/settings.py`, when `DEBUG` is off: `SECURE_SSL_REDIRECT`, `SECURE_PROXY_SSL_HEADER`, secure session and CSRF cookies, HSTS for one year with subdomains and preload |
+| Redirects after login and logout | `stagger/settings.py`: `LOGIN_URL = "login"`, `LOGIN_REDIRECT_URL = "dashboard"`, `LOGOUT_REDIRECT_URL = "home"`. Tested by `accounts/tests/test_auth.py`, `LoginLogoutTests` |
+| Demo accounts | `catalog/management/commands/seed_demo.py`, `DEMO_USERS`: `admin_demo` (role `admin`), `staff_demo` (role `privileged`), `user_demo` (role `user`), plus `customer2` to `customer5`. All share the demo password set in that file. Run with `python manage.py seed_demo`; tested by `catalog/tests/test_seed.py` |
+
+### Tests
+
+```bash
+DEBUG=True python manage.py test
+```
+
+```
+Found 457 test(s).
+System check identified no issues (0 silenced).
+Ran 457 tests in 60.068s
+OK
+```
+
+Test map. The numbers are the `test_` methods in each file; they add up to
+457.
+
+| Feature in the brief | Test files (classes) | Tests |
+|---|---|---|
+| Catalogue | `catalog/tests/test_models.py` (CategoryTests, ProductTests), `test_home.py` (HomePageTests), `test_nav_reviews.py` (CategoryMenuTests, CategorySceneTests, ReviewListTests, LiveReviewTests), `stagger/tests/test_urls.py` | 6 + 7 + 20 + 1 = 34 |
+| Search and filters | `catalog/tests/test_search_filters.py` (ApplyFiltersTests, ProductListPageTests); the rating filter (RatingFilterTests) is counted in the ratings row | 17 |
+| Registration and validation | `accounts/tests/test_auth.py` (RegistrationTests, LoginLogoutTests, ProfileTests, PasswordChangeTests), `accounts/tests/test_models.py`, `stagger/tests/test_form_feedback.py` | 23 + 5 + 4 = 32 |
+| Profile and dashboard | `accounts/tests/test_dashboard.py`, `test_settings.py`, `test_nav.py`, `test_security_uploads.py` (avatar uploads) | 6 + 4 + 7 + 5 = 22 |
+| In-site admin (`/manage/`) | `backoffice/tests/test_crud.py` (ProductCrudTests, CategoryAndBrandTests, UserManagementTests), `test_reviews.py` (ReviewModerationTests), `test_security.py` (ImageCheckTests, ProductUploadTests) | 33 + 8 + 12 = 53 |
+| Role security | `accounts/tests/test_roles.py` (RoleMixinTests), `backoffice/tests/test_permissions.py`, `analytics/tests/test_security.py`, `stagger/tests/test_security_permissions.py` (PermissionMatrixTests, DjangoAdminGateTests), `accounts/tests/test_security.py` (PrivilegeEscalationTests, DjangoFlagsTests, SessionTests), `accounts/tests/test_lockout.py` | 8 + 6 + 3 + 5 + 15 + 12 = 49 |
+| Application security: XSS, CSRF, own data only | `stagger/tests/test_security_input.py` (escaped search, filter, review and form text, open redirects), `test_security_csrf.py` (CsrfTests, CsrfConfigurationTests), `orders/tests/test_ownership.py`, `orders/tests/test_security.py`, `engagement/tests/test_security.py` (EngagementOwnershipTests), `stagger/tests/test_security_storage.py`, `test_storage.py` | 24 + 6 + 5 + 9 + 6 + 4 + 3 = 57 |
+| Ratings (async) | `engagement/tests/test_ratings.py` (RatingTests, WishlistTests, ProductPageTests, RatingFilterTests; posts JSON as the page's `fetch()` does), `test_models.py`, `test_migrations.py` (half-star migration) | 17 + 9 + 1 = 27 |
+| Recommender | `recommender/tests/test_recommend.py` (RecommendTests, RecommendationStripTests) | 18 |
+| Cart and orders | `orders/tests/test_cart.py`, `test_checkout.py`, `test_models.py`, `test_phone_flags.py`, `test_tracking.py` | 14 + 31 + 5 + 12 + 11 = 73 |
+| Analytics: ORM aggregation, JSON endpoint, filters | `analytics/tests/test_queries.py` (QueryTests), `test_api.py` (StatsApiTests), `engagement/tests/test_logging.py` (view and search logging, popular sort) | 14 + 9 + 8 = 31 |
+| Deployment settings | `stagger/tests/test_security_settings.py` (ProductionSettingsTests, ResponseHeaderTests), `test_settings.py` (SettingsFromEnvTests, DatabaseFromEnvTests), `test_static_files.py`, `test_errors.py` (403, 404, 500 pages) | 20 + 8 + 3 + 5 = 36 |
+| Demo data | `catalog/tests/test_seed.py` (SeedDemoTests) | 8 |
+
