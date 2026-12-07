@@ -541,9 +541,16 @@
 .release h2,
 .release .band-lead,
 .release .release-figure,
-.release .lift {
+.release .lift,
+.release .lift dd {
   margin-inline: auto;
 }
+
+/* Each caption breaks between its two sentences, so each gets its own   */
+/* width: just wider than its first sentence, too narrow for the next    */
+/* word. Field 60's first sentence is longer, so one width can't do both. */
+.release .lift div:first-child dd { max-width: 22ch; }
+.release .lift div:last-child dd { max-width: 30ch; }
 
 /* 8. The numbers ---------------------------------------------------------- */
 
