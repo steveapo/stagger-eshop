@@ -605,6 +605,37 @@ main textarea {
   font: inherit;
 }
 
+/* Pointing at a field darkens its edge. A field with an error keeps */
+/* its red edge, and a switched-off field does not react.            */
+main :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]), select, textarea):not([aria-invalid="true"], :disabled):hover {
+  border-color: var(--ink);
+}
+
+/* A switched-off field: pale, with muted words. */
+main :is(input, select, textarea):disabled {
+  background-color: var(--bg);
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+/* A menu (<select>) is the same box as a text field, with the site's  */
+/* chevron on the right instead of the browser's own arrows. It stays  */
+/* a real <select>, so the keyboard, screen readers and the phone's    */
+/* own picker all work. The right padding keeps long option text clear */
+/* of the chevron. Browsers that know "base-select" draw the chevron   */
+/* themselves (the block below), the others use this picture.          */
+main select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("../img/chevron-down.svg");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
 main input[type="checkbox"],
 main input[type="radio"] {
   width: 1.125rem;
@@ -619,39 +650,32 @@ main input[type="file"] {
 
 /* Menus (<select>) that open as the site's own dropdown panel, not the  */
 /* system list. "appearance: base-select" lets CSS style the open list   */
-/* (::picker(select)), its options, the arrow and the tick, while it     */
+/* (::picker(select)), its options and the tick, while it                */
 /* stays a real <select>: the keyboard, screen readers, form sending and */
 /* the scripts all work as before. Browsers that do not know it skip     */
 /* this block (@supports) and show their own list under the same closed */
-/* field, styled by the rule for inputs above.                           */
-@supports (appearance: base-select) {
+/* field, styled by the rules for inputs and menus above. The block     */
+/* also needs "overflow-clip-margin", which cuts a long option off      */
+/* before the chevron; a browser without it (Safari) takes the plain    */
+/* path, where the cut is done for it.                                  */
+@supports (appearance: base-select) and (overflow-clip-margin: content-box) {
   main select,
   main select::picker(select) {
     appearance: base-select;
   }
 
-  /* The closed field: the chosen option, then the arrow on the right. */
+  /* The closed field keeps the chevron picture of the rule above, in   */
+  /* its right padding, so the browser's own arrow is not drawn. The    */
+  /* words are cut off at the content box, so a long option stops short */
+  /* of the chevron instead of running under it.                        */
   main select {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    cursor: pointer;
+    white-space: nowrap;
+    overflow: clip;
+    overflow-clip-margin: content-box;
   }
 
-  /* The arrow: a chevron drawn with the icon line style, used as a mask */
-  /* so it takes the muted text colour. It turns over when open.         */
   main select::picker-icon {
-    content: "";
-    width: 1rem;
-    height: 1rem;
-    margin-left: auto;
-    background-color: var(--muted);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-    transition: rotate 0.15s;
-  }
-
-  main select:open::picker-icon {
-    rotate: 180deg;
+    display: none;
   }
 
   /* The open list: a white panel like the mini cart, never wider than */
@@ -698,12 +722,6 @@ main input[type="file"] {
     height: 1rem;
     background-color: currentColor;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  main select::picker-icon {
-    transition: none;
   }
 }
 
