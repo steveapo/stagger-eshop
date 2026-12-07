@@ -217,8 +217,8 @@ def is_demo_file(name, folder, stem):
     The storage may add random characters to a name (Django adds "_" and
     7 of them when the name is taken, Vercel Blob a "-" and more), and
     Blob stores the full URL. A file an admin uploaded has its own name
-    and so never matches. (ponytail: an admin upload called exactly
-    "desk-mat.png" would match; the demo names are the only known risk.)
+    and so never matches. (A known limit: an admin upload named exactly
+    like a demo file, such as desk-mat.png, would match.)
     """
     path = urlparse(name).path.lstrip("/") if "://" in name else name
     return re.fullmatch(re.escape(folder + stem) + r"(?:[-_][A-Za-z0-9]{7,})?\.png", path) is not None
