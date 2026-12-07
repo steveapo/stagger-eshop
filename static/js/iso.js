@@ -306,7 +306,12 @@
         // number under the root from going a hair below zero by rounding.
         return 0.3 + Math.sqrt(Math.max(0, 0.04 - far * far));
       }
-      return onStem(shaped(top) + legend(0.32, 0.5, 0.5, 'caps'));
+      // The high part is a strip only 0.5 wide, too narrow for "caps"
+      // written across it as on other keys, so the word runs along the
+      // strip: this matrix turns the text a quarter turn on the top face.
+      var c = xy(0.25, 0.5, 0.5);
+      return onStem(shaped(top) + '<text class="legend small" text-anchor="middle" dy="0.35em"' +
+        ' transform="matrix(0.866 -0.5 0.866 0.5 ' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ')">caps</text>');
     },
     // Arc: for the thumb. A dish with a minus sign is the opposite of a
     // dish: the top is highest in the middle, a low round hill.
