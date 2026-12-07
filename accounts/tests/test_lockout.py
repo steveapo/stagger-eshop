@@ -4,7 +4,13 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.lockout import LOCKED_MESSAGE, LOCKOUT_TIME, MAX_FAILED_LOGINS
+from accounts.lockout import (
+    ADMIN_INVALID_LOGIN_MESSAGE,
+    INVALID_LOGIN_MESSAGE,
+    LOCKED_MESSAGE,
+    LOCKOUT_TIME,
+    MAX_FAILED_LOGINS,
+)
 from accounts.models import LoginAttempt, User
 
 PASSWORD = "correct-horse-battery-9"
@@ -112,3 +118,36 @@ class LoginLockoutTests(TestCase):
         for _ in range(MAX_FAILED_LOGINS):
             self.login("ann", "wrong-password", url_name="admin:login")
         self.assertContains(self.login("ann"), LOCKED_MESSAGE)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class InvalidLoginMessageTests(TestCase):
+    """A wrong login says plainly that both fields are case-sensitive."""
+
+    def setUp(self):
+        User.objects.create_user("ann", "ann@example.com", PASSWORD)
+
+    def login(self, username, password, url_name="login"):
+        return self.client.post(
+            reverse(url_name), {"username": username, "password": password}
+        )
+
+    def test_site_login_shows_the_new_text(self):
+        response = self.login("ann", "wrong-password")
+        self.assertContains(response, INVALID_LOGIN_MESSAGE)
+        self.assertNotContains(response, "may be case-sensitive")
+
+    def test_username_in_other_case_is_refused(self):
+        """The message is true: "Ann" is not "ann", even with the right password."""
+        response = self.login("Ann", PASSWORD)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, INVALID_LOGIN_MESSAGE)
+
+    def test_password_in_other_case_is_refused(self):
+        response = self.login("ann", PASSWORD.upper())
+        self.assertContains(response, INVALID_LOGIN_MESSAGE)
+
+    def test_admin_login_shows_the_new_text(self):
+        response = self.login("ann", "wrong-password", url_name="admin:login")
+        self.assertContains(response, ADMIN_INVALID_LOGIN_MESSAGE)
+        self.assertNotContains(response, "may be case-sensitive")
