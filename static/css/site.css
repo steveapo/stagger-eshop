@@ -2136,6 +2136,18 @@ canvas {
   text-decoration: underline;
 }
 
+/* "Change address" and "Cancel order" under a pending order's summary: */
+/* side by side, sharing the width of the box, stacked if it is narrow. */
+.summary .summary-actions {
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.summary .summary-actions .button {
+  flex: 1 1 10rem;
+  justify-content: center;
+}
+
 /* A list of lines (products in the cart or in an order, orders), each  */
 /* separated from the next by a thin line.                              */
 .line-list {

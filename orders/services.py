@@ -19,6 +19,10 @@ class EmptyCartError(Exception):
     """Checkout was asked for, but the cart has no lines."""
 
 
+class OrderLockedError(Exception):
+    """The order has left the warehouse (or was cancelled): it can no longer change."""
+
+
 class InsufficientStockError(Exception):
     """A product cannot be supplied in the wanted quantity.
 
@@ -198,4 +202,56 @@ def checkout(user, shipping, card_number=None):
 
     # The cart has become an order, so its lines are no longer needed.
     CartItem.objects.filter(cart__user=user).delete()
+    return order
+
+
+def lock_pending(order):
+    """Lock the order's row, read it again and check it is still pending.
+
+    Called inside a transaction, so a staff member marking the order
+    shipped at the same moment waits, and is not overwritten. Returns the
+    fresh order; raises OrderLockedError if it is no longer pending.
+    """
+    fresh = Order.objects.select_for_update().get(pk=order.pk)
+    if fresh.status != Order.Status.PENDING:
+        raise OrderLockedError(f"Order #{order.pk} is {fresh.status}")
+    return fresh
+
+
+@transaction.atomic
+def update_shipping(order, shipping):
+    """Change where a pending order goes; return the saved order.
+
+    `shipping` is ShippingForm.shipping(): the address parts and the
+    joined address. Nothing else (lines, total, payment) can change.
+    """
+    order = lock_pending(order)
+    for name, value in shipping.items():
+        setattr(order, name, value)
+    order.save(update_fields=list(shipping))
+    return order
+
+
+@transaction.atomic
+def cancel_order(order):
+    """Cancel a pending order and put its products back in stock.
+
+    Lines whose product was deleted since have nothing to go back to and
+    are skipped. Raises OrderLockedError if the order is no longer pending,
+    so it can never be cancelled (and restocked) twice.
+    """
+    order = lock_pending(order)
+    lines = list(order.items.exclude(product=None))
+    # Locked in id order, like checkout(), so the two cannot deadlock.
+    products = (
+        Product.objects.select_for_update()
+        .order_by("pk")
+        .in_bulk([line.product_id for line in lines])
+    )
+    for line in lines:
+        product = products[line.product_id]
+        product.stock += line.quantity
+        product.save(update_fields=["stock"])
+    order.status = Order.Status.CANCELLED
+    order.save(update_fields=["status"])
     return order
