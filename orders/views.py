@@ -6,7 +6,6 @@ the person, so a full cart or an empty one is never a server error.
 """
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -14,6 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import DetailView, FormView, ListView, TemplateView, UpdateView
 
+from accounts.mixins import ShopperRequiredMixin
 from catalog.models import Product
 from recommender.services import recommend
 
@@ -62,7 +62,7 @@ def stock_message(product):
     return f"Only {product.stock} of {product.name} in stock."
 
 
-class CartView(LoginRequiredMixin, TemplateView):
+class CartView(ShopperRequiredMixin, TemplateView):
     """Show what is in the logged-in person's cart."""
 
     template_name = "orders/cart.html"
@@ -75,7 +75,7 @@ class CartView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class CartChangeView(LoginRequiredMixin, View):
+class CartChangeView(ShopperRequiredMixin, View):
     """Shared steps of the two cart-changing views below.
 
     Only POST is accepted: a GET must never change data, otherwise a plain
@@ -134,7 +134,7 @@ class CartUpdateView(CartChangeView):
 # CVC as stars instead of the digits.
 @method_decorator(never_cache, name="dispatch")
 @method_decorator(sensitive_post_parameters("card_number", "card_cvc"), name="dispatch")
-class CheckoutView(LoginRequiredMixin, FormView):
+class CheckoutView(ShopperRequiredMixin, FormView):
     """Ask for the address and a card, take a simulated payment, place the order."""
 
     form_class = CheckoutForm
@@ -192,7 +192,7 @@ class CheckoutView(LoginRequiredMixin, FormView):
         return redirect("order_confirmation", pk=order.pk)
 
 
-class OrderListView(LoginRequiredMixin, ListView):
+class OrderListView(ShopperRequiredMixin, ListView):
     """The logged-in person's orders, newest first (the model's ordering)."""
 
     template_name = "orders/order_list.html"
@@ -203,7 +203,7 @@ class OrderListView(LoginRequiredMixin, ListView):
         return Order.objects.filter(user=self.request.user)
 
 
-class OrderDetailView(LoginRequiredMixin, DetailView):
+class OrderDetailView(ShopperRequiredMixin, DetailView):
     """One order with its lines."""
 
     template_name = "orders/order_detail.html"
@@ -253,7 +253,7 @@ LOCKED_MESSAGE = "Order #{} has already left the warehouse, so it can no longer 
 class PendingOrderMixin:
     """Only the owner's pending orders; anything else goes back to the order page.
 
-    Comes after LoginRequiredMixin, so the person is logged in here. The
+    Comes after ShopperRequiredMixin, so a customer is logged in here. The
     lookup is the owner's orders only: somebody else's order is a 404, as
     on the order page. The services check the status again under a lock,
     so a shipment at the same moment still wins (OrderLockedError).
@@ -278,7 +278,7 @@ class PendingOrderMixin:
         return redirect("order_detail", pk=self.object.pk)
 
 
-class OrderEditView(LoginRequiredMixin, PendingOrderMixin, UpdateView):
+class OrderEditView(ShopperRequiredMixin, PendingOrderMixin, UpdateView):
     """GET/POST /orders/<pk>/edit/: change where a pending order goes.
 
     Only the address: the products and the payment are settled at checkout.
@@ -297,7 +297,7 @@ class OrderEditView(LoginRequiredMixin, PendingOrderMixin, UpdateView):
         return redirect("order_detail", pk=self.object.pk)
 
 
-class OrderCancelView(LoginRequiredMixin, PendingOrderMixin, DetailView):
+class OrderCancelView(ShopperRequiredMixin, PendingOrderMixin, DetailView):
     """GET /orders/<pk>/cancel/ asks; POST cancels the order.
 
     The GET changes nothing, so a link can never cancel an order; only the

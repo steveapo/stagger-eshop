@@ -46,9 +46,14 @@ MEMBERS_SAVE = (LOGIN, 302, 302, 302)
 STAFF_SAVE = (LOGIN, 403, 302, 302)
 ADMINS_SAVE = (LOGIN, 403, 403, 302)
 NO_GET = (405, 405, 405, 405)
-# The login check runs before the method check on these.
-MEMBERS_NO_GET = (LOGIN, 405, 405, 405)
 JSON_MEMBERS = (401, 200, 200, 200)
+# The cart and the orders: customers only. Staff and administrators run
+# the shop and cannot order (User.can_shop). The login and role checks
+# come before the method check, so a GET to a POST-only route gives the
+# login page or 403 first, and 405 only to a customer.
+SHOPPERS = (LOGIN, 200, 403, 403)
+SHOPPERS_SAVE = (LOGIN, 302, 403, 403)
+SHOPPERS_NO_GET = (LOGIN, 405, 403, 403)
 
 # Namespaces that are not ours and are reviewed apart from this table.
 # "admin" is Django's own admin site; see DjangoAdminGateTests below.
@@ -141,38 +146,38 @@ ROUTES = {
     "settings": Route(get=MEMBERS),
     "dashboard": Route(get=MEMBERS),
     # --- cart and orders --------------------------------------------------
-    "cart": Route(get=MEMBERS),
+    "cart": Route(get=SHOPPERS),
     "cart_add": Route(
-        get=MEMBERS_NO_GET,
-        post=MEMBERS_SAVE,
+        get=SHOPPERS_NO_GET,
+        post=SHOPPERS_SAVE,
         args=product_slug,
         data=lambda c, u: {"quantity": "1"},
     ),
     "cart_update": Route(
-        get=MEMBERS_NO_GET,
-        post=MEMBERS_SAVE,
+        get=SHOPPERS_NO_GET,
+        post=SHOPPERS_SAVE,
         args=product_slug,
         data=lambda c, u: {"quantity": "2"},
     ),
     "checkout": Route(
-        get=MEMBERS,
-        post=MEMBERS_SAVE,
+        get=SHOPPERS,
+        post=SHOPPERS_SAVE,
         data=lambda c, u: CHECKOUT_FORM,
     ),
-    "order_list": Route(get=MEMBERS),
+    "order_list": Route(get=SHOPPERS),
     # Each visitor opens an order of their own; other people's orders are
     # covered in orders/tests/test_security.py.
-    "order_detail": Route(get=MEMBERS, args=lambda c, u: {"pk": c.order_of(u).pk}),
-    "order_confirmation": Route(get=MEMBERS, args=lambda c, u: {"pk": c.order_of(u).pk}),
+    "order_detail": Route(get=SHOPPERS, args=lambda c, u: {"pk": c.order_of(u).pk}),
+    "order_confirmation": Route(get=SHOPPERS, args=lambda c, u: {"pk": c.order_of(u).pk}),
     # The address fields of the checkout form; the card fields are ignored.
     "order_edit": Route(
-        get=MEMBERS,
-        post=MEMBERS_SAVE,
+        get=SHOPPERS,
+        post=SHOPPERS_SAVE,
         args=lambda c, u: {"pk": c.order_of(u).pk},
         data=lambda c, u: CHECKOUT_FORM,
     ),
     "order_cancel": Route(
-        get=MEMBERS, post=MEMBERS_SAVE, args=lambda c, u: {"pk": c.order_of(u).pk}
+        get=SHOPPERS, post=SHOPPERS_SAVE, args=lambda c, u: {"pk": c.order_of(u).pk}
     ),
     # --- JSON endpoints called by the product page ------------------------
     "rate_product": Route(

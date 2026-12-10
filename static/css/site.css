@@ -3032,6 +3032,12 @@ main .phone-input input {
   .dashboard-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* A staff dashboard has three panels (no orders): the last one takes */
+  /* the whole row instead of leaving a hole beside it.                 */
+  .dashboard-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The profile pages: the form, then a card about the account. On a     */

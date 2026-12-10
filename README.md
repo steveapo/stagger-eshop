@@ -74,8 +74,8 @@ orders, ratings and views feed the statistics and the suggestions:
 |---|---|---|
 | `user_demo` | `user` | the shop, cart, orders, own dashboard and profile |
 | `customer2` … `customer5` | `user` | the same as `user_demo` |
-| `staff_demo` | `privileged` | the same, plus the catalogue pages under `/manage/` |
-| `admin_demo` | `admin` | everything, including user roles and `/dashboard/admin/` |
+| `staff_demo` | `privileged` | the shop, own dashboard and profile, and the catalogue pages under `/manage/`; no cart, orders or suggestions |
+| `admin_demo` | `admin` | the same as `staff_demo`, plus user roles and `/dashboard/admin/` |
 
 All of them share one password: the constant `DEMO_PASSWORD` at the top of
 `catalog/management/commands/seed_demo.py`. The password is set only when an
@@ -109,6 +109,14 @@ Access follows the `role` field of the account, not Django's `is_staff` and
 `is_superuser` flags. `privileged` and `admin` may add and edit products,
 categories and brands; only `admin` may delete them, manage user accounts
 and see the statistics.
+
+Only `user` accounts shop. Staff and administrators run the shop, so the
+cart, the checkout and the order pages answer them with "403 Access
+denied", and they see no cart, no order links, no Add to cart buttons and
+no suggestions. The rule is `User.can_shop` in `accounts/models.py`; the
+views use it through `ShopperRequiredMixin` (`accounts/mixins.py`) and the
+templates through the `cannot_shop` flag (`accounts/context_processors.py`).
+They can still rate products and keep a wishlist.
 
 Django's built-in admin at `/admin/` is kept as an extra tool. It asks for
 both `is_staff` and the role `admin` (`stagger/admin.py`). An account made

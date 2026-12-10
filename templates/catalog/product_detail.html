@@ -88,7 +88,7 @@
       {% if product.stock > 0 %}<p><span class="tag">In stock</span></p>{% endif %}
       {# One row: quantity, Add to cart and the heart (see .buy-row). #}
       <div class="buy-row">
-        {% include "orders/_add_to_cart_form.html" %}
+        {% include "orders/_add_to_cart_form.html" with staff_note=True %}
 
         {# The wishlist heart: outlined when not saved, filled when saved.  #}
         {# aria-pressed tells screen readers which; the label says what a  #}

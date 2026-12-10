@@ -115,30 +115,3 @@ class DashboardTests(TestCase):
         with self.assertNumQueries(12):
             self.client.get(self.url)
 
-
-class RecommendationsByRoleTests(TestCase):
-    """Suggestions are for people who shop, not for the administrator."""
-
-    def setUp(self):
-        """One product that could be suggested."""
-        product("Some board")
-        self.url = reverse("dashboard")
-
-    def test_admin_sees_no_recommendations(self):
-        """The administrator's dashboard has no "Recommended for you" section."""
-        admin = User.objects.create_user(
-            username="boss", password="pw-for-tests", role=User.Role.ADMIN
-        )
-        self.client.force_login(admin)
-        response = self.client.get(self.url)
-        self.assertEqual(response.context["recommended"], [])
-        self.assertNotContains(response, "Recommended for you")
-
-    def test_customer_and_staff_still_see_recommendations(self):
-        """A customer and a privileged staff member both get the section."""
-        for role in (User.Role.USER, User.Role.PRIVILEGED):
-            person = User.objects.create_user(
-                username=role, password="pw-for-tests", role=role
-            )
-            self.client.force_login(person)
-            self.assertContains(self.client.get(self.url), "Recommended for you")
