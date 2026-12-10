@@ -2,22 +2,35 @@
 <article class="product-card">
   {# Every picture has alt text: the product's name. #}
   {% include "catalog/_product_picture.html" with alt=product.name %}
-  {# The stylesheet stretches this link over the whole card. #}
-  <h2><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h2>
-  <p>{{ product.brand.name }}</p>
-  <p class="price">&euro;{{ product.price }}</p>
-  <p>
-    {# avg_rating is None while nobody has rated the product. #}
-    {% if product.rating_count %}
-      {{ product.avg_rating|floatformat:1 }} out of 5, from {{ product.rating_count }} rating{{ product.rating_count|pluralize }}
-    {% else %}
-      No ratings yet
-    {% endif %}
-  </p>
-  {# The form shows a button while the product is in stock, and the words #}
-  {# "Out of stock" when it is not. On a card the quantity is always 1;   #}
-  {# the stylesheet hides that field here.                                #}
-  <div class="card-foot">
-    {% include "orders/_add_to_cart_form.html" %}
+  {# Name and brand on the left, the add-to-cart button on the right. #}
+  <div class="card-head">
+    <div class="card-title">
+      {# The stylesheet stretches this link over the whole card. #}
+      <h2><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h2>
+      <p>{{ product.brand.name }}</p>
+    </div>
+    {# The form shows a button while the product is in stock, and the words #}
+    {# "Out of stock" when it is not. On a card the quantity is always 1;   #}
+    {# the stylesheet hides that field here.                                #}
+    <div class="card-action">
+      {% include "orders/_add_to_cart_form.html" %}
+    </div>
   </div>
+  {# Price, then the average as stars and the number of ratings. The stars #}
+  {# and the number are hidden from screen readers; the hidden words say   #}
+  {# the same. widthratio rounds the average to half stars (3.7 → 7).      #}
+  <p class="card-meta">
+    <span class="price">&euro;{{ product.price }}</span>
+    <span class="card-rating">
+      {% if product.rating_count %}
+        {% widthratio product.avg_rating 1 2 as average_halves %}
+        {% include "catalog/_stars.html" with halves=average_halves %}
+        <span class="card-rating-count" aria-hidden="true">{{ product.rating_count }}</span>
+        <span class="visually-hidden">{{ product.avg_rating|floatformat:1 }} out of 5, {{ product.rating_count }} rating{{ product.rating_count|pluralize }}</span>
+      {% else %}
+        {% include "catalog/_stars.html" with halves=0 %}
+        <span class="visually-hidden">No ratings yet</span>
+      {% endif %}
+    </span>
+  </p>
 </article>
