@@ -10,15 +10,14 @@
 
   {% if orders %}
     {# A list, not a table: on a phone each order folds into two short rows. #}
-    <ul class="line-list">
+    <ul class="line-list order-list">
       {% for order in orders %}
         <li class="order-row">
           {# The stylesheet stretches this link over the whole row. #}
           <h2><a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a></h2>
           <p class="order-date">{{ order.created_at|date:"j M Y, H:i" }}</p>
-          {# get_status_display gives the readable label ("Pending"), #}
-          {# not the stored value ("pending").                        #}
-          <p><span class="tag">{{ order.get_status_display }}</span></p>
+          {# The stage the order page's delivery path marks as current. #}
+          <p><span class="tag">{{ order.stage.label }}</span></p>
           <p class="order-total">&euro;{{ order.total }}</p>
         </li>
       {% endfor %}

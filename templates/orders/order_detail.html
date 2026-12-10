@@ -44,8 +44,8 @@
     <aside class="panel summary" aria-labelledby="summary-title">
       <h2 id="summary-title">Summary</h2>
       <dl class="summary-rows">
-        {# get_status_display gives the readable label ("Pending"). #}
-        <div><dt>Status</dt><dd><span class="tag">{{ order.get_status_display }}</span></dd></div>
+        {# The same stage the delivery path marks as current (tracking.stage). #}
+        <div><dt>Status</dt><dd><span class="tag">{{ delivery.stage.label }}</span></dd></div>
         {% if order.card_last4 %}
           <div><dt>Paid with</dt><dd>{{ order.card_brand }} &bull;&bull;&bull;&bull; {{ order.card_last4 }}</dd></div>
         {% endif %}
