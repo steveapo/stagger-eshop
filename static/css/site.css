@@ -1206,8 +1206,8 @@ fieldset {
   list-style: none;
 }
 
-/* A card is a column: picture, text, then the add-to-cart button at the */
-/* bottom, so the buttons of one row line up. "relative" lets the link   */
+/* A card is a column: picture, then name and brand with the add-to-cart */
+/* button beside them, then price and rating. "relative" lets the link   */
 /* below cover the whole card.                                           */
 .product-card {
   position: relative;
@@ -1454,13 +1454,33 @@ fieldset {
   font-weight: 600;
 }
 
-/* Pushes the button to the bottom of the card. z-index puts it above   */
-/* the invisible link layer, so the button can still be clicked.        */
-.product-card .card-foot {
+/* Name and brand on the left, the button on the right, both from the  */
+/* top. The name keeps at least 6rem: the 44px button always fits      */
+/* beside it, but a wider "Out of stock" tag on a phone card moves     */
+/* under the name instead of squeezing it.                             */
+.product-card .card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem 0.75rem;
+}
+
+.product-card .card-title {
+  flex: 1 1 6rem;
+  min-width: 0;
+  overflow-wrap: break-word;  /* only a word too long for the line breaks */
+}
+
+/* z-index puts the button above the invisible link layer, so it can  */
+/* still be clicked. flex: none keeps it from shrinking.              */
+.product-card .card-action {
   position: relative;
   z-index: 1;
-  margin-top: auto;
-  padding-top: 0.75rem;
+  flex: none;
+}
+
+.product-card .card-action .inline-form {
+  flex-wrap: nowrap;
 }
 
 /* On a card the quantity is always 1, so its field is not shown. A    */
@@ -1469,16 +1489,58 @@ fieldset {
   display: none;
 }
 
-/* Twelve blue buttons would shout. On a card the button is an outline. */
-.product-card .card-foot .button {
-  width: 100%;
+/* Twelve blue buttons would shout. On a card the button is an outline: */
+/* a 44px square with the cart icon. Its aria-label names the product. */
+.product-card .card-action .button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   background: var(--surface);
   border-color: var(--line);
   color: var(--ink);
 }
 
-.product-card .card-foot .button:hover {
+.product-card .card-action .button:hover {
   border-color: var(--ink);
+}
+
+.product-card .card-action .button .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.product-card .button-text {
+  display: none;
+}
+
+/* "Out of stock" in the button's place: it must not wrap letter by letter. */
+.product-card .card-action .tag {
+  white-space: nowrap;
+}
+
+/* The price, then the stars and the number of ratings, on one line. */
+.product-card .card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.product-card .card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.product-card .card-rating .star {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.product-card .card-rating-count {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The product page: pictures and the buying column side by side from */
