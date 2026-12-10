@@ -95,45 +95,16 @@ def full_phone(typed, country):
     return number
 
 
-class CheckoutForm(forms.ModelForm):
-    """Where to send the order, and the card that pays for it.
+class ShippingForm(forms.ModelForm):
+    """Where to send an order: the address fields of Order.
 
-    The address fields are fields of Order. The card fields are declared
-    here only: the form checks them, and form.save() is never called, so
-    nothing writes them to the database. The view passes the card number
-    to the simulated payment, which keeps only the brand and last digits.
+    Used on its own to change the address of a pending order, and as the
+    first half of CheckoutForm.
     """
 
     # Required here, though blank on the model (older orders lack them).
     REQUIRED = ["shipping_line1", "shipping_city", "shipping_postcode",
                 "shipping_country", "shipping_phone"]
-
-    card_name = forms.CharField(
-        label="Name on card", max_length=100,
-        widget=forms.TextInput(attrs={"autocomplete": "cc-name"}),
-    )
-    card_number = forms.CharField(
-        label="Card number", max_length=23,
-        widget=CardNumberInput(attrs={
-            "autocomplete": "cc-number", "inputmode": "numeric",
-            "placeholder": "1234 5678 9012 3456",
-        }),
-    )
-    card_expiry = forms.CharField(
-        label="Expiry (MM/YY)", max_length=7,
-        widget=forms.TextInput(attrs={
-            "autocomplete": "cc-exp", "inputmode": "numeric", "placeholder": "MM/YY",
-        }),
-    )
-    card_cvc = forms.CharField(
-        label="CVC", max_length=4,
-        help_text="The 3 or 4 digits on the back of the card.",
-        # render_value=False: when the form comes back with an error, the
-        # CVC is not written into the page again; it is typed anew.
-        widget=forms.PasswordInput(
-            render_value=False, attrs={"autocomplete": "cc-csc", "inputmode": "numeric"}
-        ),
-    )
 
     class Meta:
         model = Order
@@ -197,10 +168,6 @@ class CheckoutForm(forms.ModelForm):
         """The bound address fields, in order."""
         return [self[name] for name in self.Meta.fields]
 
-    def card_fields(self):
-        """The bound card fields, in order."""
-        return [self[name] for name in ("card_name", "card_number", "card_expiry", "card_cvc")]
-
     def clean_shipping_phone(self):
         """Store the full international number (see full_phone)."""
         typed = self.cleaned_data["shipping_phone"]
@@ -214,6 +181,56 @@ class CheckoutForm(forms.ModelForm):
                 "Enter a phone number of digits, for example 210 000 0000."
             )
         return number
+
+    def shipping(self):
+        """The Order fields of a valid form, with the address joined into lines."""
+        data = {name: self.cleaned_data[name] for name in self.Meta.fields}
+        country = dict(COUNTRIES)[data["shipping_country"]]  # the name, without the flag
+        lines = [data["shipping_line1"], data["shipping_line2"],
+                 f"{data['shipping_postcode']} {data['shipping_city']}", country]
+        data["shipping_address"] = "\n".join(line for line in lines if line)
+        return data
+
+
+class CheckoutForm(ShippingForm):
+    """Where to send the order, and the card that pays for it.
+
+    The address fields are fields of Order. The card fields are declared
+    here only: the form checks them, and form.save() is never called, so
+    nothing writes them to the database. The view passes the card number
+    to the simulated payment, which keeps only the brand and last digits.
+    """
+
+    card_name = forms.CharField(
+        label="Name on card", max_length=100,
+        widget=forms.TextInput(attrs={"autocomplete": "cc-name"}),
+    )
+    card_number = forms.CharField(
+        label="Card number", max_length=23,
+        widget=CardNumberInput(attrs={
+            "autocomplete": "cc-number", "inputmode": "numeric",
+            "placeholder": "1234 5678 9012 3456",
+        }),
+    )
+    card_expiry = forms.CharField(
+        label="Expiry (MM/YY)", max_length=7,
+        widget=forms.TextInput(attrs={
+            "autocomplete": "cc-exp", "inputmode": "numeric", "placeholder": "MM/YY",
+        }),
+    )
+    card_cvc = forms.CharField(
+        label="CVC", max_length=4,
+        help_text="The 3 or 4 digits on the back of the card.",
+        # render_value=False: when the form comes back with an error, the
+        # CVC is not written into the page again; it is typed anew.
+        widget=forms.PasswordInput(
+            render_value=False, attrs={"autocomplete": "cc-csc", "inputmode": "numeric"}
+        ),
+    )
+
+    def card_fields(self):
+        """The bound card fields, in order."""
+        return [self[name] for name in ("card_name", "card_number", "card_expiry", "card_cvc")]
 
     def clean_card_number(self):
         """Accept spaces and dashes, then 12 digits up to the brand's most.
@@ -268,12 +285,3 @@ class CheckoutForm(forms.ModelForm):
         if not re.fullmatch(r"[0-9]{3,4}", cvc):
             raise forms.ValidationError("Enter the 3 or 4 digits of the CVC.")
         return cvc
-
-    def shipping(self):
-        """The Order fields of a valid form, with the address joined into lines."""
-        data = {name: self.cleaned_data[name] for name in self.Meta.fields}
-        country = dict(COUNTRIES)[data["shipping_country"]]  # the name, without the flag
-        lines = [data["shipping_line1"], data["shipping_line2"],
-                 f"{data['shipping_postcode']} {data['shipping_city']}", country]
-        data["shipping_address"] = "\n".join(line for line in lines if line)
-        return data

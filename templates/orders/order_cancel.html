@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{# Asked before an order is cancelled. Opening this page (GET) changes #}
+{# nothing; only the button (POST, with the CSRF token) cancels.       #}
+
+{% block title %}Cancel order #{{ order.pk }}? | Stagger{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs">
+        <li><a href="{% url 'order_list' %}">Your orders</a></li>
+        <li><a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a></li>
+        <li aria-current="page">Cancel</li>
+      </ol>
+    </nav>
+    <h1>Cancel order #{{ order.pk }}?</h1>
+    <p>Placed on {{ order.created_at|date:"j M Y, H:i" }}. This cannot be undone.</p>
+  </header>
+
+  <div class="with-summary">
+    <section class="panel" aria-labelledby="cancel-title">
+      <h2 id="cancel-title">What happens</h2>
+      <ul>
+        <li>The order is not sent: nothing leaves the warehouse.</li>
+        {% if order.card_last4 %}
+          <li>The &euro;{{ order.total }} goes back to your {{ order.card_brand }} ending in {{ order.card_last4 }}.</li>
+        {% endif %}
+        <li>To get these products later, place a new order.</li>
+      </ul>
+
+      <div class="actions-row">
+        <form method="post">
+          {% csrf_token %}
+          <button class="button button-danger" type="submit">{% include "icons/close.html" %} Yes, cancel the order</button>
+        </form>
+        <a href="{% url 'order_detail' order.pk %}">No, keep my order</a>
+      </div>
+    </section>
+
+    <aside class="panel summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">In this order</h2>
+      <dl class="summary-rows">
+        {% for item in order.items.all %}
+          <div><dt>{{ item.name_snapshot }}</dt><dd>{{ item.quantity }} &times; &euro;{{ item.price_snapshot }}</dd></div>
+        {% endfor %}
+        <div class="summary-total"><dt>Total</dt><dd>&euro;{{ order.total }}</dd></div>
+      </dl>
+    </aside>
+  </div>
+{% endblock %}

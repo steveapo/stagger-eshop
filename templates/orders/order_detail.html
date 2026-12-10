@@ -56,6 +56,14 @@
       <p>{{ order.shipping_name }}</p>
       {# linebreaksbr keeps the line breaks typed in the address box. #}
       <p class="quiet">{{ order.shipping_address|linebreaksbr }}</p>
+
+      {# Only while it is still in the warehouse; the views check this again. #}
+      {% if order.status == "pending" %}
+        <div class="actions-row summary-actions">
+          <a class="button button-quiet" href="{% url 'order_edit' order.pk %}">Change address</a>
+          <a class="button button-danger" href="{% url 'order_cancel' order.pk %}">{% include "icons/close.html" %} Cancel order</a>
+        </div>
+      {% endif %}
     </aside>
   </div>
 
