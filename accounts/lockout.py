@@ -85,9 +85,27 @@ class LockoutMixin:
         return cleaned_data
 
 
+# Django's own text says both fields "may be" case-sensitive. Here they are:
+# login matches the username exactly, and passwords always match exactly.
+INVALID_LOGIN_MESSAGE = "Wrong username or password. Both are case-sensitive."
+ADMIN_INVALID_LOGIN_MESSAGE = (
+    "Wrong username or password for a staff account. Both are case-sensitive."
+)
+
+
 class LoginForm(LockoutMixin, AuthenticationForm):
     """The site login form with the lockout."""
+
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        "invalid_login": INVALID_LOGIN_MESSAGE,
+    }
 
 
 class AdminLoginForm(LockoutMixin, AdminAuthenticationForm):
     """The /admin/ login form with the lockout."""
+
+    error_messages = {
+        **AdminAuthenticationForm.error_messages,
+        "invalid_login": ADMIN_INVALID_LOGIN_MESSAGE,
+    }
