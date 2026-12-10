@@ -36,17 +36,6 @@
   margin: 0.125rem 0 0;
 }
 
-/* Says plainly that this is not a courier's live position. The dashed */
-/* edge is the same "not real yet" line as the road still to go.        */
-.delivery-note {
-  margin: 0;
-  padding: 0.125rem 0.625rem;
-  border: 1px dashed var(--field-line);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
 /* ---- The steps ---------------------------------------------------------- */
 /* The box is a container, so the layout follows the column's width, not   */
 /* the window's.                                                           */

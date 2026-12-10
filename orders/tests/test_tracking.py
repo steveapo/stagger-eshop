@@ -123,7 +123,7 @@ class OrderPagePathTests(TestCase):
         return self.client.get(reverse("order_detail", args=[order.pk]))
 
     def test_each_status_on_the_page(self):
-        """The list, its current step, the words and the demo note are there."""
+        """The list, its current step and the words are there; no demo note."""
         cases = [
             (Order.Status.PENDING, "Being prepared at the Stagger warehouse"),
             (Order.Status.SHIPPED, "On the road to Athens, Greece"),
@@ -137,7 +137,7 @@ class OrderPagePathTests(TestCase):
                 self.assertContains(response, 'aria-current="step"', count=1)
                 self.assertContains(response, 'class="path-art" aria-hidden="true"')
                 self.assertContains(response, words)
-                self.assertContains(response, "Demo tracking, not live")
+                self.assertNotContains(response, "Demo tracking, not live")
                 self.assertContains(response, "js/orderpath.js")
                 for _, label, _ in STEPS:
                     self.assertContains(response, label)
