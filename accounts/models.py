@@ -38,6 +38,16 @@ class User(AbstractUser):
         """True for anyone who may edit the catalogue: privileged or administrator."""
         return self.role in (self.Role.PRIVILEGED, self.Role.ADMIN)
 
+    @property
+    def can_shop(self):
+        """True for customers only: staff and administrators run the shop.
+
+        The one place this rule lives. The cart and order views, the
+        templates (through the "cannot_shop" flag of
+        accounts.context_processors) and the recommendations all ask here.
+        """
+        return self.role == self.Role.USER
+
 
 class LoginAttempt(models.Model):
     """Counts the failed logins for one typed username (see accounts/lockout.py).

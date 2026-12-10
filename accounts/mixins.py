@@ -5,7 +5,7 @@ Put one of these mixins first in a view's parent list to say who may open it:
     class ProductCreateView(StaffRequiredMixin, CreateView): ...
 """
 
-from django.contrib.auth.mixins import AccessMixin
+from django.contrib.auth.mixins import AccessMixin, LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 
 from accounts.models import User
@@ -48,3 +48,24 @@ class AdministratorRequiredMixin(RoleRequiredMixin):
     """For pages only the shop owner may open, such as user management."""
 
     allowed_roles = {User.Role.ADMIN}
+
+
+# Shown on the 403 page when a staff or administrator account opens the cart
+# or an order page.
+STAFF_CANNOT_SHOP = "Staff and administrator accounts can't order. Use a customer account to shop."
+
+
+class ShopperRequiredMixin(LoginRequiredMixin):
+    """For the cart, the checkout and the order pages: customers only.
+
+    Not logged in: the login page, as with LoginRequiredMixin. Logged in
+    with an account that cannot shop (User.can_shop): the 403 page, with
+    STAFF_CANNOT_SHOP as the reason. Checked before the method, so a GET
+    to a POST-only route is refused the same way.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        """Refuse staff and administrators before anything else runs."""
+        if request.user.is_authenticated and not request.user.can_shop:
+            raise PermissionDenied(STAFF_CANNOT_SHOP)
+        return super().dispatch(request, *args, **kwargs)

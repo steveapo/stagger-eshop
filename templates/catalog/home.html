@@ -27,7 +27,9 @@
         <div class="actions">
           {# The main action goes to the shop; the quieter one to orders. #}
           <a class="button button-primary" href="{% url 'product_list' %}">{% include "icons/bag.html" %} Hit the shop</a>
-          <a class="button button-quiet" href="{% url 'order_list' %}">{% include "icons/box.html" %} Track my order</a>
+          {% if not cannot_shop %}
+            <a class="button button-quiet" href="{% url 'order_list' %}">{% include "icons/box.html" %} Track my order</a>
+          {% endif %}
         </div>
       </div>
 

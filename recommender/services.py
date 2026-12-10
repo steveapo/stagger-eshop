@@ -38,8 +38,8 @@ The highest values are 2, 2 and 0.8, so:
 Maria is shown B, then C, then D. A product that only "everybody looks at"
 (D) comes after the ones chosen for her.
 
-An administrator gets no suggestions at all: they run the shop and do not
-shop in it.
+Staff and administrators get no suggestions at all: they run the shop and
+cannot buy in it (User.can_shop).
 
 Never suggested: inactive products, products out of stock, products the
 person already bought and the product whose page they are looking at.
@@ -142,11 +142,11 @@ def recommend(user, limit: int = 6, exclude_product: Product | None = None) -> l
     open, so that it is not suggested next to itself. The module docstring
     explains the score.
 
-    An administrator runs the shop and does not shop in it, so they get no
-    suggestions, and no query is run for them. Privileged staff still shop
-    and still get suggestions.
+    An account that cannot shop (staff, administrators) gets no
+    suggestions, and no query is run for it. An anonymous visitor has no
+    can_shop and gets them.
     """
-    if getattr(user, "is_administrator", False):
+    if not getattr(user, "can_shop", True):
         return []
 
     # Only products that can be bought right now.
