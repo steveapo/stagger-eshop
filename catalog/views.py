@@ -166,7 +166,7 @@ class ProductDetailView(DetailView):
         # The written reviews, newest first. A rating with no text has
         # nothing to read, so it only counts in the average.
         # select_related: the reviewer's name comes in the same query.
-        # ponytail: capped at 50; a product with more would need real paging.
+        # Capped at 50; a product with more reviews would need real paging.
         reviews = list(
             self.object.ratings.exclude(review="")
             .select_related("user")
