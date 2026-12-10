@@ -131,6 +131,18 @@ class ProductListPageTests(CatalogueData):
             self.assertContains(response, f'for="id_{field}"')
             self.assertContains(response, f'id="id_{field}"')
 
+    def test_price_fields_step_by_euro_but_accept_cents(self):
+        # stepper.js moves data-stepper="price" fields by whole euros;
+        # step="0.01" stays so a typed 0.12 is still valid.
+        response = self.get(reverse("product_list"), {"min_price": "0.12"})
+        for field in ["min_price", "max_price"]:
+            self.assertContains(
+                response,
+                f'name="{field}" min="0" step="0.01" data-stepper="price"',
+            )
+        self.assertContains(response, 'value="0.12"')
+        self.assertContains(response, "js/stepper.js")
+
     def test_product_without_image_shows_placeholder_with_alt_text(self):
         response = self.get(reverse("product_list"), {"q": "alto"})
         self.assertContains(response, "img/placeholder-iso.svg")

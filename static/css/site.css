@@ -794,6 +794,12 @@ legend {
   border: 0;
   color: var(--muted);
   cursor: pointer;
+  /* A finger held on an arrow repeats it (stepper.js): no scroll, text  */
+  /* selection or callout menu in the way.                               */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .stepper-buttons button + button {
