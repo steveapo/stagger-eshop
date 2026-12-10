@@ -15,14 +15,26 @@ first created, so later changes are kept.
 The pictures come from catalog/demo_images/ (drawn by make_images.cjs in
 that folder). They are saved through the default storage: the media/
 folder on a laptop, Vercel Blob on the live site.
+
+After the pictures are drawn again, put the new ones on the site with:
+
+    python manage.py seed_demo --refresh-images
+
+That replaces the main picture and the gallery of the demo products
+only, and only while they still hold the pictures this command put there:
+a picture an admin uploaded is kept. The old files are deleted once the
+new ones are saved, unless another row still uses them.
 """
 
+import re
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
 from django.core.files import File
+from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.db.models import F
@@ -199,6 +211,19 @@ WISHLISTS = {
 }
 
 
+def is_demo_file(name, folder, stem):
+    """True if `name` is a file this command saved as <folder><stem>.png.
+
+    The storage may add random characters to a name (Django adds "_" and
+    7 of them when the name is taken, Vercel Blob a "-" and more), and
+    Blob stores the full URL. A file an admin uploaded has its own name
+    and so never matches. (A known limit: an admin upload named exactly
+    like a demo file, such as desk-mat.png, would match.)
+    """
+    path = urlparse(name).path.lstrip("/") if "://" in name else name
+    return re.fullmatch(re.escape(folder + stem) + r"(?:[-_][A-Za-z0-9]{7,})?\.png", path) is not None
+
+
 def ago(days):
     """The moment `days` days before now (days may be a fraction)."""
     return timezone.now() - timedelta(days=days)
@@ -218,6 +243,14 @@ class Command(BaseCommand):
 
     help = "Create a demo shop: catalogue, pictures, demo users and their activity."
 
+    def add_arguments(self, parser):
+        """The one option: put the newly drawn demo pictures in place."""
+        parser.add_argument(
+            "--refresh-images",
+            action="store_true",
+            help="Replace the pictures of the demo products that still hold the seeded ones.",
+        )
+
     # atomic: either the whole seed is written or, on an error, none of it.
     @transaction.atomic
     def handle(self, *args, **options):
@@ -225,6 +258,8 @@ class Command(BaseCommand):
         subcategories = self.seed_categories()
         brands = self.seed_brands()
         self.seed_products(subcategories, brands)
+        if options["refresh_images"]:
+            self.forget_demo_pictures()
         self.seed_pictures()
         users = self.seed_users()
         products = {p.slug: p for p in Product.objects.all()}
@@ -295,6 +330,38 @@ class Command(BaseCommand):
             # brand and traits; one the owner has edited is left alone.
             if not created and product.brand == brands["Stagger"] and product.colour == "white":
                 Product.objects.filter(pk=product.pk).update(**traits)
+
+    def forget_demo_pictures(self):
+        """Take the seeded pictures off the demo products, so seed_pictures adds them anew.
+
+        A main picture is taken off only if it is still the seeded file; a
+        gallery only if every picture in it is. The old files are deleted
+        after the transaction commits: if the seed fails and rolls back,
+        the products still point at them, so they must stay.
+        """
+        old = []
+        for product in Product.objects.filter(slug__in=[slugify(row[0]) for row in PRODUCTS]):
+            if product.iso_image and is_demo_file(product.iso_image.name, "products/iso/", product.slug):
+                old.append(product.iso_image.name)
+                Product.objects.filter(pk=product.pk).update(iso_image="")
+            gallery = list(product.images.all())
+            if gallery and all(
+                any(is_demo_file(p.image.name, "products/gallery/", f"{product.slug}-{kind}") for kind in GALLERY_ALT)
+                for p in gallery
+            ):
+                old += [p.image.name for p in gallery]
+                product.images.all().delete()
+        transaction.on_commit(lambda: self.delete_unused(old))
+
+    def delete_unused(self, names):
+        """Delete each stored file no product or gallery row points at any more."""
+        for name in names:
+            if Product.objects.filter(iso_image=name).exists() or ProductImage.objects.filter(image=name).exists():
+                continue
+            try:
+                default_storage.delete(name)
+            except Exception as error:  # a file left behind costs a little space, nothing more
+                self.stderr.write(f"Could not delete {name}: {error}")
 
     def seed_pictures(self):
         """Give each product without a picture its demo picture and gallery."""
