@@ -12,20 +12,23 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.generic import DetailView, FormView, ListView, TemplateView
+from django.views.generic import DetailView, FormView, ListView, TemplateView, UpdateView
 
 from catalog.models import Product
 from recommender.services import recommend
 
-from .forms import CheckoutForm, QuantityForm
+from .forms import CheckoutForm, QuantityForm, ShippingForm
 from .models import CartItem, Order
 from .services import (
     EmptyCartError,
     InsufficientStockError,
+    OrderLockedError,
     PaymentDeclinedError,
     add_to_cart,
+    cancel_order,
     checkout,
     set_quantity,
+    update_shipping,
 )
 from .tracking import delivery_path
 
@@ -242,3 +245,76 @@ class OrderConfirmationView(OrderDetailView):
         context = super().get_context_data(**kwargs)
         context["celebrate"] = self.request.session.pop(JUST_PAID, None) == self.object.pk
         return context
+
+
+LOCKED_MESSAGE = "Order #{} has already left the warehouse, so it can no longer be changed."
+
+
+class PendingOrderMixin:
+    """Only the owner's pending orders; anything else goes back to the order page.
+
+    Comes after LoginRequiredMixin, so the person is logged in here. The
+    lookup is the owner's orders only: somebody else's order is a 404, as
+    on the order page. The services check the status again under a lock,
+    so a shipment at the same moment still wins (OrderLockedError).
+    """
+
+    context_object_name = "order"
+
+    def get_queryset(self):
+        """Look the order up among this person's orders only."""
+        return Order.objects.filter(user=self.request.user)
+
+    def dispatch(self, request, *args, **kwargs):
+        """Send a shipped, delivered or cancelled order back to its page."""
+        self.object = self.get_object()
+        if self.object.status != Order.Status.PENDING:
+            return self.locked()
+        return super().dispatch(request, *args, **kwargs)
+
+    def locked(self):
+        """Say why nothing changed and show the order."""
+        messages.error(self.request, LOCKED_MESSAGE.format(self.object.pk))
+        return redirect("order_detail", pk=self.object.pk)
+
+
+class OrderEditView(LoginRequiredMixin, PendingOrderMixin, UpdateView):
+    """GET/POST /orders/<pk>/edit/: change where a pending order goes.
+
+    Only the address: the products and the payment are settled at checkout.
+    """
+
+    form_class = ShippingForm
+    template_name = "orders/order_edit.html"
+
+    def form_valid(self, form):
+        """Save through the service (not form.save()), so the rules apply."""
+        try:
+            update_shipping(self.object, form.shipping())
+        except OrderLockedError:
+            return self.locked()
+        messages.success(self.request, "The shipping address was updated.")
+        return redirect("order_detail", pk=self.object.pk)
+
+
+class OrderCancelView(LoginRequiredMixin, PendingOrderMixin, DetailView):
+    """GET /orders/<pk>/cancel/ asks; POST cancels the order.
+
+    The GET changes nothing, so a link can never cancel an order; only the
+    button of the page (a POST with the CSRF token) does.
+    """
+
+    template_name = "orders/order_cancel.html"
+
+    def post(self, request, *args, **kwargs):
+        """Cancel, give the stock back, say where the money goes."""
+        try:
+            order = cancel_order(self.object)
+        except OrderLockedError:
+            return self.locked()
+        text = f"Order #{order.pk} was cancelled."
+        if order.card_last4:
+            text += (f" The €{order.total} is refunded to your "
+                     f"{order.card_brand} ending in {order.card_last4}.")
+        messages.success(request, text)
+        return redirect("order_detail", pk=order.pk)

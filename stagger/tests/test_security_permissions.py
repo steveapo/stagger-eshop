@@ -164,6 +164,16 @@ ROUTES = {
     # covered in orders/tests/test_security.py.
     "order_detail": Route(get=MEMBERS, args=lambda c, u: {"pk": c.order_of(u).pk}),
     "order_confirmation": Route(get=MEMBERS, args=lambda c, u: {"pk": c.order_of(u).pk}),
+    # The address fields of the checkout form; the card fields are ignored.
+    "order_edit": Route(
+        get=MEMBERS,
+        post=MEMBERS_SAVE,
+        args=lambda c, u: {"pk": c.order_of(u).pk},
+        data=lambda c, u: CHECKOUT_FORM,
+    ),
+    "order_cancel": Route(
+        get=MEMBERS, post=MEMBERS_SAVE, args=lambda c, u: {"pk": c.order_of(u).pk}
+    ),
     # --- JSON endpoints called by the product page ------------------------
     "rate_product": Route(
         get=NO_GET,
