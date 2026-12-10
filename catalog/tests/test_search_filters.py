@@ -184,6 +184,30 @@ class ProductListPageTests(CatalogueData):
         response = self.get(reverse("product_list"), {"q": "alto"})
         self.assertContains(response, reverse("product_detail", args=["alto-60"]))
 
+    def test_card_shows_stars_and_bare_count(self):
+        from django.contrib.auth import get_user_model
+        from engagement.models import Rating
+
+        user = get_user_model().objects.create_user("ada", password="pw")
+        Rating.objects.create(user=user, product=self.alto, stars=Decimal("3.5"))
+        response = self.get(reverse("product_list"), {"q": "alto"})
+        self.assertContains(response, 'data-halves="7"')
+        self.assertContains(response, 'class="card-rating-count" aria-hidden="true">1<')
+        self.assertContains(response, "3.5 out of 5, 1 rating<")
+        self.assertNotContains(response, "from 1 rating")
+
+    def test_card_without_ratings_shows_empty_stars_and_no_count(self):
+        response = self.get(reverse("product_list"), {"q": "meridian"})
+        self.assertContains(response, 'data-halves="0"')
+        self.assertNotContains(response, "card-rating-count")
+        self.assertContains(response, "No ratings yet")
+
+    def test_card_button_keeps_its_name_and_out_of_stock_reads(self):
+        response = self.get(reverse("product_list"))
+        self.assertContains(response, 'aria-label="Add Alto 60 to cart"')
+        self.assertContains(response, "csrfmiddlewaretoken")
+        self.assertContains(response, "Out of stock")  # Slate 65 Kit has none
+
     def test_detail_page_shows_product_and_breadcrumbs(self):
         response = self.get(reverse("product_detail", args=[self.slate.slug]))
         self.assertTemplateUsed(response, "catalog/product_detail.html")

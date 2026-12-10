@@ -11,11 +11,16 @@
           <article class="product-card">
             {# The name is written under the picture, so its alt is empty. #}
             {% include "catalog/_product_picture.html" with alt="" %}
-            <h3><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
-            <p class="price">&euro;{{ product.price }}</p>
-            {# The same Add to cart as a shop card (it opens the mini cart). #}
-            <div class="card-foot">
-              {% include "orders/_add_to_cart_form.html" %}
+            {# The same head as a shop card: name and price on the left, the #}
+            {# Add to cart button on the right (it opens the mini cart).     #}
+            <div class="card-head">
+              <div class="card-title">
+                <h3><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
+                <p class="price">&euro;{{ product.price }}</p>
+              </div>
+              <div class="card-action">
+                {% include "orders/_add_to_cart_form.html" %}
+              </div>
             </div>
           </article>
         </li>
