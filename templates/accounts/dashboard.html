@@ -22,7 +22,7 @@
           {% for order in my_orders %}
             <li>
               <a href="{% url 'order_detail' order.pk %}">Order #{{ order.pk }}</a>
-              <span class="meta">{{ order.created_at|date:"j M Y" }} &middot; {{ order.get_status_display }} &middot; &euro;{{ order.total }}</span>
+              <span class="meta">{{ order.created_at|date:"j M Y" }} &middot; {{ order.stage.label }} &middot; &euro;{{ order.total }}</span>
             </li>
           {% endfor %}
         </ul>

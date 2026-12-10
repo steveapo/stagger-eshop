@@ -58,6 +58,22 @@ def current_step(order, now):
     return min(high, max(low, by_clock))
 
 
+def stage(order, now=None):
+    """The stage an order is at: the one place its status chip is named.
+
+    Every page that shows an order's status (the order page, the list of
+    orders, the account dashboard) shows this, and the delivery path marks
+    the same step as current, so the chip and the path cannot disagree.
+    A cancelled order is "Cancelled", where the path stops.
+    """
+    now = now or timezone.now()
+    index = current_step(order, now)
+    key, label, _ = STEPS[index]
+    if order.status == Order.Status.CANCELLED:
+        key, label = "cancelled", "Cancelled"
+    return {"index": index, "key": key, "label": label}
+
+
 def step_times(order, current, now):
     """The demo time of each step up to the current one.
 
@@ -83,7 +99,8 @@ def delivery_path(order, now=None):
     state ("done", "current" or "upcoming") and, when reached, the time.
     """
     now = now or timezone.now()
-    current = current_step(order, now)
+    at = stage(order, now)
+    current = at["index"]
     times = step_times(order, current, now)
     cancelled = order.status == Order.Status.CANCELLED
     steps = []
@@ -106,6 +123,7 @@ def delivery_path(order, now=None):
     return {
         "steps": steps,
         "current": current,
+        "stage": at,
         "cancelled": cancelled,
         "summary": summary,
         "eta": eta,
