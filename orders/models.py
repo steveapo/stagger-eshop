@@ -3,6 +3,7 @@
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils.functional import cached_property
 
 from catalog.models import Product
 
@@ -123,6 +124,13 @@ class Order(models.Model):
     def __str__(self):
         """Show the order number and its owner, if the account still exists."""
         return f"Order #{self.pk} by {self.user or 'deleted user'}"
+
+    @cached_property
+    def stage(self):
+        """Where the order is now, worked out once per page (see tracking.stage)."""
+        from .tracking import stage  # tracking imports this module
+
+        return stage(self)
 
 
 class OrderItem(models.Model):
