@@ -13,37 +13,62 @@
   {# saving on the first key would create a half-filled product.        #}
   {# The line above the form says "Saving…" / "Saved" (aria-live).       #}
   {% if object %}<p id="edit-status" class="autosave-status" aria-live="polite"></p>{% endif %}
-  <form id="edit-form" class="form" method="post" enctype="multipart/form-data" novalidate
+  <form id="edit-form" class="form product-form" method="post" enctype="multipart/form-data" novalidate
         {% if object %}data-autosave data-autosave-status="edit-status" data-autosave-swap="edit-form"{% endif %}>
     {% csrf_token %}
-    {{ form.non_field_errors }}
+    {% if form.non_field_errors %}
+      <div class="form-alert" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
 
-    {% include "_form_fields.html" %}
-
-    <h2>Gallery pictures</h2>
-    <p class="quiet">JPEG, PNG or WebP, at most 4 MB each. Every picture needs a description for screen readers.</p>
-    {# The management form holds hidden counters: how many rows there are. #}
-    {{ image_formset.management_form }}
-    {{ image_formset.non_form_errors }}
-
-    {% for image_form in image_formset %}
-      <fieldset class="panel">
-        <legend>Picture {{ forloop.counter }}</legend>
-        {# Hidden fields: the row's id and the product it belongs to. #}
-        {% for hidden in image_form.hidden_fields %}{{ hidden }}{% endfor %}
-        {{ image_form.non_field_errors }}
-        {% for field in image_form.visible_fields %}
-          <div class="field">
-            {{ field.label_tag }}
-            {{ field }}
-            {{ field.errors }}
-          </div>
+    {# Four blocks, in the order a phone shows them: what the product is,  #}
+    {# what it sells for (price, stock, visibility, main picture), the     #}
+    {# gallery, the button. From 900px up site.css puts the first and the  #}
+    {# gallery on the left, the other two on the right, where the button   #}
+    {# stays in view while the gallery scrolls. ProductForm sets the rows. #}
+    <div class="product-layout">
+      <div class="product-details">
+        {% for row in form.main_rows %}
+          <div class="field-row">{% include "_form_fields.html" with fields=row %}</div>
         {% endfor %}
-      </fieldset>
-    {% endfor %}
+      </div>
 
-    <div {% if object %}data-autosave-fallback{% endif %}><button class="button button-primary" type="submit">{% if object %}{% include "icons/check.html" %} Save product{% else %}{% include "icons/plus.html" %} Create product{% endif %}</button></div>
+      <div class="panel product-side">
+        {% for row in form.side_rows %}
+          <div class="field-row">{% include "_form_fields.html" with fields=row %}</div>
+        {% endfor %}
+      </div>
+
+      <div class="product-gallery">
+        <h2>Gallery pictures</h2>
+        <p class="quiet">JPEG, PNG or WebP, at most 4 MB each. Every picture needs a description for screen readers.</p>
+        {# The management form holds hidden counters: how many rows there are. #}
+        {{ image_formset.management_form }}
+        {{ image_formset.non_form_errors }}
+
+        {% for image_form in image_formset %}
+          <fieldset class="panel">
+            <legend>Picture {{ forloop.counter }}</legend>
+            {# Hidden fields: the row's id and the product it belongs to. #}
+            {% for hidden in image_form.hidden_fields %}{{ hidden }}{% endfor %}
+            {{ image_form.non_field_errors }}
+            <div class="picture-fields">
+              {% for field in image_form.visible_fields %}
+                <div class="field">
+                  {{ field.label_tag }}
+                  {{ field }}
+                  {{ field.errors }}
+                </div>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% endfor %}
+      </div>
+
+      {# "summary" for the full-width button and the centred link under it. #}
+      <div class="summary product-actions">
+        <div {% if object %}data-autosave-fallback{% endif %}><button class="button button-primary" type="submit">{% if object %}{% include "icons/check.html" %} Save product{% else %}{% include "icons/plus.html" %} Create product{% endif %}</button></div>
+        <p class="summary-note"><a href="{% url 'manage_product_list' %}">{% include "icons/arrow-left.html" %} Back to products</a></p>
+      </div>
+    </div>
   </form>
-
-  <p class="actions-row"><a href="{% url 'manage_product_list' %}">Back to products</a></p>
 {% endblock %}

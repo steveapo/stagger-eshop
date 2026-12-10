@@ -2592,6 +2592,100 @@ canvas {
   }
 }
 
+/* The backoffice product form: the full page width. One column on a   */
+/* phone, in the order of the HTML: details, price and stock, gallery, */
+/* button. From 900px up (where .with-summary also splits) two:        */
+/*   details   price, stock, picture                                   */
+/*   details   button (sticky)                                         */
+/*   gallery   button                                                  */
+/* The button's area runs down past the gallery, so it stays in view   */
+/* while a long gallery scrolls.                                       */
+.product-form {
+  max-width: none;
+}
+
+.product-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+.product-details,
+.product-side,
+.product-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.product-gallery > h2,
+.product-gallery > p {
+  margin: 0;
+}
+
+/* .summary gives the button a top margin; the grid gap is enough here. */
+.product-actions .button {
+  margin-top: 0;
+}
+
+@media (min-width: 900px) {
+  .product-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "details side"
+      "details actions"
+      "gallery actions";
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  .product-details { grid-area: details; }
+  .product-side { grid-area: side; }
+  .product-gallery { grid-area: gallery; }
+
+  .product-actions {
+    grid-area: actions;
+    position: sticky;  /* as .with-summary > .summary */
+    top: 5rem;         /* just under the sticky header */
+  }
+}
+
+/* Fields that share a row: stacked on a phone, side by side from 600px */
+/* up, in as many equal columns as the row has fields.                  */
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+/* One gallery picture: the file field on its own row (it shows the     */
+/* current file, Clear and Change), then alt text, order and delete.    */
+.picture-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 600px) {
+  .field-row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .picture-fields {
+    grid-template-columns: minmax(0, 1fr) 8rem auto;
+  }
+
+  .picture-fields > .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* The phone field of the checkout: the country's calling code in a grey */
 /* box joined to the left of the input, so the two read as one field.    */
 .phone-input {

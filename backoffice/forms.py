@@ -119,6 +119,33 @@ class ProductForm(SlugFromNameMixin, forms.ModelForm):
             "iso_image",
         ]
 
+    # How product_form.html lays the fields out. Each tuple is one row; short
+    # fields share a row on a wide screen. The main column holds what the
+    # product is, the side column what the shop sells it for and shows.
+    MAIN_ROWS = [
+        ("name", "slug"),
+        ("brand", "category"),
+        ("layout", "switch_type", "colour"),
+        ("description",),
+    ]
+    SIDE_ROWS = [
+        ("price", "stock"),
+        ("is_active",),
+        ("iso_image",),
+    ]
+
+    def _rows(self, rows):
+        """The rows above as lists of bound fields, for the template."""
+        return [[self[name] for name in row] for row in rows]
+
+    def main_rows(self):
+        """Rows of the main column."""
+        return self._rows(self.MAIN_ROWS)
+
+    def side_rows(self):
+        """Rows of the side column."""
+        return self._rows(self.SIDE_ROWS)
+
     def clean_iso_image(self):
         """Check the main picture."""
         return check_image_upload(self.cleaned_data["iso_image"])
