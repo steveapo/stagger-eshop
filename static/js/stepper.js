@@ -6,8 +6,10 @@
 // down, and site.css then hides the browser's own. Without JavaScript the
 // field is untouched and keeps the browser's arrows.
 //
-// - A press calls the field's own stepUp() or stepDown(), so its min, max
-//   and step attributes still decide the new value. Then it tells the
+// - A price field (data-stepper="price", the shop filter) moves by whole
+//   euros and speeds up while an arrow is held: see "Price fields" below.
+// - Any other press calls the field's own stepUp() or stepDown(), so its
+//   min, max and step attributes still decide the new value. Then it tells the
 //   page with "input" and "change" events, the same ones the browser's
 //   arrows send: autosave.js saves a cart quantity, add-total.js shows
 //   the new total.
@@ -92,6 +94,117 @@
     });
   }).observe(document.body, { childList: true, subtree: true });
 
+  // --- Price fields (data-stepper="price") ---------------------------------
+  //
+  // A price keeps step="0.01" so a typed 0.12 is valid, but its arrows
+  // move it by whole euros, not by cents: stepUp() is not used. One press
+  // is EUR 1. Held, it repeats after HOLD_DELAY, every HOLD_EVERY: the
+  // first 5 repeats move EUR 1, the next 10 EUR 10, then EUR 100 each.
+  // Every step sends "input"; "change" goes once, on release, so
+  // autosave.js sends the shop filter once and not on every step (its
+  // typing wait restarts on each "input").
+  const HOLD_DELAY = 400;
+  const HOLD_EVERY = 120;
+
+  function isPrice(field) {
+    return field.dataset.stepper === "price";
+  }
+
+  // The size of repeat number n (1, 2, ...) of a held arrow.
+  function holdStep(n) {
+    return n <= 5 ? 1 : n <= 15 ? 10 : 100;
+  }
+
+  // Move a price by euros, kept within min and max, rounded to cents.
+  // Returns false when nothing changed (already at a limit).
+  function movePrice(field, euros) {
+    const old = field.value === "" ? NaN : Number(field.value);
+    let value = (isNaN(old) ? 0 : old) + euros;  // an empty field counts from 0
+    if (field.min !== "") {
+      value = Math.max(value, Number(field.min));
+    }
+    if (field.max !== "") {
+      value = Math.min(value, Number(field.max));
+    }
+    value = Math.round(value * 100) / 100;  // 0.12 + 1 is 1.12, not 1.1199999
+    if (value === old) {
+      return false;
+    }
+    field.value = String(value);  // 5 stays "5", 1.1 shows "1.1"
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+
+  function sendChange(field) {
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  // The arrow being held: its field, direction, timer, repeat count and
+  // whether the value moved at all.
+  let hold = null;
+
+  function release() {
+    if (!hold) {
+      return;
+    }
+    clearTimeout(hold.timer);
+    const done = hold;
+    hold = null;
+    if (done.moved) {
+      sendChange(done.field);
+    }
+  }
+
+  function repeat() {
+    hold.count += 1;
+    const sign = hold.way === "up" ? 1 : -1;
+    if (!movePrice(hold.field, sign * holdStep(hold.count))) {
+      release();  // at a limit: nothing more to do
+      return;
+    }
+    if (window.Clack) {
+      window.Clack.play(hold.way);  // the press itself sounded in clack.js
+    }
+    hold.timer = setTimeout(repeat, HOLD_EVERY);
+  }
+
+  document.addEventListener("pointerdown", function (event) {
+    const button = event.target.closest(".stepper-buttons button");
+    if (!button || button.disabled || event.button !== 0) {
+      return;
+    }
+    const field = button.closest(".stepper").querySelector("input");
+    if (!isPrice(field)) {
+      return;
+    }
+    release();
+    const way = button.dataset.step;
+    hold = { field: field, way: way, count: 0, moved: false, timer: null };
+    hold.moved = movePrice(field, way === "up" ? 1 : -1);
+    hold.timer = setTimeout(repeat, HOLD_DELAY);
+    // A disabled button (at a limit) sends no pointer events: listen on
+    // the window as well as on the button.
+    button.addEventListener("pointerleave", release, { once: true });
+  });
+  ["pointerup", "pointercancel", "blur"].forEach(function (type) {
+    window.addEventListener(type, release);
+  });
+
+  // The Up and Down keys in a price field: EUR 1 too, not a cent. Like
+  // the browser's own keys, only "input"; "change" when the field is left.
+  document.addEventListener("keydown", function (event) {
+    const field = event.target;
+    if (!field.matches || !field.matches('.stepper input[data-stepper="price"]') ||
+        (event.key !== "ArrowUp" && event.key !== "ArrowDown") ||
+        field.disabled || field.readOnly) {
+      return;
+    }
+    event.preventDefault();
+    movePrice(field, event.key === "ArrowUp" ? 1 : -1);
+  });
+
+  // --- Every other number field, and a click without a pointer -------------
+
   // The listeners sit on the document, so they work for every field,
   // whenever it arrived.
   document.addEventListener("click", function (event) {
@@ -100,6 +213,14 @@
       return;
     }
     const field = button.closest(".stepper").querySelector("input");
+    if (isPrice(field)) {
+      // A pointer press already stepped on pointerdown. A click with no
+      // pointer (detail 0: Enter or Space, assistive tech) is one EUR 1 step.
+      if (event.detail === 0 && movePrice(field, button.dataset.step === "up" ? 1 : -1)) {
+        sendChange(field);
+      }
+      return;
+    }
     try {
       if (button.dataset.step === "up") {
         field.stepUp();
