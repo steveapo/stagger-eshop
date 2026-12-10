@@ -370,6 +370,7 @@ main:focus {
 
 .site-footer p {
   margin: 0;
+  text-align: center;
 }
 
 /* 6. Buttons -------------------------------------------------------------- */
@@ -1165,19 +1166,22 @@ fieldset {
   gap: 0.75rem;
 }
 
-/* Above the products: the count on the left, the sort menu on the right. */
+/* Above the products: the count on the left, the sort menu on the right, */
+/* always on one line and centred on each other. On a narrow phone the    */
+/* bar used to wrap and lift the count onto a line of its own above the   */
+/* menu; now the count's own words wrap instead and stay centred.         */
 .shop-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+  gap: 1rem;
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--line);
 }
 
 .shop-bar .result-count {
+  min-width: 0;
   margin: 0;
 }
 
@@ -1187,6 +1191,7 @@ fieldset {
 
 .shop-sort {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.5rem;
 }
@@ -1455,9 +1460,9 @@ fieldset {
 }
 
 /* Name and brand on the left, the button on the right, both from the  */
-/* top. The name keeps at least 6rem: the 44px button always fits      */
-/* beside it, but a wider "Out of stock" tag on a phone card moves     */
-/* under the name instead of squeezing it.                             */
+/* top. The name keeps at least 4rem: the 44px button fits beside it   */
+/* even on a 320px phone, but a wider "Out of stock" tag on a phone    */
+/* card moves under the name instead of squeezing it.                  */
 .product-card .card-head {
   display: flex;
   flex-wrap: wrap;
@@ -1466,7 +1471,7 @@ fieldset {
 }
 
 .product-card .card-title {
-  flex: 1 1 6rem;
+  flex: 1 1 4rem;
   min-width: 0;
   overflow-wrap: break-word;  /* only a word too long for the line breaks */
 }
@@ -1877,6 +1882,31 @@ html:not(.js) .star-input,
   margin: 2rem 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* The shop's pager: one row, centred under the products. */
+.shop-results .pager {
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+.shop-results .pager li {
+  white-space: nowrap;
+}
+
+/* On the narrowest phones, words that would break the one-line rows of  */
+/* the shop are hidden from sight only: screen readers still read them,  */
+/* so the sort menu keeps its label and the arrows keep their names.     */
+@media (max-width: 359.98px) {
+  .shop-sort label,
+  .shop-results .pager-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* 12. Section links of the manage pages ------------------------------------- */
