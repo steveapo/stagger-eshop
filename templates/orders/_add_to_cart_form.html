@@ -4,7 +4,11 @@
 {# It posts to a view that needs a login; an anonymous visitor is sent    #}
 {# to the login page first. The price is not in the form on purpose: the  #}
 {# server reads it from the database.                                     #}
-{% if product.stock > 0 %}
+{# Staff and administrators cannot order (cannot_shop): a card shows no   #}
+{# button, the product page a quiet note ("staff_note=True").             #}
+{% if cannot_shop and product.stock > 0 %}
+  {% if staff_note %}<p class="quiet">Staff accounts can't order.</p>{% endif %}
+{% elif product.stock > 0 %}
   {# data-cart-add: minicart.js sends this form in the background and #}
   {# opens the mini cart, so the page stays where it is.             #}
   <form class="inline-form" method="post" action="{% url 'cart_add' product.slug %}" data-cart-add>

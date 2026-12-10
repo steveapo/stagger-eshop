@@ -17,7 +17,7 @@
     <ul class="plain-list">
       <li><a href="{% url 'profile' %}" {% if here == 'profile' %}aria-current="page"{% endif %}>Your details</a></li>
       <li><a href="{% url 'password_change' %}" {% if here == 'password_change' %}aria-current="page"{% endif %}>Change password</a></li>
-      <li><a href="{% url 'order_list' %}">Your orders</a></li>
+      {% if not cannot_shop %}<li><a href="{% url 'order_list' %}">Your orders</a></li>{% endif %}
       <li><a href="{% url 'settings' %}" {% if here == 'settings' %}aria-current="page"{% endif %}>Settings</a></li>
     </ul>
   {% endwith %}

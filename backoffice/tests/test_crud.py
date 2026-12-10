@@ -13,7 +13,12 @@ from django.urls import reverse
 from PIL import Image
 
 from accounts.models import User
-from backoffice.forms import MAX_UPLOAD_BYTES, UserEditForm, is_last_administrator
+from backoffice.forms import (
+    MAX_UPLOAD_BYTES,
+    ProductForm,
+    UserEditForm,
+    is_last_administrator,
+)
 from catalog.models import Brand, Category, Product, ProductImage
 from catalog.tests.test_models import make_product
 from orders.models import Order, OrderItem
@@ -277,6 +282,29 @@ class ProductCrudTests(BackofficeTestCase):
 
         self.assertTrue(response.context["is_paginated"])
         self.assertEqual(len(few), len(many))
+
+    def test_product_form_layout_shows_every_field_once(self):
+        """The two columns hold every field of ProductForm, none twice."""
+        laid_out = [
+            name for row in ProductForm.MAIN_ROWS + ProductForm.SIDE_ROWS for name in row
+        ]
+        self.assertCountEqual(laid_out, ProductForm.Meta.fields)
+
+    def test_product_form_shows_errors_in_its_columns(self):
+        """A bad post re-renders both pages with the errors next to the fields."""
+        self.login_as(User.Role.PRIVILEGED)
+        product = make_product(brand=self.brand, category=self.category)
+        for url in (
+            reverse("manage_product_create"),
+            reverse("manage_product_update", args=[product.pk]),
+        ):
+            response = self.client.post(url, self.product_data(name="", price="-1"))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'class="product-details"')
+            self.assertContains(response, 'class="panel product-side"')
+            self.assertIn("name", response.context["form"].errors)
+            self.assertIn("price", response.context["form"].errors)
+            self.assertContains(response, 'id="id_name_error"')
 
 
 class CategoryAndBrandTests(BackofficeTestCase):

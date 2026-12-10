@@ -42,8 +42,9 @@ def dashboard(request):
         .select_related("product")
         .order_by("product__name")
     )
-    # Newest first is the Order model's own ordering.
-    my_orders = Order.objects.filter(user=user)[:RECENT_ORDERS]
+    # Newest first is the Order model's own ordering. Staff and
+    # administrators cannot order: no block, so no query.
+    my_orders = Order.objects.filter(user=user)[:RECENT_ORDERS] if user.can_shop else []
 
     context = {
         # list() runs each query once, here, instead of every time the

@@ -114,3 +114,4 @@ class DashboardTests(TestCase):
             give_activity(self.nikos, product(f"Other {number}"))
         with self.assertNumQueries(12):
             self.client.get(self.url)
+
