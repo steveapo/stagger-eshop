@@ -1,0 +1,134 @@
+{# The dashboard of staff and administrators: the shop at a glance.     #}
+{# Expects the context of accounts.dashboard.shop_overview. A link is    #}
+{# only shown to someone the page it opens lets in (the can_* flags).    #}
+{# Orders have no page staff may open (the order pages are for their     #}
+{# customer), so the order rows are plain text.                          #}
+<div class="dashboard-grid">
+  <section class="panel" aria-labelledby="analytics-title">
+    <div class="panel-head">
+      <h2 id="analytics-title">Sales, last 30 days</h2>
+      {% if can_see_analytics %}<a href="{% url 'analytics_dashboard' %}">Full analytics</a>{% endif %}
+    </div>
+    <dl class="stats">
+      <dt>Orders</dt>
+      <dd>{{ totals.orders }}</dd>
+      <dt>Revenue</dt>
+      <dd>&euro;{{ totals.revenue|floatformat:2 }}</dd>
+    </dl>
+    <p class="quiet">
+      <time datetime="{{ period_start|date:'Y-m-d' }}">{{ period_start|date:"j M" }}</time> to
+      <time datetime="{{ period_end|date:'Y-m-d' }}">{{ period_end|date:"j M Y" }}</time>, cancelled orders left out.
+    </p>
+    <h3 class="panel-subhead">Orders by status, all time</h3>
+    <ul class="row-list">
+      {% for row in by_status %}
+        <li><span>{{ row.label }}</span> <span class="meta">{{ row.count }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="pending-title">
+    <div class="panel-head">
+      <h2 id="pending-title">Waiting to ship ({{ pending_count }})</h2>
+    </div>
+    {% if pending_orders %}
+      <ul class="row-list">
+        {% for order in pending_orders %}
+          <li>
+            <span>Order #{{ order.pk }} &middot; {{ order.user.username|default:"deleted account" }}</span>
+            <span class="meta">{{ order.created_at|date:"j M Y" }} &middot; &euro;{{ order.total }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="quiet">No order is waiting to ship.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="stock-title">
+    <div class="panel-head">
+      <h2 id="stock-title">Low on stock</h2>
+      <a href="{% url 'manage_product_list' %}">All products</a>
+    </div>
+    {% if low_stock %}
+      <ul class="row-list">
+        {% for product in low_stock %}
+          <li>
+            {# alt is empty: the name beside the picture says what it shows. #}
+            <span class="row-thumb">{% include "catalog/_product_picture.html" with picture_class="product-picture" alt="" %}</span>
+            <a href="{% url 'manage_product_update' product.pk %}">{{ product.name }}</a>
+            <span class="meta">{% if product.stock %}{{ product.stock }} left{% else %}Out of stock{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="quiet">Every product has more than {{ low_stock_limit }} in stock.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="reviews-title">
+    <div class="panel-head">
+      <h2 id="reviews-title">Latest reviews</h2>
+      {% if can_moderate %}<a href="{% url 'manage_review_list' %}">Moderate</a>{% endif %}
+    </div>
+    {% if latest_reviews %}
+      <ul class="row-list">
+        {% for review in latest_reviews %}
+          <li>
+            {% if can_moderate %}
+              {# Opens the moderation list filtered to this product. #}
+              <a href="{% url 'manage_review_list' %}?product={{ review.product.pk }}">{{ review.product.name }}</a>
+            {% else %}
+              <span>{{ review.product.name }}</span>
+            {% endif %}
+            <span class="meta">{{ review.stars }} / 5 &middot; {{ review.user.username }} &middot; {{ review.created_at|date:"j M Y" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="quiet">Nobody has rated a product yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="latest-orders-title">
+    <div class="panel-head">
+      <h2 id="latest-orders-title">Newest orders</h2>
+    </div>
+    {% if latest_orders %}
+      <ul class="row-list">
+        {% for order in latest_orders %}
+          <li>
+            <span>Order #{{ order.pk }} &middot; {{ order.user.username|default:"deleted account" }}</span>
+            <span class="meta">{{ order.created_at|date:"j M Y" }} &middot; {{ order.stage.label }} &middot; &euro;{{ order.total }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="quiet">No orders yet.</p>
+    {% endif %}
+  </section>
+
+  {# Only for those the user list lets in (backoffice.views.UserListView). #}
+  {% if can_manage_users %}
+  <section class="panel" aria-labelledby="users-title">
+    <div class="panel-head">
+      <h2 id="users-title">Users</h2>
+      <a href="{% url 'manage_user_list' %}">All users</a>
+    </div>
+    <ul class="row-list">
+      {% for row in by_role %}
+        <li><span>{{ row.label }}</span> <span class="meta">{{ row.count }}</span></li>
+      {% endfor %}
+    </ul>
+    <h3 class="panel-subhead">Newest accounts</h3>
+    <ul class="row-list">
+      {% for account in latest_signups %}
+        <li>
+          <a href="{% url 'manage_user_update' account.pk %}">{{ account.username }}</a>
+          <span class="meta">{{ account.get_role_display }} &middot; joined {{ account.date_joined|date:"j M Y" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>

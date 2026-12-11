@@ -105,8 +105,9 @@ class WhoCanShopTests(TestCase):
                 dashboard = self.client.get(reverse("dashboard"))
                 self.assertNotContains(dashboard, "Your latest orders")
                 self.assertNotContains(dashboard, "Recommended for you")
-                self.assertEqual(dashboard.context["recommended"], [])
-                self.assertEqual(dashboard.context["my_orders"], [])
+                # The shop overview replaces the customer lists: not even queried.
+                self.assertNotIn("recommended", dashboard.context)
+                self.assertNotIn("my_orders", dashboard.context)
 
                 profile = self.client.get(reverse("profile"))
                 self.assertNotContains(profile, "Your orders")
