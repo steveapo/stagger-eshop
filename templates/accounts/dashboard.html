@@ -4,16 +4,22 @@
 {% block title %}Dashboard | Stagger{% endblock %}
 
 {# The personal page: four panels with what the person viewed, ordered, #}
-{# saved and rated, then the suggestions.                              #}
+{# saved and rated, then the suggestions. Staff and administrators     #}
+{# cannot shop, so they get the shop overview in their place.          #}
 {% block content %}
   <header class="page-head">
     <h1>Hello, {{ user.first_name|default:user.username }}.</h1>
-    <p>What you looked at,{% if not cannot_shop %} bought,{% endif %} saved and rated, in one place.</p>
+    {% if cannot_shop %}
+      <p>How the shop is doing, and what needs your attention.</p>
+    {% else %}
+      <p>What you looked at, bought, saved and rated, in one place.</p>
+    {% endif %}
   </header>
 
+  {% if cannot_shop %}
+  {% include "accounts/_shop_overview.html" %}
+  {% else %}
   <div class="dashboard-grid">
-    {# Staff and administrators cannot order, so they have no orders block. #}
-    {% if not cannot_shop %}
     <section class="panel" aria-labelledby="orders-title">
       <div class="panel-head">
         <h2 id="orders-title">Your latest orders</h2>
@@ -32,7 +38,6 @@
         <p class="quiet">You have no orders yet.</p>
       {% endif %}
     </section>
-    {% endif %}
 
     <section class="panel" aria-labelledby="recent-views-title">
       <div class="panel-head">
@@ -96,6 +101,7 @@
   </div>
 
   {% include "recommender/_strip.html" %}
+  {% endif %}
 
   <div class="actions-row">
     <a href="{% url 'profile' %}">Your profile</a>

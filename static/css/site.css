@@ -2971,6 +2971,16 @@ main .phone-input input {
   font-size: 0.875rem;
 }
 
+/* A second, smaller heading lower in the same panel ("Newest accounts"). */
+/* Same small mono label as the names of the .stats totals.               */
+.panel-subhead {
+  margin: 1.25rem 0 0.25rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
 /* A short list inside a panel: one line per item with a thin line     */
 /* between them. Each row is at least 44px tall, so a link in it is    */
 /* easy to tap. Extra details sit on the right, in the muted colour.   */
@@ -3033,8 +3043,8 @@ main .phone-input input {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* A staff dashboard has three panels (no orders): the last one takes */
-  /* the whole row instead of leaving a hole beside it.                 */
+  /* A staff dashboard has five panels (no users panel): the last one   */
+  /* takes the whole row instead of leaving a hole beside it.           */
   .dashboard-grid > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
