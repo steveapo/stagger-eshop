@@ -10,6 +10,9 @@ headline numbers, what needs doing, and, if they may manage accounts, the
 users.
 """
 
+from datetime import timedelta
+from decimal import Decimal
+
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Max
 from django.shortcuts import render
@@ -91,16 +94,35 @@ def shop_overview(user):
     per_status = dict(
         Order.objects.values_list("status").annotate(count=Count("pk")).order_by()
     )
+    # key names the colour of the status in the chart (--chart-<key>).
     by_status = [
-        {"label": label, "count": per_status.get(value, 0)}
+        {"key": value, "label": label, "count": per_status.get(value, 0)}
         for value, label in Order.Status.choices
     ]
+
+    revenue = every_day(
+        queries.revenue_by_day(start, end, category), "revenue", start, end, Decimal("0")
+    )
+    best = max(revenue, key=lambda row: row["revenue"])
+
+    # What the charts draw, handed to static/js/overview.js through
+    # json_script (a JSON block the browser never runs, so the CSP holds).
+    # Money is sent as text with two decimals, as the analytics API does.
+    chart_data = {
+        "days": [short_day(row["day"]) for row in revenue],
+        "revenue": [f"{row['revenue']:.2f}" for row in revenue],
+        "status": by_status,
+    }
 
     context = {
         "period_start": start,
         "period_end": end,
         "totals": queries.totals(start, end, category),
+        # The chart's text alternative: the best day, if anything sold.
+        "best_day": best if best["revenue"] else None,
         "by_status": by_status,
+        "orders_count": sum(row["count"] for row in by_status),
+        "chart_data": chart_data,
         # select_related: the customer's name in the same query.
         "pending_orders": list(
             Order.objects.filter(status=Order.Status.PENDING)
@@ -134,4 +156,24 @@ def shop_overview(user):
             for value, label in User.Role.choices
         ]
         context["latest_signups"] = list(User.objects.order_by("-date_joined")[:OVERVIEW_ROWS])
+        signups = every_day(queries.signups_by_day(start, end, category), "signups", start, end, 0)
+        chart_data["signups"] = [row["signups"] for row in signups]
+        context["signups_total"] = sum(chart_data["signups"])
     return context
+
+
+def every_day(rows, field, start, end, zero):
+    """A daily series from start to end, with `zero` on days without rows.
+
+    The analytics queries return only the days that had something. A chart
+    of them would join 3 Dec straight to 9 Dec; filling the gaps keeps the
+    days evenly spaced and shows the quiet days as zero.
+    """
+    found = {row["day"]: row[field] for row in rows}
+    days = (start + timedelta(days=n) for n in range((end - start).days + 1))
+    return [{"day": day, field: found.get(day, zero)} for day in days]
+
+
+def short_day(day):
+    """A chart label such as "5 Dec" (no leading zero on any platform)."""
+    return f"{day.day} {day:%b}"

@@ -3,45 +3,76 @@
 {# only shown to someone the page it opens lets in (the can_* flags).    #}
 {# Orders have no page staff may open (the order pages are for their     #}
 {# customer), so the order rows are plain text.                          #}
-<div class="dashboard-grid">
-  <section class="panel" aria-labelledby="analytics-title">
+{#                                                                       #}
+{# Charts: each <canvas> starts hidden inside a .chart-box and is shown  #}
+{# by static/js/overview.js once Chart.js has drawn it. Its text         #}
+{# alternative is always on the page: a sentence or a list with the same #}
+{# numbers, so nothing is lost when the chart script cannot load.        #}
+<div class="dashboard-grid overview-grid">
+  <section class="panel panel-wide" aria-labelledby="analytics-title">
     <div class="panel-head">
       <h2 id="analytics-title">Sales, last 30 days</h2>
       {% if can_see_analytics %}<a href="{% url 'analytics_dashboard' %}">Full analytics</a>{% endif %}
     </div>
-    <dl class="stats">
-      <dt>Orders</dt>
-      <dd>{{ totals.orders }}</dd>
-      <dt>Revenue</dt>
-      <dd>&euro;{{ totals.revenue|floatformat:2 }}</dd>
-    </dl>
-    <p class="quiet">
-      <time datetime="{{ period_start|date:'Y-m-d' }}">{{ period_start|date:"j M" }}</time> to
-      <time datetime="{{ period_end|date:'Y-m-d' }}">{{ period_end|date:"j M Y" }}</time>, cancelled orders left out.
-    </p>
-    <h3 class="panel-subhead">Orders by status, all time</h3>
-    <ul class="row-list">
-      {% for row in by_status %}
-        <li><span>{{ row.label }}</span> <span class="meta">{{ row.count }}</span></li>
-      {% endfor %}
-    </ul>
+    <div class="sales-body">
+      <div class="sales-figures">
+        <dl class="stats">
+          <dt>Revenue</dt>
+          <dd>&euro;{{ totals.revenue|floatformat:2 }}</dd>
+          <dt>Orders</dt>
+          <dd>{{ totals.orders }}</dd>
+        </dl>
+        <p class="quiet" id="revenue-summary">
+          <time datetime="{{ period_start|date:'Y-m-d' }}">{{ period_start|date:"j M" }}</time> to
+          <time datetime="{{ period_end|date:'Y-m-d' }}">{{ period_end|date:"j M Y" }}</time>.
+          {% if best_day %}Best day {{ best_day.day|date:"j M" }}, &euro;{{ best_day.revenue|floatformat:2 }}.{% else %}No sales in this period.{% endif %}
+          Cancelled orders are left out.
+        </p>
+      </div>
+      <div class="chart-box chart-box-wide" hidden>
+        <canvas id="chart-revenue" role="img" aria-label="Area chart of revenue per day." aria-describedby="revenue-summary"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="status-title">
+    <div class="panel-head">
+      <h2 id="status-title">Orders by status</h2>
+      <span class="panel-note">{{ orders_count }} in all</span>
+    </div>
+    <div class="status-body">
+      <div class="chart-box chart-box-ring" hidden>
+        <canvas id="chart-status" role="img" aria-label="Doughnut chart of orders by status. The list beside it has the numbers."></canvas>
+      </div>
+      {# The chart's legend and its text alternative in one: a coloured #}
+      {# mark, the status and its count.                                #}
+      <ul class="row-list status-list">
+        {% for row in by_status %}
+          <li>
+            <span><span class="swatch swatch-{{ row.key }}" aria-hidden="true"></span>{{ row.label }}</span>
+            <span class="meta">{{ row.count }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
   </section>
 
   <section class="panel" aria-labelledby="pending-title">
     <div class="panel-head">
-      <h2 id="pending-title">Waiting to ship ({{ pending_count }})</h2>
+      <h2 id="pending-title">Waiting to ship</h2>
+      <span class="panel-note">{{ pending_count }} pending</span>
     </div>
     {% if pending_orders %}
       <ul class="row-list">
         {% for order in pending_orders %}
           <li>
-            <span>Order #{{ order.pk }} &middot; {{ order.user.username|default:"deleted account" }}</span>
+            <span>Order #{{ order.pk }} <span class="quiet">&middot; {{ order.user.username|default:"deleted account" }}</span></span>
             <span class="meta">{{ order.created_at|date:"j M Y" }} &middot; &euro;{{ order.total }}</span>
           </li>
         {% endfor %}
       </ul>
     {% else %}
-      <p class="quiet">No order is waiting to ship.</p>
+      <p class="quiet">Nothing is waiting to ship.</p>
     {% endif %}
   </section>
 
@@ -57,7 +88,11 @@
             {# alt is empty: the name beside the picture says what it shows. #}
             <span class="row-thumb">{% include "catalog/_product_picture.html" with picture_class="product-picture" alt="" %}</span>
             <a href="{% url 'manage_product_update' product.pk %}">{{ product.name }}</a>
-            <span class="meta">{% if product.stock %}{{ product.stock }} left{% else %}Out of stock{% endif %}</span>
+            {% if product.stock %}
+              <span class="meta">{{ product.stock }} left</span>
+            {% else %}
+              <span class="meta stock-out">Out of stock</span>
+            {% endif %}
           </li>
         {% endfor %}
       </ul>
@@ -81,7 +116,7 @@
             {% else %}
               <span>{{ review.product.name }}</span>
             {% endif %}
-            <span class="meta">{{ review.stars }} / 5 &middot; {{ review.user.username }} &middot; {{ review.created_at|date:"j M Y" }}</span>
+            <span class="meta">{{ review.stars }} / 5 &middot; {{ review.user.username }} &middot; {{ review.created_at|date:"j M" }}</span>
           </li>
         {% endfor %}
       </ul>
@@ -98,8 +133,8 @@
       <ul class="row-list">
         {% for order in latest_orders %}
           <li>
-            <span>Order #{{ order.pk }} &middot; {{ order.user.username|default:"deleted account" }}</span>
-            <span class="meta">{{ order.created_at|date:"j M Y" }} &middot; {{ order.stage.label }} &middot; &euro;{{ order.total }}</span>
+            <span>Order #{{ order.pk }} <span class="quiet">&middot; {{ order.user.username|default:"deleted account" }}</span></span>
+            <span class="meta">{{ order.stage.label }} &middot; &euro;{{ order.total }}</span>
           </li>
         {% endfor %}
       </ul>
@@ -120,15 +155,22 @@
         <li><span>{{ row.label }}</span> <span class="meta">{{ row.count }}</span></li>
       {% endfor %}
     </ul>
+    <h3 class="panel-subhead" id="signups-title">Sign-ups, last 30 days</h3>
+    <p class="quiet" id="signups-summary">{{ signups_total }} new account{{ signups_total|pluralize }} in this period.</p>
+    <div class="chart-box" hidden>
+      <canvas id="chart-signups" role="img" aria-label="Bar chart of new accounts per day." aria-describedby="signups-summary"></canvas>
+    </div>
     <h3 class="panel-subhead">Newest accounts</h3>
     <ul class="row-list">
       {% for account in latest_signups %}
         <li>
           <a href="{% url 'manage_user_update' account.pk %}">{{ account.username }}</a>
-          <span class="meta">{{ account.get_role_display }} &middot; joined {{ account.date_joined|date:"j M Y" }}</span>
+          <span class="meta">{{ account.get_role_display }} &middot; joined {{ account.date_joined|date:"j M" }}</span>
         </li>
       {% endfor %}
     </ul>
   </section>
   {% endif %}
 </div>
+
+{{ chart_data|json_script:"overview-data" }}

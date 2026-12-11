@@ -117,4 +117,12 @@
   {# iso.js makes the drawings; pictures.js puts them on the suggestions. #}
   <script src="{% static 'js/iso.js' %}"></script>
   <script src="{% static 'js/pictures.js' %}"></script>
+  {% if cannot_shop %}
+    {# The overview charts: the same pinned Chart.js, with its integrity #}
+    {# hash, as the analytics page (templates/analytics/dashboard.html). #}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"
+            integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ"
+            crossorigin="anonymous"></script>
+    <script src="{% static 'js/overview.js' %}"></script>
+  {% endif %}
 {% endblock %}

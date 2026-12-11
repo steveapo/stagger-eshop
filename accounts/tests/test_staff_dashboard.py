@@ -135,3 +135,85 @@ class StaffDashboardTests(TestCase):
         self.assertEqual(Rating.objects.count(), 9)
         with self.assertNumQueries(len(first)):
             self.client.get(self.url)
+
+
+CHART_JS = "cdn.jsdelivr.net/npm/chart.js@4.5.1"
+
+
+class OverviewChartTests(TestCase):
+    """The chart data handed to static/js/overview.js, and who gets which chart."""
+
+    def setUp(self):
+        """A customer with one order today; one staff member; one administrator."""
+        self.customer = User.objects.create_user(username="maria", password="pw-for-tests")
+        self.staff = User.objects.create_user(
+            username="eleni", password="pw-for-tests", role=User.Role.PRIVILEGED
+        )
+        self.admin = User.objects.create_user(
+            username="kostas", password="pw-for-tests", role=User.Role.ADMIN
+        )
+        self.board = product("Maria board")
+        give_activity(self.customer, self.board)
+        self.url = reverse("dashboard")
+
+    def get(self, user):
+        """Open the dashboard as `user`."""
+        self.client.force_login(user)
+        return self.client.get(self.url)
+
+    def test_revenue_series_covers_every_day_of_the_period(self):
+        """31 days (both ends included), zero on quiet days, today's sale last."""
+        response = self.get(self.staff)
+        data = response.context["chart_data"]
+        self.assertEqual(len(data["days"]), 31)
+        self.assertEqual(len(data["revenue"]), 31)
+        self.assertEqual(data["revenue"][0], "0.00")
+        self.assertEqual(data["revenue"][-1], f"{self.board.price:.2f}")
+        self.assertEqual(response.context["best_day"]["revenue"], self.board.price)
+
+    def test_status_series_matches_the_list(self):
+        """The ring gets one slice per status, in the order of the list."""
+        data = self.get(self.staff).context["chart_data"]
+        self.assertEqual(
+            [(row["key"], row["count"]) for row in data["status"]],
+            [("pending", 1), ("shipped", 0), ("delivered", 0), ("cancelled", 0)],
+        )
+
+    def test_data_block_and_scripts_are_on_the_page(self):
+        """The JSON block, Chart.js and the chart script; no inline script runs."""
+        response = self.get(self.staff)
+        self.assertContains(response, 'id="overview-data" type="application/json"')
+        self.assertContains(response, CHART_JS)
+        self.assertContains(response, "js/overview.js")
+        self.assertContains(response, 'id="chart-revenue" role="img"')
+        self.assertContains(response, 'id="chart-status" role="img"')
+
+    def test_signups_chart_is_for_user_managers_only(self):
+        """Only roles the user list lets in get the sign-up numbers."""
+        for user in (self.staff, self.admin):
+            with self.subTest(user.role):
+                response = self.get(user)
+                allowed = user.role in UserListView.allowed_roles
+                self.assertEqual("signups" in response.context["chart_data"], allowed)
+                if allowed:
+                    self.assertContains(response, 'id="chart-signups"')
+                    self.assertEqual(len(response.context["chart_data"]["signups"]), 31)
+                    # Three accounts were made today, in this test.
+                    self.assertEqual(response.context["signups_total"], 3)
+                else:
+                    self.assertNotContains(response, 'id="chart-signups"')
+                    self.assertNotContains(response, "Sign-ups")
+
+    def test_customer_page_loads_no_chart(self):
+        """The customer dashboard stays as it was: no chart script or data."""
+        response = self.get(self.customer)
+        self.assertNotContains(response, CHART_JS)
+        self.assertNotContains(response, "overview-data")
+        self.assertNotIn("chart_data", response.context)
+
+    def test_no_sales_gives_no_best_day(self):
+        """With every order cancelled the summary says so instead of a best day."""
+        Order.objects.update(status=Order.Status.CANCELLED)
+        response = self.get(self.staff)
+        self.assertIsNone(response.context["best_day"])
+        self.assertContains(response, "No sales in this period.")
