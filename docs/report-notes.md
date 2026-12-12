@@ -1,10 +1,11 @@
 # Report notes
 
 Measurements and check results to quote in the project report. The first
-part was recorded locally on the branch `foundation/hardening-docs`. The
-last part, "Recorded 7 December 2026", is the latest: Lighthouse on the
-live site, the deployment check, the production checks and the test map.
-Where an older number and a newer one differ, quote the newer one.
+part was recorded locally on the branch `foundation/hardening-docs`.
+"Recorded 7 December 2026" has the deployment check, the production checks
+and the test map. The last part, "Recorded 12 December 2026", is the
+latest: Lighthouse on the final site, the deployment check and the test
+count. Where an older number and a newer one differ, quote the newer one.
 
 ## Recorded locally (26 November 2026)
 
@@ -264,3 +265,72 @@ Test map. The numbers are the `test_` methods in each file; they add up to
 | Deployment settings | `stagger/tests/test_security_settings.py` (ProductionSettingsTests, ResponseHeaderTests), `test_settings.py` (SettingsFromEnvTests, DatabaseFromEnvTests), `test_static_files.py`, `test_errors.py` (403, 404, 500 pages) | 20 + 8 + 3 + 5 = 36 |
 | Demo data | `catalog/tests/test_seed.py` (SeedDemoTests) | 8 |
 
+
+## Recorded 12 December 2026
+
+Measured against `main` at `c278d4f` (PR 89, the last feature change) and
+the live site as deployed from it.
+
+### Lighthouse on the live site
+
+Lighthouse CLI 13.8.0, headless Chrome, against
+https://stagger-eshop.vercel.app on 12 December 2026. Mobile is the default
+settings (throttled phone), desktop is `--preset=desktop`. Same five public
+pages as on 7 December. Mobile Performance moves a lot between runs, so the
+three mobile pages that scored under 90 on the first run were run a second
+time; both runs are shown.
+
+| Page | Setting | Performance | Accessibility | Best Practices | SEO |
+|---|---|---|---|---|---|
+| Home `/` | mobile | 78 (second run: 97) | 100 | 100 | 100 |
+| Home `/` | desktop | 99 | 100 | 100 | 100 |
+| Shop `/products/` | mobile | 94 | 100 | 100 | 100 |
+| Shop `/products/` | desktop | 99 | 100 | 100 | 100 |
+| Product `/products/field-60/` | mobile | 79 (second run: 90) | 100 | 100 | 100 |
+| Product `/products/field-60/` | desktop | 95 | 100 | 100 | 100 |
+| Login `/accounts/login/` | mobile | 99 | 100 | 100 | 63 |
+| Login `/accounts/login/` | desktop | 100 | 100 | 100 | 66 |
+| Category `/category/keyboards/` | mobile | 84 (second run: 79) | 100 | 100 | 100 |
+| Category `/category/keyboards/` | desktop | 99 | 100 | 100 | 100 |
+
+Accessibility and Best Practices are 100 on every page and setting. SEO is
+100 everywhere except the login page.
+
+Audits that failed in a category under 90:
+
+- Home, mobile, first run: Total Blocking Time 470 ms and Speed Index
+  4.9 s. The second run scored 97.
+- Product, mobile, first run: Largest Contentful Paint 4.2 s, the product
+  picture served from the Blob store (the same cause as on 7 December).
+  The second run scored 90.
+- Category, mobile, both runs: Largest Contentful Paint about 3.1 s and
+  Total Blocking Time 340 to 530 ms. The page draws one picture per product
+  in the browser, which costs main-thread time on a throttled phone.
+- Login, mobile and desktop: "Page is blocked from indexing". `robots.txt`
+  has `Disallow: /accounts/` on purpose, so personal pages stay out of
+  search engines.
+
+The "Browser errors were logged to the console" audit passed on all runs,
+so no Content-Security-Policy violation was reported on these pages.
+
+### Django's deployment check
+
+Same command and settings as on 7 December, on `c278d4f`:
+
+```
+System check identified no issues (0 silenced).
+```
+
+### Tests
+
+```bash
+DEBUG=True python manage.py test --parallel 4
+```
+
+```
+Ran 503 tests
+OK
+```
+
+The same 503 tests also pass from the source ZIP unpacked into an empty
+folder with `.env.example` copied to `.env`.
