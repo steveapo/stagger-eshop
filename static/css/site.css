@@ -36,6 +36,13 @@
   --danger: #b42318;   /* errors and delete buttons: 6.4:1 on bg */
   --field-line: #85858f;  /* edge of form fields: 3.6:1 on bg */
 
+  /* The order status colours of the staff dashboard chart, also used on  */
+  /* the marks of its list. Read by static/js/overview.js.                */
+  --chart-pending: #1d4ed8;    /* the accent: what needs action */
+  --chart-shipped: #7aa2f7;
+  --chart-delivered: #0f766e;
+  --chart-cancelled: #c4c4c0;
+
   /* Fonts already on the visitor's device: nothing to download. */
   --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -3043,11 +3050,125 @@ main .phone-input input {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* A staff dashboard has five panels (no users panel): the last one   */
-  /* takes the whole row instead of leaving a hole beside it.           */
+  /* An odd last panel takes the whole row instead of leaving a hole. */
   .dashboard-grid > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
+
+  /* The staff overview starts with a full-width sales panel, so the    */
+  /* pairs below it are counted from the second child: there the hole  */
+  /* comes with an even last child (staff), not an odd one (admins).   */
+  .overview-grid > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .overview-grid > .panel-wide,
+  .overview-grid > :last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --- The staff overview ---------------------------------------------- */
+
+/* Figures and lists line their digits up under each other. */
+.overview-grid .stats dd,
+.overview-grid .meta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A short note on the right of a panel heading ("2 pending"). */
+.panel-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Sales: the totals above the chart on a phone, beside it from 992px. */
+.sales-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.sales-figures .stats {
+  margin-bottom: 0.75rem;
+}
+
+.sales-figures p {
+  margin: 0;
+  font-size: 0.875rem;
+  max-width: 32ch;
+}
+
+@media (min-width: 992px) {
+  .sales-body {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: center;
+  }
+}
+
+/* A chart is drawn to fill its box; the box sets the height. The  */
+/* canvas rule of section 13 (a fixed-size chart) does not apply.  */
+.chart-box {
+  position: relative;
+  height: 9rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.chart-box-wide {
+  height: 13rem;
+  margin: 0;
+}
+
+.chart-box canvas {
+  margin: 0;
+}
+
+.chart-box[hidden] {
+  display: none;
+}
+
+/* Orders by status: the ring beside its list, which is the legend. */
+.status-body {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+/* Without the chart (Chart.js not loaded) the list takes the width. */
+.status-body:has(> .chart-box[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.chart-box-ring {
+  height: 8.5rem;
+  margin: 0;
+}
+
+.status-list li:first-child {
+  border-top: 0;
+}
+
+/* The coloured mark before a status: the key to the ring. */
+.swatch {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.625rem;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+}
+
+.swatch-pending { background: var(--chart-pending); }
+.swatch-shipped { background: var(--chart-shipped); }
+.swatch-delivered { background: var(--chart-delivered); }
+.swatch-cancelled { background: var(--chart-cancelled); }
+
+/* A sold-out product stands out from the ones running low. */
+.row-list .stock-out {
+  color: var(--danger);
+  font-weight: 500;
 }
 
 /* The profile pages: the form, then a card about the account. On a     */
