@@ -5,12 +5,13 @@
 
 {# The personal page: four panels with what the person viewed, ordered, #}
 {# saved and rated, then the suggestions. Staff and administrators     #}
-{# cannot shop, so they get the shop overview in their place.          #}
+{# cannot shop, so they get the shop overview in their place, with     #}
+{# their own recently viewed products.                                 #}
 {% block content %}
   <header class="page-head">
     <h1>Hello, {{ user.first_name|default:user.username }}.</h1>
     {% if cannot_shop %}
-      <p>How the shop is doing, and what needs your attention.</p>
+      <p>How the shop is doing, what needs your attention, and what you looked at recently.</p>
     {% else %}
       <p>What you looked at, bought, saved and rated, in one place.</p>
     {% endif %}
