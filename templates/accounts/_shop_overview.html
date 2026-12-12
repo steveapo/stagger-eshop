@@ -143,28 +143,6 @@
     {% endif %}
   </section>
 
-  {# Their own activity, as on the customer dashboard. Staff end on it,   #}
-  {# beside Newest orders; for administrators the users panel follows    #}
-  {# and takes the full last row.                                        #}
-  <section class="panel" aria-labelledby="recent-views-title">
-    <div class="panel-head">
-      <h2 id="recent-views-title">Recently viewed</h2>
-    </div>
-    {% if recent_views %}
-      <ul class="row-list">
-        {% for product in recent_views %}
-          <li>
-            <span class="row-thumb">{% include "catalog/_product_picture.html" with picture_class="product-picture" alt="" %}</span>
-            <a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a>
-            <span class="meta">&euro;{{ product.price }}</span>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="quiet">You have not viewed any products yet.</p>
-    {% endif %}
-  </section>
-
   {# Only for those the user list lets in (backoffice.views.UserListView). #}
   {% if can_manage_users %}
   <section class="panel" aria-labelledby="users-title">

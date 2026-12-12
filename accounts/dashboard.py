@@ -4,11 +4,10 @@ A customer sees what they did in the shop: every query of that part is
 filtered by request.user. There is no user id in the address or in a form,
 so nobody can ask for another person's dashboard.
 
-Staff and administrators cannot shop (User.can_shop), so they have no
-orders, wishlist or ratings. They get an overview of the shop instead: the
+Staff and administrators cannot shop (User.can_shop), so they have nothing
+of their own to show. They get an overview of the shop instead: the
 headline numbers, what needs doing, and, if they may manage accounts, the
-users. Their own recently viewed products stay, filtered by request.user
-as above.
+users.
 """
 
 from datetime import timedelta
@@ -43,9 +42,18 @@ def dashboard(request):
     """A customer's views, ratings, orders, wishlist and suggestions; staff get the shop overview."""
     user = request.user
     if not user.can_shop:
-        # Orders, ratings, wishlist and suggestions mean nothing for staff,
-        # so none of them is queried; the overview has their recent views.
+        # None of the customer lists below means anything for staff, so
+        # none of them is queried.
         return render(request, "accounts/dashboard.html", shop_overview(user))
+
+    # The last products the person viewed, each one once. A product viewed
+    # five times has five ProductView rows; grouping by product and taking
+    # Max (the latest visit) leaves one row per product to sort by.
+    recent_views = (
+        Product.objects.filter(views__user=user)
+        .annotate(last_viewed=Max("views__viewed_at"))
+        .order_by("-last_viewed")[:RECENT_VIEWS]
+    )
 
     # select_related fetches each product in the same query as its rating or
     # wishlist row, so the template does not ask the database once per line.
@@ -61,27 +69,13 @@ def dashboard(request):
     context = {
         # list() runs each query once, here, instead of every time the
         # template touches the variable.
-        "recent_views": recent_views(user),
+        "recent_views": list(recent_views),
         "my_ratings": list(my_ratings),
         "my_orders": list(my_orders),
         "wishlist": list(wishlist),
         "recommended": recommend(user),
     }
     return render(request, "accounts/dashboard.html", context)
-
-
-def recent_views(user):
-    """The last products `user` viewed, each one once, newest first.
-
-    A product viewed five times has five ProductView rows; grouping by
-    product and taking Max (the latest visit) leaves one row per product to
-    sort by. Customers and staff both get this panel.
-    """
-    return list(
-        Product.objects.filter(views__user=user)
-        .annotate(last_viewed=Max("views__viewed_at"))
-        .order_by("-last_viewed")[:RECENT_VIEWS]
-    )
 
 
 def shop_overview(user):
@@ -148,8 +142,6 @@ def shop_overview(user):
             )[:OVERVIEW_ROWS]
         ),
         "low_stock_limit": LOW_STOCK,
-        # Their own activity: the one personal panel staff keep.
-        "recent_views": recent_views(user),
         "can_see_analytics": user.role in DashboardView.allowed_roles,
         "can_moderate": user.role in ReviewListView.allowed_roles,
         "can_manage_users": user.role in UserListView.allowed_roles,
