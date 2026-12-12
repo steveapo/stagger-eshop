@@ -3057,7 +3057,7 @@ main .phone-input input {
 
   /* The staff overview starts with a full-width sales panel, so the    */
   /* pairs below it are counted from the second child: there the hole  */
-  /* comes with an even last child (staff), not an odd one (admins).   */
+  /* comes with an even last child, not an odd one.                    */
   .overview-grid > :last-child:nth-child(odd) {
     grid-column: auto;
   }

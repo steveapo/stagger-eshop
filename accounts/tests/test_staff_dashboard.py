@@ -9,13 +9,13 @@ from django.urls import reverse
 
 from accounts.tests.test_dashboard import give_activity, product
 from backoffice.views import UserListView
-from engagement.models import Rating
+from engagement.models import ProductView, Rating
 from orders.models import Order
 
 User = get_user_model()
 
 # The keys only the customer dashboard has, and only the overview has.
-CUSTOMER_KEYS = ("recent_views", "my_ratings", "my_orders", "wishlist")
+CUSTOMER_KEYS = ("my_ratings", "my_orders", "wishlist", "recommended")
 OVERVIEW_KEYS = ("totals", "by_status", "pending_orders", "low_stock", "latest_reviews")
 
 
@@ -124,16 +124,56 @@ class StaffDashboardTests(TestCase):
             counts, {"Pending": 1, "Shipped": 0, "Delivered": 0, "Cancelled": 1}
         )
 
+    def test_staff_and_admin_see_their_own_recent_views(self):
+        """Newest first, each product once, with its picture and link."""
+        older = product("Older board")
+        newer = product("Newer board")
+        for user in (self.staff, self.admin):
+            with self.subTest(user.role):
+                ProductView.objects.create(user=user, product=older)
+                ProductView.objects.create(user=user, product=newer)
+                ProductView.objects.create(user=user, product=newer)
+                response = self.get(user)
+                self.assertEqual(response.context["recent_views"], [newer, older])
+                self.assertContains(response, "Recently viewed")
+                self.assertContains(response, reverse("product_detail", args=[newer.slug]))
+                # The thumbnail that pictures.js draws on.
+                self.assertContains(response, f'data-product="{newer.slug}"')
+                self.assertContains(response, "what you looked at recently")
+
+    def test_staff_do_not_see_another_users_views(self):
+        """The customer viewed the board; staff who viewed nothing see none of it."""
+        for user in (self.staff, self.admin):
+            with self.subTest(user.role):
+                response = self.get(user)
+                self.assertEqual(response.context["recent_views"], [])
+                self.assertNotContains(
+                    response, reverse("product_detail", args=[self.board.slug])
+                )
+
+    def test_staff_empty_state(self):
+        """With no views of their own the panel says so."""
+        for user in (self.staff, self.admin):
+            with self.subTest(user.role):
+                self.assertContains(self.get(user), "You have not viewed any products yet.")
+
     def test_overview_query_count_is_bounded(self):
-        """More orders and reviews do not mean more queries."""
+        """More orders, reviews and views do not mean more queries."""
         self.client.force_login(self.admin)
+        ProductView.objects.create(user=self.admin, product=self.board)
         with CaptureQueriesContext(connection) as first:
             self.client.get(self.url)
+        # Counted now: the captured list is read lazily from the connection,
+        # which the next request empties.
+        queries = len(first)
         for number in range(8):
             other = User.objects.create_user(username=f"buyer{number}", password="pw")
-            give_activity(other, product(f"Board {number}", stock=number))
+            board = product(f"Board {number}", stock=number)
+            give_activity(other, board)
+            ProductView.objects.create(user=self.admin, product=board)
         self.assertEqual(Rating.objects.count(), 9)
-        with self.assertNumQueries(len(first)):
+        self.assertEqual(len(self.client.get(self.url).context["recent_views"]), 8)
+        with self.assertNumQueries(queries):
             self.client.get(self.url)
 
 
